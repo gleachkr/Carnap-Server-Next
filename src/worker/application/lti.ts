@@ -33,7 +33,7 @@ import {
   type Translator,
   translateMessage,
 } from "../i18n/translator";
-import type { EventLog } from "../log";
+import { type EventLog, logEvent } from "../log";
 import { appendAdminAudit } from "./admin-audit";
 import type { AuthenticatedActor, AuthService, MintedSession } from "./auth";
 import { requireInstructor } from "./authorization";
@@ -207,6 +207,8 @@ export type LtiLaunchOutcome =
       readonly email: string;
       readonly expiresAt: Timestamp;
       readonly linkToken: string | null;
+      /** Who launched, as the platform names them, for the log. */
+      readonly lms: { readonly issuer: string; readonly subject: string };
       /**
        * The account owner's stored language, or null when they have recorded
        * none. Unlike every other outcome the recipient here is *known* — the
@@ -215,6 +217,8 @@ export type LtiLaunchOutcome =
        * browser at the LMS happened to ask for.
        */
       readonly recipientLocale: string | null;
+      /** The existing account. */
+      readonly userId: string;
     });
 
 export interface ConfirmedLtiLink {
@@ -233,7 +237,7 @@ export interface LtiServiceOptions {
    * an administrator.
    */
   readonly emailNotifier?: EmailChangeNotifier | null;
-  /** Where the `email_changed` lines go; see `AuthServiceOptions.log`. */
+  /** Where the service's log lines go; see `AuthServiceOptions.log`. */
   readonly log?: EventLog;
   readonly now?: () => Date;
   readonly requestId?: string;
@@ -453,6 +457,15 @@ export class LtiService {
     if (input.ltiMessageHint !== null) {
       url.searchParams.set("lti_message_hint", input.ltiMessageHint);
     }
+
+    // An LMS that refuses the request shows its own error page and sends us
+    // nothing, so this line is the only trace of that launch. The hints
+    // identify the person, and the state and nonce are secrets: none is logged.
+    (this.options.log ?? logEvent)("info", "lti_login_started", {
+      clientId: platform.clientId,
+      issuer: platform.issuer,
+      redirectUri: input.launchUrl,
+    });
 
     return { redirectUrl: url.href };
   }
@@ -1719,16 +1732,22 @@ export class LtiService {
       now,
     );
 
+    const outcome = {
+      kind: "link-pending",
+      lms: { issuer: platform.issuer, subject: launch.subject },
+      locale: launch.locale,
+      recipientLocale: user.locale,
+      userId: user.id,
+    } as const;
+
     // An unexpired challenge from an earlier launch is still in the person's
     // inbox; repeating the launch must not turn into repeated emails.
     if (pending !== null) {
       return {
-        kind: "link-pending",
+        ...outcome,
         email: pending.email,
         expiresAt: pending.expiresAt,
         linkToken: null,
-        locale: launch.locale,
-        recipientLocale: user.locale,
       };
     }
 
@@ -1746,14 +1765,7 @@ export class LtiService {
       expiresAt,
     });
 
-    return {
-      kind: "link-pending",
-      email: launch.email,
-      expiresAt,
-      linkToken,
-      locale: launch.locale,
-      recipientLocale: user.locale,
-    };
+    return { ...outcome, email: launch.email, expiresAt, linkToken };
   }
 
   private async createIdentity(

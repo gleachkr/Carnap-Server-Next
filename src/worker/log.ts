@@ -11,11 +11,11 @@ import type { JsonValue } from "./domain/json";
  * Errors go to stderr and everything else to stdout. Docker collects both.
  *
  * Never put a secret in `fields`: a login, session, CSRF or bootstrap token,
- * a key, a whole JWT. People are named by user ID; the sign-in and
- * address-change lines also carry the email address, because that is what an
- * institution's security team searches by. The event names and their fields
- * are listed in docs/self-hosting.md (Logging), because operators build
- * alerts on them.
+ * a key, a whole JWT. People are named by user ID; the sign-in, account-link
+ * and address-change lines also carry the email address, because that is what
+ * an institution's security team searches by. The event names and their
+ * fields are listed in docs/self-hosting.md (Logging), because operators
+ * build alerts on them.
  */
 
 export type LogLevel = "error" | "info" | "warn";

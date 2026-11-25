@@ -285,7 +285,19 @@ ltiRoutes.post("/launch", async (context) => {
 
       // The await matters: returning the bare promise would skip this
       // handler's catch and turn an email failure into a JSON 500.
-      return await respondLinkPending(context, outcome);
+      const response = await respondLinkPending(context, outcome);
+
+      // After the email, so that one which could not be sent is logged only
+      // as the failure it is.
+      logRequestEvent(context, "info", "lti_link_pending", {
+        email: outcome.email,
+        issuer: outcome.lms.issuer,
+        repeat: outcome.linkToken === null,
+        subject: outcome.lms.subject,
+        userId: outcome.userId,
+      });
+
+      return response;
     }
 
     if (outcome.kind === "deep-linking") {

@@ -466,10 +466,10 @@ The application writes one JSON object per line: errors to stderr, everything
 else to stdout. Every line has `time` (UTC, ISO 8601), `level` (`info`,
 `warn` or `error`) and `event`, plus fields that depend on the event. Lines
 name people by Carnap user ID, which the admin page resolves at
-`/admin/users/<id>`. The sign-in lines and the address-change lines also carry
-the email address, since that is what a security team searches by. No line
-carries a secret: login links, session and CSRF tokens, the bootstrap token,
-keys and JWTs never reach the log.
+`/admin/users/<id>`. The sign-in, account-link and address-change lines also
+carry the email address, since that is what a security team searches by. No
+line carries a secret: login links, session and CSRF tokens, the bootstrap
+token, keys and JWTs never reach the log.
 
 ```json
 {"time":"2026-10-22T14:03:11.204Z","level":"warn","event":"sign_in_failed","ip":"203.0.113.7","requestId":"0b5c…","email":"ada@example.edu","reason":"login_rate_limited","stage":"request","userId":"01a1…"}
@@ -496,6 +496,8 @@ the address of the connection. See
 | `csrf_rejected` | warn | A signed-in, state-changing request fails the CSRF check. | `userId`, `method`, `path`, `ip`, `requestId` |
 | `bootstrap_refused` | warn | `/admin/bootstrap` refuses: no token configured, a wrong token, or an administrator already exists. | `reason`, `userId`, `ip`, `requestId` |
 | `request_target_rejected` | warn | The standalone server answers 400 to a request it cannot route: one without a usable `Host` (an HTTP/1.0 probe, an empty `Host:`) or a `CONNECT`. Browsers and proxies never send these, so the sender is usually a scanner talking to the port directly. | `method`, `target` (the request line's path or authority, up to 512 characters), `ip` (always the connection's address), `userAgent` |
+| `lti_login_started` | info | An LMS starts a launch and Carnap sends the browser back to it to authenticate (see [LTI](#lti)). | `issuer`, `clientId`, `redirectUri`, `ip`, `requestId` |
+| `lti_link_pending` | info | A launch carries the address of an existing account, which its holder must confirm by email before the two are linked. `repeat` is true when an earlier launch's email is still valid, so none was sent. | `userId`, `email`, `issuer`, `subject`, `repeat`, `ip`, `requestId` |
 | `lti_launch_failed` | warn | An LTI login, launch, deep-linking or link step is refused. Once the platform's token has been verified, the line names the LMS user (`subject`), and a suspended account also its `userId`. | `code`, `issuer` and related identifiers, `subject`, `ip`, `requestId` |
 
 Operational events include `request_failed` (an unexpected server error, with
@@ -621,6 +623,15 @@ grade, and shows what the LMS answered. The LMS must be able to fetch
 Carnap's `/lti/jwks` and must allow the tool to use Assignment and Grade
 Services; Carnap must be able to reach the access token URL. Moodle does not
 check the audience, so a check that succeeds there says nothing about it.
+
+Each launch begins with an `lti_login_started` line in the log. A launch the
+LMS then refuses ends on the LMS's own error page and writes nothing more
+here, so look at that line's `redirectUri`: it must be one the LMS has
+registered, including `https`. An `http` address there usually means the
+proxy is not sending `X-Forwarded-Proto` (see
+[Behind a reverse proxy](#behind-a-reverse-proxy)). A launch that comes back
+writes `sign_in`, `lti_link_pending` or `lti_launch_failed`, or
+`request_failed` if something unexpected went wrong.
 
 Without a tool key, LTI reports itself unconfigured and the passback sweep
 returns without querying for jobs. With LTI configured, the server runs the

@@ -27,10 +27,12 @@ import {
   withStorage,
 } from "./helpers/http";
 import {
+  beginTestLogin,
   createLtiTestApp,
   INSTRUCTOR_ROLE,
   performLaunch,
   registerTestPlatform,
+  TEST_CLIENT_ID,
   TEST_ISSUER,
 } from "./helpers/lti";
 
@@ -404,6 +406,90 @@ describe("structured logs", () => {
         }),
       ]);
       expect(events("lti_launch_failed")[0]?.requestId).toBeString();
+    });
+  });
+
+  test("a login handed to the LMS names where it may come back, and no secret", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const app = await createLtiTestApp();
+
+      await registerTestPlatform(stores);
+
+      // The LMS need not name the client; the line does anyway.
+      const { nonce, state } = await beginTestLogin(app, env, {
+        clientId: null,
+      });
+      const started = events("lti_login_started");
+
+      expect(started).toEqual([
+        expect.objectContaining({
+          clientId: TEST_CLIENT_ID,
+          issuer: TEST_ISSUER,
+          level: "info",
+          redirectUri: "http://localhost/lti/launch",
+          requestId: expect.any(String),
+        }),
+      ]);
+
+      const written = JSON.stringify(started);
+
+      for (const withheld of [nonce, state, "lms-user-1"]) {
+        expect(written).not.toContain(withheld);
+      }
+    });
+  });
+
+  test("a launch that waits for an account link is logged, and one that cannot send the email is refused", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const app = await createLtiTestApp();
+      const launch = (launchEnv: Env) =>
+        performLaunch(app, launchEnv, {
+          email: "ida@example.test",
+          roles: [INSTRUCTOR_ROLE],
+          sub: "lms-user-7",
+        });
+
+      await registerTestPlatform(stores);
+      await stores.users.create({
+        id: "user-existing",
+        email: "ida@example.test",
+        name: "Ida",
+        createdAt: "2026-06-01T00:00:00.000Z",
+      });
+
+      // No email sender is configured, which only a local instance may lack.
+      await launch({ ...env, CARNAP_ENV: "production" });
+
+      expect(events("lti_link_pending")).toEqual([]);
+      expect(events("lti_launch_failed")).toEqual([
+        expect.objectContaining({ code: "lti_link_email_not_configured" }),
+      ]);
+
+      const first = await launch(env);
+
+      await launch(env);
+
+      const pending = {
+        email: "ida@example.test",
+        issuer: TEST_ISSUER,
+        level: "info",
+        requestId: expect.any(String),
+        subject: "lms-user-7",
+        userId: "user-existing",
+      };
+
+      expect(events("lti_link_pending")).toEqual([
+        expect.objectContaining({ ...pending, repeat: false }),
+        expect.objectContaining({ ...pending, repeat: true }),
+      ]);
+      expect(events("sign_in")).toEqual([]);
+
+      const token = /confirm\?token=([^"&]+)/.exec(
+        await first.response.text(),
+      )?.[1];
+
+      expect(token).toBeString();
+      expect(JSON.stringify(lines)).not.toContain(String(token));
     });
   });
 
