@@ -9,7 +9,7 @@ import {
 import type { LtiDeployment, LtiPlatform } from "../domain/lti";
 import {
   type AppBindings,
-  publicRequestUrl,
+  publicOrigin,
   requireAuthenticated,
 } from "../http";
 import type { Translator } from "../i18n/translator";
@@ -158,14 +158,14 @@ async function renderPlatforms(
   context: Context<AppBindings>,
   check: LtiGradeAccessCheck | null,
 ): Promise<Response> {
-  const url = publicRequestUrl(context);
+  const { searchParams } = new URL(context.req.url);
 
   return renderAdminLtiPlatforms(context, {
     check,
     notices: platformNotices(context.get("i18n"))
-      .filter((entry) => url.searchParams.has(entry.param))
+      .filter((entry) => searchParams.has(entry.param))
       .map((entry) => entry.message),
-    origin: url.origin,
+    origin: publicOrigin(context),
     overviews: await ltiAdminService(context).listPlatforms(
       requireAuthenticated(context),
     ),

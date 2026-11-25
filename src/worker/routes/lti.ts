@@ -11,7 +11,7 @@ import {
 import { hasLocaleCookie, setLocaleCookie } from "../cookies";
 import {
   type AppBindings,
-  publicRequestUrl,
+  publicOrigin,
   requireAuthenticated,
 } from "../http";
 import { i18nFor, isSupportedLocale } from "../i18n";
@@ -178,7 +178,7 @@ async function handleLoginInitiation(
     const begun = await ltiServiceForContext(context).beginLogin({
       clientId: initiation.clientId,
       issuer: initiation.issuer,
-      launchUrl: new URL("/lti/launch", publicRequestUrl(context)).href,
+      launchUrl: new URL("/lti/launch", publicOrigin(context)).href,
       loginHint: initiation.loginHint,
       ltiMessageHint: initiation.ltiMessageHint,
     });
@@ -414,7 +414,7 @@ ltiRoutes.post("/deep-link/respond", async (context) => {
       actor,
       token,
       assignmentId.length === 0 ? null : assignmentId,
-      new URL("/lti/launch", publicRequestUrl(context)).href,
+      new URL("/lti/launch", publicOrigin(context)).href,
     );
 
     return renderLtiDeepLinkReturn(context, {
@@ -470,7 +470,7 @@ async function respondLinkPending(
     });
   }
 
-  const confirmUrl = new URL("/lti/link/confirm", publicRequestUrl(context));
+  const confirmUrl = new URL("/lti/link/confirm", publicOrigin(context));
 
   confirmUrl.searchParams.set("token", outcome.linkToken);
 

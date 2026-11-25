@@ -16,7 +16,7 @@ import {
   CONTENT_SHARING_VALUES,
   CONTENT_TITLE_MAX_LENGTH,
 } from "../domain/content";
-import { type AppBindings, publicRequestUrl } from "../http";
+import { type AppBindings, publicOrigin } from "../http";
 import {
   splitAtValue,
   type TranslatableMessage,
@@ -718,7 +718,7 @@ const RevisionSharingDialog: FC<{
 }> = ({ context, dialogId, revision }) => {
   const i18n = useI18n();
   const theory = revision.sourceFormat === "mm0";
-  const { origin } = publicRequestUrl(context);
+  const origin = publicOrigin(context);
 
   return (
     <ModalDialog

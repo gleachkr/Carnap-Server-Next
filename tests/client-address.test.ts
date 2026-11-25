@@ -1,8 +1,20 @@
-import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  spyOn,
+  test,
+} from "bun:test";
 
 import { LOGIN_RATE_LIMIT_PER_IP } from "../src/worker/application/login-rate-limit";
 import type { Env } from "../src/worker/env";
-import { clientIpAddress, type WorkerApp } from "../src/worker/http";
+import {
+  clientIpAddress,
+  resetMissingAddressReport,
+  type WorkerApp,
+} from "../src/worker/http";
 import { appRequest, createTestApp } from "./helpers/app";
 import { jsonRequest, withStorage } from "./helpers/http";
 
@@ -73,6 +85,81 @@ describe("the client address", () => {
 
     expect(await probe(app, {}, PROXIED)).toBeNull();
     expect(await probe(app, { "X-Forwarded-For": "" }, PROXIED)).toBeNull();
+  });
+});
+
+/**
+ * `CARNAP_TRUST_PROXY` with a proxy that sends no address fails silently — the
+ * throttle loses its per-address bucket and the log its `ip` — so the
+ * application says so in the log: where the address is used, not on arrival,
+ * and at most once an hour.
+ */
+describe("a trusted proxy that leaves out X-Forwarded-For", () => {
+  type Line = Record<string, unknown>;
+
+  let warnings: Line[] = [];
+  let spy: { mockRestore(): void } | undefined;
+
+  beforeEach(() => {
+    resetMissingAddressReport();
+    warnings = [];
+    spy = spyOn(console, "warn").mockImplementation((line: unknown) => {
+      warnings.push(JSON.parse(String(line)) as Line);
+    });
+  });
+
+  afterEach(() => {
+    spy?.mockRestore();
+  });
+
+  test("a bare request that uses no address reports nothing", async () => {
+    const app = createTestApp();
+
+    for (const path of ["/health", "/login", "/"]) {
+      await appRequest(app, path, {}, PROXIED);
+    }
+
+    expect(warnings).toEqual([]);
+  });
+
+  test("a use of the address is reported, once an hour", async () => {
+    const app = appWithProbe();
+    const now = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(now);
+
+    try {
+      await probe(app, { "X-Real-IP": "203.0.113.4" }, PROXIED);
+      await probe(app, {}, PROXIED);
+
+      expect(warnings).toEqual([
+        expect.objectContaining({
+          event: "proxy_header_missing",
+          header: "X-Forwarded-For",
+          level: "warn",
+          occurrences: 1,
+          path: "/test/ip",
+          unreadHeaders: ["X-Real-IP"],
+        }),
+      ]);
+
+      clock.mockReturnValue(now + 60 * 60 * 1000);
+      await probe(app, {}, PROXIED);
+
+      expect(warnings).toHaveLength(2);
+      expect(warnings[1]).toMatchObject({ occurrences: 2 });
+      expect(warnings[1]).not.toHaveProperty("unreadHeaders");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  test("an address, or no opt-in, reports nothing", async () => {
+    const app = appWithProbe();
+
+    await probe(app, { "X-Forwarded-For": "203.0.113.4" }, PROXIED);
+    await probe(app, {});
+
+    expect(warnings).toEqual([]);
   });
 });
 

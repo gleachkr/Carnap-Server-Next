@@ -1063,10 +1063,10 @@ describe("LTI 1.3 core launches", () => {
     });
   });
 
-  // Beside the other link tests rather than in `trusted-proxy.test.ts`,
+  // Beside the other link tests rather than in `public-origin.test.ts`,
   // which has no LTI plumbing: the URL the page shows locally is the one the
   // email carries everywhere else.
-  test("the link confirmation URL takes the browser's origin behind a trusted proxy", async () => {
+  test("the link confirmation URL takes the public origin, whatever the request says", async () => {
     await withLtiApp(async (app, env, stores) => {
       await stores.users.create({
         id: "user-existing",
@@ -1077,22 +1077,14 @@ describe("LTI 1.3 core launches", () => {
 
       const launch = await instructorLaunch(
         app,
-        { ...env, CARNAP_TRUST_PROXY: "1" },
-        {
-          headers: {
-            "X-Forwarded-For": "203.0.113.20",
-            "X-Forwarded-Host": "logic.example.edu",
-            "X-Forwarded-Proto": "https",
-          },
-        },
+        { ...env, CARNAP_PUBLIC_ORIGIN: "https://logic.example.edu" },
+        { headers: { "X-Forwarded-Host": "evil.example" } },
       );
       const body = await launch.response.text();
       const confirmMatch = body.match(
         /href="([^"]*\/lti\/link\/confirm\?token=[^"]+)"/,
       );
 
-      // A self-hosted instance behind a TLS-terminating proxy sees every
-      // request over plain http; the link it mails out used to say so.
       expect(confirmMatch?.[1]).toStartWith(
         "https://logic.example.edu/lti/link/confirm?token=",
       );
@@ -1964,6 +1956,27 @@ describe("LTI 1.3 core launches", () => {
 
       expect(response.status).toBe(400);
       expect(await response.text()).toContain("lti_platform_unknown");
+    });
+  });
+
+  // An LMS compares this with the address registered for the tool, so a proxy
+  // that says nothing of https must not turn it into an http one.
+  test("login initiation names the public origin as the place to come back to", async () => {
+    await withLtiApp(async (app, env) => {
+      const response = await app.request(
+        `/lti/login?iss=${encodeURIComponent(TEST_ISSUER)}&login_hint=u1&client_id=${TEST_CLIENT_ID}`,
+        { headers: { "X-Forwarded-Host": "evil.example" } },
+        {
+          ...env,
+          CARNAP_PUBLIC_ORIGIN: "https://logic.example.edu",
+          CARNAP_TRUST_PROXY: "1",
+        },
+      );
+      const location = new URL(response.headers.get("Location") ?? "");
+
+      expect(location.searchParams.get("redirect_uri")).toBe(
+        "https://logic.example.edu/lti/launch",
+      );
     });
   });
 

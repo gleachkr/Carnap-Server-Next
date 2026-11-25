@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
-import { type AppBindings, requestIsSecure } from "./http";
+import { type AppBindings, publicOriginIsHttps } from "./http";
 
 export const LOCALE_COOKIE_NAME = "carnap_locale";
 
@@ -18,18 +18,16 @@ const LOCALE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
  * Whether our cookies may carry `Secure` — and so whether `SameSite=None` is
  * available at all, since browsers reject `None` without it.
  *
- * The connection answers this, not the environment's name. A browser drops a
- * `Secure` cookie sent over plain http whatever we call the deployment, and it
- * accepts one over https whatever we call it — so `wrangler dev
- * --local-protocol https`, which is how an embedded LTI launch is tested
+ * The public origin's scheme answers this, not the environment's name. A
+ * browser drops a `Secure` cookie sent over plain http whatever we call the
+ * deployment, and it accepts one over https whatever we call it — so `wrangler
+ * dev --local-protocol https`, which is how an embedded LTI launch is tested
  * locally (see `design/LTI_TESTING.md`), gets the same cookies production
- * does, and a misconfigured plain-http deployment degrades to `Lax` instead of
- * setting a cookie the browser throws away. Behind a proxy that terminates TLS
- * the connection we see is not the one the browser is on; `requestIsSecure`
- * reads the proxy's word for it, once the operator has said to trust it.
+ * does, and a deployment meant for plain http gets `Lax` ones rather than
+ * cookies the browser throws away.
  */
 export function cookieSecure(context: Context<AppBindings>): boolean {
-  return requestIsSecure(context);
+  return publicOriginIsHttps(context);
 }
 
 /**
@@ -53,10 +51,7 @@ export const CSRF_COOKIE_NAME = "carnap_csrf";
 export function authCookiePrefix(
   context: Context<AppBindings>,
 ): "host" | undefined {
-  // Quietly: every request reads its session cookie by this name, a bare
-  // health check included, so a missing `X-Forwarded-Proto` is reported where
-  // the cookies are written instead (`authCookieOptions`).
-  return requestIsSecure(context, { quietly: true }) ? "host" : undefined;
+  return cookieSecure(context) ? "host" : undefined;
 }
 
 /** The `secure` and `prefix` options every write of those cookies carries. */

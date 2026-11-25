@@ -4,7 +4,7 @@ export interface Env {
    * whatever an operator calls theirs. Only `local` is ever tested for: it lets
    * a login or LTI-link token come back in the response when no email sender
    * is configured, so a developer can sign in without one. Nothing else keys
-   * on it; cookie security follows the request's protocol (`cookies.ts`).
+   * on it; cookie security follows the public origin's scheme (`cookies.ts`).
    */
   readonly CARNAP_ENV?: string;
   /**
@@ -15,13 +15,18 @@ export interface Env {
    */
   readonly CARNAP_COMMIT?: string;
   readonly ADMIN_BOOTSTRAP_TOKEN?: string;
-  readonly AUTH_LOGIN_CONFIRM_URL?: string;
   readonly AUTH_LOGIN_EMAIL_FROM?: string;
   /**
-   * `1` when a reverse proxy terminates TLS in front of a self-hosted
-   * instance, which makes `X-Forwarded-Proto` and `X-Forwarded-Host` the
-   * truth about what the browser sees. Read only through `publicRequestUrl`
-   * in `http.ts`. Unset on Cloudflare, where the edge hands over a real URL.
+   * The scheme and host people open this instance at, such as
+   * `https://carnap.example.edu`. Read through `publicOrigin` in `http.ts`.
+   * The standalone server requires it outside `local`; a Worker may leave it
+   * unset, because Cloudflare hands over the real URL.
+   */
+  readonly CARNAP_PUBLIC_ORIGIN?: string;
+  /**
+   * `1` when a reverse proxy in front of a self-hosted instance writes the
+   * client's address to the end of `X-Forwarded-For`. Read only through
+   * `clientIpAddress` in `http.ts`. Unset on Cloudflare, whose edge says.
    */
   readonly CARNAP_TRUST_PROXY?: string;
   /**

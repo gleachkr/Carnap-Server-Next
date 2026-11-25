@@ -2,7 +2,7 @@ import type { Context } from "hono";
 
 import type { CalendarFeedContents } from "../application/calendar";
 import { type Timestamp, timestampNow } from "../domain/time";
-import { type AppBindings, publicRequestUrl } from "../http";
+import { type AppBindings, publicOrigin } from "../http";
 import { i18nFor } from "../i18n";
 import { isSupportedLocale } from "../i18n/locales";
 
@@ -62,7 +62,7 @@ export function renderCalendarFeed(
     stored !== null && isSupportedLocale(stored)
       ? i18nFor(stored)
       : context.get("i18n");
-  const origin = publicRequestUrl(context).origin;
+  const origin = publicOrigin(context);
   const host = new URL(origin).host;
   const body = calendarDocument({
     events: contents.entries.map(({ assignment, course, dueAt }) => {

@@ -16,7 +16,7 @@ import {
 import { timestampNow } from "../domain/time";
 import {
   type AppBindings,
-  publicRequestUrl,
+  publicOrigin,
   requireAuthenticated,
 } from "../http";
 import type { Translator } from "../i18n/translator";
@@ -371,7 +371,7 @@ async function courseDetailPage(
     const newEnrollmentLinkUrl =
       token === null
         ? null
-        : new URL(enrollmentPath(token), publicRequestUrl(context)).href;
+        : new URL(enrollmentPath(token), publicOrigin(context)).href;
     const enrollmentLinks = isInstructor
       ? await service.listEnrollmentLinks(actor, detail.course.id)
       : [];

@@ -43,8 +43,8 @@ Use `docker` in place of `podman` if preferred.
 **Do not expose `CARNAP_ENV=local` to other users.** It displays the sign-in
 link in the login page and returns login tokens through the API. Anyone who
 can reach it can sign in as any email address. For a shared deployment, use
-production mode, real email delivery, and HTTPS; see
-[the Caddy example](#example-using-caddy-as-a-reverse-proxy).
+production mode, a configured public address, real email delivery, and HTTPS;
+see [the Caddy example](#example-using-caddy-as-a-reverse-proxy).
 
 The database is stored in the `carnap-data` volume at `/data/carnap.db`.
 Replacing the container preserves the database if the volume is retained.
@@ -215,9 +215,12 @@ variable to disable it; an empty value is not always equivalent to absence.
 - `CARNAP_DATABASE_AUTH_TOKEN`: authentication for a remote libsql database.
 - `ADMIN_BOOTSTRAP_TOKEN`: administrator setup secret; required to bootstrap
   the first site administrator, and to be removed after use.
+- `CARNAP_PUBLIC_ORIGIN`: the scheme and host people open this instance at,
+  such as `https://carnap.example.edu`, with a port if it is not the usual
+  one and without a path. The standalone server requires it unless
+  `CARNAP_ENV` is `local`. See [Public address](#public-address).
 - `CARNAP_TRUST_PROXY`: set to `1` when a trusted reverse proxy supplies the
-  public scheme, host and client address. See
-  [Reverse proxy setup](#behind-a-reverse-proxy).
+  client address. See [Reverse proxy setup](#behind-a-reverse-proxy).
 - `CARNAP_COMMIT`: the Git commit the build was made from, which the
   [About page](#about-page) names and links. Neither host reads Git at run
   time, so set it when building or deploying:
@@ -232,8 +235,6 @@ variable to disable it; an empty value is not always equivalent to absence.
 - `AUTH_LOGIN_EMAIL_FROM`: sender address, for example
   `Carnap <login@example.edu>`. Required with `RESEND_API_KEY`: without it,
   no mail is sent.
-- `AUTH_LOGIN_CONFIRM_URL`: optional public confirmation URL. Defaults to
-  the request's resolved origin followed by `/login/confirm`.
 - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`: optional human
   verification. Configure both or neither.
 
@@ -241,6 +242,30 @@ variable to disable it; an empty value is not always equivalent to absence.
 
 - `LTI_TOOL_PRIVATE_KEY`: a JSON JWK used to sign LTI messages. Configure it
   only when using LMS integration. See [LTI](#lti).
+
+## Public address
+
+`CARNAP_PUBLIC_ORIGIN` decides every absolute URL Carnap gives out: emailed
+sign-in and confirmation links, enrollment and calendar links, and the URLs an
+LMS is told to use. Its scheme decides whether cookies are marked `Secure` and
+whether HSTS is sent. No request header changes any of these, so the proxy
+does not need to forward the scheme or the hostname.
+
+Outside local mode, the standalone server does not start without it. The
+alternative would be to trust the `Host` a request names, which any client can
+write: someone could ask for a sign-in email for another person and have the
+genuine link in it point at a host of their own.
+
+An instance reached under several hostnames gives out links to this one only,
+so the sign-in link signs people in there. With an `https` public address,
+signing in over plain HTTP, such as at the server's own IP address, does not
+work: the session cookie is `Secure`, and the browser drops it.
+
+On Workers the setting is optional. Cloudflare delivers only requests for the
+hostnames routed to the Worker, so without it links follow the hostname the
+request used. Set it to keep links on one hostname, such as a custom domain
+rather than `workers.dev`. A malformed value stops the standalone server from
+starting and makes every Worker request fail.
 
 ## Signing in
 
@@ -253,12 +278,7 @@ no mail and sign in as usual, so an LMS-only instance can run without it.
 The standalone server warns at startup, naming the missing variable, but
 continues serving; it does not refuse to start.
 
-Email links are built from the request's public origin, which behind a
-proxy needs `CARNAP_TRUST_PROXY` (see
-[Behind a reverse proxy](#behind-a-reverse-proxy)). Otherwise they can
-contain an internal hostname or an HTTP URL. `AUTH_LOGIN_CONFIRM_URL`
-overrides the sign-in link alone; account-link and address-change links
-always follow the request origin.
+Email links lead to the configured [public address](#public-address).
 
 The same configuration sends the mail behind an address change: the
 confirmation link to a new address, and the notice to the old one, which
@@ -308,48 +328,39 @@ network should leave both unset and retain the normal throttle.
 
 ## Behind a reverse proxy
 
-Use HTTPS for a shared deployment. Terminate TLS at the proxy and set
-`CARNAP_TRUST_PROXY=1` on the application.
+Use HTTPS for a shared deployment. Terminate TLS at the proxy, set
+`CARNAP_PUBLIC_ORIGIN` to the `https` address people open (see
+[Public address](#public-address)), and set `CARNAP_TRUST_PROXY=1`.
 
 Configure the proxy to supply:
 
-- `X-Forwarded-Proto`: the browser-facing scheme.
-- `X-Forwarded-Host`, or a preserved `Host`: the public hostname.
 - `X-Forwarded-For`: the original client address.
 - Optionally `X-Request-Id`: an ID to carry through logs and error responses.
 
-Scheme and host forwarding are trusted only with `CARNAP_TRUST_PROXY` enabled.
-They affect secure cookies, HSTS, login links, and LTI callback URLs. Nginx
-normally rewrites `Host` to the upstream host, so explicitly preserve it or
-set `X-Forwarded-Host`.
+`X-Forwarded-Proto` and `X-Forwarded-Host` are not read.
 
-The client address comes from the same setting. With `CARNAP_TRUST_PROXY`
-enabled, the application reads the last `X-Forwarded-For` entry, which is the
-one your proxy adds; earlier entries are whatever the client sent. Without
-it, the application uses the address of the connection itself and ignores
-`X-Forwarded-For` and `CF-Connecting-IP`, which any client can send. The login
-limiter's per-address bucket, the human check and the log all use this
-address. If the setting is on but `X-Forwarded-For` is missing, the login
-limiter has only its email-address limit.
+With `CARNAP_TRUST_PROXY` enabled, the application reads the last
+`X-Forwarded-For` entry, which is the one your proxy adds; earlier entries are
+whatever the client sent. Without it, the application uses the address of the
+connection itself and ignores `X-Forwarded-For` and `CF-Connecting-IP`, which
+any client can send. The login limiter's per-address bucket, the human check
+and the log all use this address. If the setting is on but `X-Forwarded-For`
+is missing, the login limiter has only its email-address limit.
 
-With the setting on, a request that needs the client address or the scheme
-but arrives without `X-Forwarded-For` or `X-Forwarded-Proto` writes a
-`proxy_header_missing` warning to the log. It says which header was missing,
-what needed it, and whether the request carried `Forwarded` or `X-Real-IP`
-instead, which the application does not read. Each header is reported at
-most once an hour, with a count of the times it was missed since its last
-report.
-Requests that use neither value, such as a load balancer's health check,
-are not reported. A missing `X-Forwarded-Host` is never reported, since a
-proxy that preserves `Host` does not need to send it.
+With the setting on, a request that needs the client address but arrives
+without `X-Forwarded-For` writes a `proxy_header_missing` warning to the log.
+It says whether the request carried `Forwarded` or `X-Real-IP` instead, which
+the application does not read. The warning is written at most once an hour,
+with a count of the times the header was missed since the last one. Requests
+that do not use the address, such as a load balancer's health check, are not
+reported.
 
 If your proxy is itself behind another proxy or CDN, the last entry names
 that outer hop, not the browser. Have the proxy nearest the application
 replace `X-Forwarded-For` with the client address it resolved.
 
-Only the trusted proxy should be able to reach the application port. Do not
-let public clients bypass it or supply trusted forwarding headers directly.
-A proxy always sends `Host`, so `request_target_rejected` lines in the log
+Only the trusted proxy should be able to reach the application port. A client
+that bypasses it can claim any address as its own. A proxy always sends `Host`, so `request_target_rejected` lines in the log
 (see [Logging](#logging)) mean that something reached the port without
 going through it. The line's `ip` is the connection's own address, which
 names the sender.
@@ -358,8 +369,8 @@ names the sender.
 
 Like the local container example, this setup binds the application port to
 loopback. It leaves `CARNAP_ENV` unset for production mode and sets
-`CARNAP_TRUST_PROXY=1` so the application uses the proxy's public scheme and
-host. Caddy must run on the same host or share a pod with the application.
+`CARNAP_TRUST_PROXY=1` so the application takes the client's address from the
+proxy. Caddy must run on the same host or share a pod with the application.
 
 Put the settings in an environment file so the secrets do not appear in
 shell history or the process list. Values are taken literally after the
@@ -367,6 +378,7 @@ first `=`, without shell quoting:
 
 ```sh
 # env
+CARNAP_PUBLIC_ORIGIN=https://carnap.example.edu
 CARNAP_TRUST_PROXY=1
 RESEND_API_KEY=re_replace_me
 AUTH_LOGIN_EMAIL_FROM=Carnap <login@example.edu>
@@ -402,30 +414,25 @@ carnap.example.edu {
 ```
 
 Caddy obtains and renews the certificate and redirects HTTP to HTTPS.
-Its reverse proxy preserves `Host` and supplies `X-Forwarded-For`,
-`X-Forwarded-Proto`, and `X-Forwarded-Host`. By default, it ignores incoming
-copies of those forwarding headers unless the sender is a configured trusted
-proxy.
+Its reverse proxy supplies `X-Forwarded-For`. By default, it ignores an
+incoming copy of that header unless the sender is a configured trusted proxy.
 
 The `header_up` line adds an optional request ID. If Caddy is itself behind
 another proxy or CDN, configure that hop in Caddy's `trusted_proxies` (see
 also `trusted_proxies_strict`) and add `header_up X-Forwarded-For {client_ip}`,
 so the application receives the browser's address rather than the CDN's.
 
-With the scheme and host forwarded, leave `AUTH_LOGIN_CONFIRM_URL` unset;
-login links resolve to `https://carnap.example.edu/login/confirm`.
 Do not add `X-Frame-Options`; see [Cookies and framing](#cookies-and-framing).
 
-To confirm the forwarding took effect:
+To confirm the setup:
 
 ```sh
 curl -sI https://carnap.example.edu/health | grep -i strict-transport
 ```
 
-The application sends `Strict-Transport-Security` only when it resolved the
-request as HTTPS. If the line is missing, the proxy is not forwarding the
-scheme or `CARNAP_TRUST_PROXY` is not set, and sign-in cookies will not be
-marked `Secure`.
+The application sends `Strict-Transport-Security` only when its public address
+is `https`. If the line is missing, `CARNAP_PUBLIC_ORIGIN` starts with `http`,
+and sign-in cookies will not be marked `Secure`.
 
 If Caddy also runs as a container, put both containers in one pod so that
 `127.0.0.1:8787` still names the application, and publish ports 80 and 443 on
@@ -433,7 +440,8 @@ the pod instead of 8787 on the container.
 
 ### Cookies and framing
 
-Cookie `Secure` follows the resolved request scheme, not `CARNAP_ENV`.
+Cookie `Secure` follows the scheme of the [public address](#public-address),
+not `CARNAP_ENV`.
 HTTP can support ordinary sign-in but does not protect sessions in transit.
 
 Over HTTPS the session and CSRF cookies are named `__Host-carnap_session` and
@@ -568,7 +576,9 @@ databases per institution are another way to divide load.
 
 1. Back up the database and verify that the backup is usable.
 2. Build the new image or update the source and dependencies.
-3. Restart with the existing database volume and configuration.
+3. Restart with the existing database volume and configuration. A standalone
+   server from before `CARNAP_PUBLIC_ORIGIN` needs that setting added, and no
+   longer reads `AUTH_LOGIN_CONFIRM_URL`.
 4. Check startup logs for applied migrations and errors.
 5. Verify sign-in, course access, and any configured LTI integration.
 
@@ -627,9 +637,8 @@ check the audience, so a check that succeeds there says nothing about it.
 Each launch begins with an `lti_login_started` line in the log. A launch the
 LMS then refuses ends on the LMS's own error page and writes nothing more
 here, so look at that line's `redirectUri`: it must be one the LMS has
-registered, including `https`. An `http` address there usually means the
-proxy is not sending `X-Forwarded-Proto` (see
-[Behind a reverse proxy](#behind-a-reverse-proxy)). A launch that comes back
+registered, including `https`. It is built from the configured
+[public address](#public-address). A launch that comes back
 writes `sign_in`, `lti_link_pending` or `lti_launch_failed`, or
 `request_failed` if something unexpected went wrong.
 

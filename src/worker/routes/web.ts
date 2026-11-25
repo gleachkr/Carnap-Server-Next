@@ -17,7 +17,7 @@ import {
 import {
   type AppBindings,
   clientIpAddress,
-  publicRequestUrl,
+  publicOrigin,
   requireAuthenticated,
 } from "../http";
 // The catalogs come in with `i18nFor`, so the locale predicates come from the
@@ -68,12 +68,7 @@ function loginConfirmUrl(
   loginToken: string,
   next: string | null,
 ): string {
-  const configured = context.env.AUTH_LOGIN_CONFIRM_URL;
-  // The public URL, not the request's: behind a proxy the request says http
-  // and the browser will not.
-  const base =
-    configured ?? new URL("/login/confirm", publicRequestUrl(context)).href;
-  const url = new URL(base);
+  const url = new URL("/login/confirm", publicOrigin(context));
 
   url.searchParams.set("token", loginToken);
 
@@ -367,7 +362,7 @@ webRoutes.post("/profile/calendar", async (context) => {
   const { token } = await calendarService(context).replaceFeed(actor);
   const account =
     await authServiceForContext(context).describeOwnAccount(actor);
-  const feedUrl = new URL("/calendar.ics", publicRequestUrl(context));
+  const feedUrl = new URL("/calendar.ics", publicOrigin(context));
 
   feedUrl.searchParams.set("token", token);
 

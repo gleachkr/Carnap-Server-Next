@@ -9,7 +9,7 @@ import {
   type RequestedEmailChange,
 } from "../application/email-change";
 import { AppHttpError } from "../application/errors";
-import { type AppBindings, publicRequestUrl } from "../http";
+import { type AppBindings, publicOrigin } from "../http";
 import { i18nFor, isSupportedLocale } from "../i18n";
 import { deferred } from "../i18n/deferred";
 import {
@@ -42,7 +42,7 @@ function emailLinkUrl(
   path: string,
   token: string,
 ): string {
-  const url = new URL(path, publicRequestUrl(context));
+  const url = new URL(path, publicOrigin(context));
 
   url.searchParams.set("token", token);
 

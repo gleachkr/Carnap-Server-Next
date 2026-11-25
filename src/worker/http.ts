@@ -12,6 +12,7 @@ import type { SupportedLocale } from "./i18n/locales";
 import type { Translator } from "./i18n/translator";
 import type { Fetcher } from "./infrastructure/fetch";
 import { logEvent } from "./log";
+import { configuredPublicOrigin } from "./public-origin";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
@@ -126,19 +127,25 @@ export function requireAuthenticated(
  * read otherwise, because off Cloudflare and without a proxy either one is
  * what any client can type — a fresh value per request would be a fresh
  * throttle bucket. A trusted proxy that sent no address leaves none, and the
- * log says so (`reportMissingForwarding`).
+ * log says so (`reportMissingAddress`).
  */
 export function clientIpAddress(
   context: Context<AppBindings>,
 ): string | null {
   if (trustsProxy(context.env)) {
-    const address = forwardedEntry(context, "X-Forwarded-For", "last");
+    const address = context.req
+      .header("X-Forwarded-For")
+      ?.split(",")
+      .at(-1)
+      ?.trim();
 
-    if (address === undefined) {
-      reportMissingForwarding(context, "X-Forwarded-For", "client_address");
+    if (address === undefined || address.length === 0) {
+      reportMissingAddress(context);
+
+      return null;
     }
 
-    return address ?? null;
+    return address;
   }
 
   return context.get("connectingAddress");
@@ -146,12 +153,11 @@ export function clientIpAddress(
 
 /**
  * Whether `CARNAP_TRUST_PROXY` is on: the operator has put a reverse proxy in
- * front of this instance and vouches that `X-Forwarded-*` reach us from it
- * alone. `1` or `true`; anything else, including unset, is off.
+ * front of this instance and vouches that the last `X-Forwarded-For` entry is
+ * the one it wrote. `1` or `true`; anything else, including unset, is off.
  *
  * Tolerates a missing environment altogether — `app.request(path)` in a test
- * binds none — since this runs on every response, from the security-headers
- * middleware, and a missing binding must read as "off", not as a 500.
+ * binds none — which must read as "off", not as a 500.
  */
 function trustsProxy(env: Env | undefined): boolean {
   const value = env?.CARNAP_TRUST_PROXY?.trim().toLowerCase();
@@ -160,165 +166,83 @@ function trustsProxy(env: Env | undefined): boolean {
 }
 
 /**
- * The URL the browser asked for, which behind a TLS-terminating proxy is not
- * the one this server received: the proxy speaks https to the browser and
- * plain http to us, so `context.req.url` says `http://` for every request an
- * instance behind nginx or Caddy will ever see. Read the request's protocol
- * (and host) from here, not from `context.req.url`, wherever the answer
- * reaches the browser — a cookie's `Secure`, HSTS, an emailed login link, the
- * `redirect_uri` an LMS is told to send its launch back to.
+ * The origin people open this instance at: `CARNAP_PUBLIC_ORIGIN` where it is
+ * set, else the request's own. Build every absolute URL we give out from here,
+ * never from `context.req.url` — an emailed link, the `redirect_uri` an LMS is
+ * told to send its launch back to.
  *
- * Honours `X-Forwarded-Proto` and `X-Forwarded-Host` (first entry of each)
- * only under `CARNAP_TRUST_PROXY`. Without the opt-in the headers are what any
- * client can type, and an unproxied plain-http instance told it was https
- * would mint `Secure` cookies the browser then throws away — the exact failure
- * the protocol-based rule in `cookieSecure` exists to avoid. On Cloudflare the
- * edge hands the Worker a real https URL and the flag stays unset.
+ * No forwarding header is read, and the request's own origin, which is its
+ * `Host`, is only a fallback. A client can write either as it likes, and asking
+ * for a sign-in email needs no account: an instance that believed them would
+ * mail anyone a genuine token in a link to a host of the requester's choosing.
+ * The fallback is for a Worker, which Cloudflare reaches only by a hostname
+ * routed to it, and for local development. The standalone server otherwise
+ * refuses to start without the setting (`requirePublicOrigin`).
  */
-export function publicRequestUrl(context: Context<AppBindings>): URL {
-  return forwardedUrl(context, "public_url");
-}
-
-/**
- * Whether the browser is talking to us over https; see `publicRequestUrl`.
- *
- * `quietly` for the questions every response asks — whether to send HSTS,
- * which name the session cookie goes by — and so a load balancer's bare
- * health check asks too. A missing `X-Forwarded-Proto` is reported where it
- * costs something (a cookie written, a link minted), not wherever it is
- * consulted, or a health check would spend the report.
- */
-export function requestIsSecure(
-  context: Context<AppBindings>,
-  options: { readonly quietly?: boolean } = {},
-): boolean {
+export function publicOrigin(context: Context<AppBindings>): string {
   return (
-    forwardedUrl(
-      context,
-      options.quietly === true ? undefined : "secure_cookie",
-    ).protocol === "https:"
+    configuredPublicOrigin(context.env) ?? new URL(context.req.url).origin
   );
 }
 
 /**
- * `publicRequestUrl`, reporting a missing `X-Forwarded-Proto` as a failure of
- * `use`, unless `use` is undefined. A missing `X-Forwarded-Host` is not
- * reported: a proxy that preserves `Host` has no need to send it, and nothing
- * here can tell a preserved `Host` from an internal one.
+ * Whether people open this instance over https, which behind a proxy that
+ * terminates TLS is not how the request reached us.
  */
-function forwardedUrl(
-  context: Context<AppBindings>,
-  use: ForwardingUse | undefined,
-): URL {
-  const url = new URL(context.req.url);
-
-  if (!trustsProxy(context.env)) {
-    return url;
-  }
-
-  const protocol = forwardedEntry(
-    context,
-    "X-Forwarded-Proto",
-    "first",
-  )?.toLowerCase();
-  const host = forwardedEntry(context, "X-Forwarded-Host", "first");
-
-  if (protocol === "https" || protocol === "http") {
-    url.protocol = `${protocol}:`;
-  } else if (use !== undefined) {
-    reportMissingForwarding(context, "X-Forwarded-Proto", use);
-  }
-
-  if (host !== undefined) {
-    url.host = host;
-  }
-
-  return url;
+export function publicOriginIsHttps(context: Context<AppBindings>): boolean {
+  return publicOrigin(context).startsWith("https:");
 }
 
 /**
- * What a missing forwarding header broke, for the report's `use` field: the
- * client address (login throttle, human check, log lines), a URL that reaches
- * the browser (login and LTI links, the same-origin check), or a cookie's
- * `Secure`.
+ * At most one report in this window, per process (on Workers, per isolate). A
+ * misconfigured proxy is wrong on every request, so a report per request would
+ * bury the log; one per process would be spent by whatever request came first
+ * and then say nothing about the ones that matter.
  */
-type ForwardingUse = "client_address" | "public_url" | "secure_cookie";
-
-type ForwardingHeader = "X-Forwarded-For" | "X-Forwarded-Proto";
-
-/**
- * At most one report per header in this window, per process (on Workers, per
- * isolate). A misconfigured proxy is wrong on every request, so a report per
- * request would bury the log; one per process would be spent by whatever
- * request came first and then say nothing about the ones that matter.
- */
-const MISSING_FORWARDING_REPORT_INTERVAL_MS = 60 * 60 * 1000;
+const MISSING_ADDRESS_REPORT_INTERVAL_MS = 60 * 60 * 1000;
 
 /** Headers a proxy may send instead, which we do not read. */
 const UNREAD_FORWARDING_HEADERS = ["Forwarded", "X-Real-IP"] as const;
 
-const missingForwarding = new Map<
-  ForwardingHeader,
-  { readonly reportedAt: number; unreported: number }
->();
+let missingAddress: {
+  readonly reportedAt: number;
+  unreported: number;
+} | null = null;
 
 /**
- * Log that `CARNAP_TRUST_PROXY` is on but this request lacked `header`, which
- * `use` needed — at most once per header per interval, with the number of
- * times since the last report it was needed and missing (uses, not requests:
- * one request may build several links). Called only where the value is used
- * for something, never on arrival, so a health check that reaches the port
- * without the headers neither raises nor spends it.
+ * Log that `CARNAP_TRUST_PROXY` is on but this request lacked the
+ * `X-Forwarded-For` it was needed for — at most once per interval, with the
+ * number of times since the last report it was needed and missing. Called only
+ * where the address is used for something, never on arrival, so a health check
+ * that reaches the port without the header neither raises nor spends it.
  */
-function reportMissingForwarding(
-  context: Context<AppBindings>,
-  header: ForwardingHeader,
-  use: ForwardingUse,
-): void {
+function reportMissingAddress(context: Context<AppBindings>): void {
   const now = Date.now();
-  const previous = missingForwarding.get(header);
 
   if (
-    previous !== undefined &&
-    now - previous.reportedAt < MISSING_FORWARDING_REPORT_INTERVAL_MS
+    missingAddress !== null &&
+    now - missingAddress.reportedAt < MISSING_ADDRESS_REPORT_INTERVAL_MS
   ) {
-    previous.unreported += 1;
+    missingAddress.unreported += 1;
     return;
   }
-
-  missingForwarding.set(header, { reportedAt: now, unreported: 0 });
 
   const unread = UNREAD_FORWARDING_HEADERS.filter(
     (name) => context.req.header(name) !== undefined,
   );
 
   logEvent("warn", "proxy_header_missing", {
-    header,
-    use,
-    occurrences: (previous?.unreported ?? 0) + 1,
+    header: "X-Forwarded-For",
+    occurrences: (missingAddress?.unreported ?? 0) + 1,
     path: new URL(context.req.url).pathname,
     unreadHeaders: unread.length === 0 ? undefined : unread,
     requestId: context.get("requestId"),
   });
+
+  missingAddress = { reportedAt: now, unreported: 0 };
 }
 
-/** Forget the reports made so far, for a test that needs a fresh window. */
-export function resetMissingForwardingReports(): void {
-  missingForwarding.clear();
-}
-
-/**
- * One end of a comma-separated forwarding header, or undefined when it is
- * absent or empty. Proxies chain by appending, so the first entry is the one
- * nearest the browser and the last is the one our own proxy wrote.
- */
-function forwardedEntry(
-  context: Context<AppBindings>,
-  name: string,
-  end: "first" | "last",
-): string | undefined {
-  const entries = context.req.header(name)?.split(",");
-  const entry = (end === "first" ? entries?.[0] : entries?.at(-1))?.trim();
-
-  return entry === undefined || entry.length === 0 ? undefined : entry;
+/** Forget the report made so far, for a test that needs a fresh window. */
+export function resetMissingAddressReport(): void {
+  missingAddress = null;
 }

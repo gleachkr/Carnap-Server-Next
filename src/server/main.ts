@@ -17,6 +17,7 @@ import { notFoundHandler } from "../worker/middleware/errors";
 import { NOSNIFF_HEADER } from "../worker/middleware/security-headers";
 import { runGradePassback } from "../worker/passback";
 import { FONT_CACHE_CONTROL, FONT_ROUTE_PREFIX } from "../worker/web/fonts";
+import { requirePublicOrigin } from "./public-origin";
 import { unroutableRequest } from "./request-target";
 
 /**
@@ -51,15 +52,16 @@ function present<K extends string>(
  * the convenient one — `local` hands a login token back in the response when
  * no email sender is configured, and a self-hosted instance that quietly did
  * that would be a security hole with no symptom. (Cookies are not part of it:
- * `Secure` follows the request's protocol, whatever the environment is called.)
+ * `Secure` follows the public origin's scheme, whatever the environment is
+ * called.)
  */
 function readEnv(): Env {
   return {
     CARNAP_ENV: process.env.CARNAP_ENV ?? "production",
     ...present("ADMIN_BOOTSTRAP_TOKEN", process.env.ADMIN_BOOTSTRAP_TOKEN),
-    ...present("AUTH_LOGIN_CONFIRM_URL", process.env.AUTH_LOGIN_CONFIRM_URL),
     ...present("AUTH_LOGIN_EMAIL_FROM", process.env.AUTH_LOGIN_EMAIL_FROM),
     ...present("CARNAP_COMMIT", process.env.CARNAP_COMMIT),
+    ...present("CARNAP_PUBLIC_ORIGIN", process.env.CARNAP_PUBLIC_ORIGIN),
     ...present("CARNAP_TRUST_PROXY", process.env.CARNAP_TRUST_PROXY),
     ...present("LTI_TOOL_PRIVATE_KEY", process.env.LTI_TOOL_PRIVATE_KEY),
     ...present("RESEND_API_KEY", process.env.RESEND_API_KEY),
@@ -84,6 +86,7 @@ async function ensureDatabaseDirectory(url: string): Promise<void> {
 }
 
 const env = readEnv();
+const publicOrigin = requirePublicOrigin(env);
 const databaseUrl = process.env.CARNAP_DATABASE_URL ?? DEFAULT_DATABASE_URL;
 const port = Number(process.env.PORT ?? DEFAULT_PORT);
 
@@ -264,6 +267,7 @@ const server = Bun.serve({
 logEvent("info", "server_started", {
   environment: env.CARNAP_ENV,
   port: server.port ?? port,
+  publicOrigin: publicOrigin ?? undefined,
 });
 
 async function shutdown(signal: string): Promise<void> {

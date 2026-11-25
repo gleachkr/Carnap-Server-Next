@@ -125,9 +125,10 @@ session-authenticated requests must send `X-CSRF-Token` with the CSRF token.
 Both cookies are `HttpOnly`. API clients can use `csrfToken` from the login
 confirmation response; page scripts receive it through rendered markup.
 
-Cookie `Secure` follows the resolved request protocol, not `CARNAP_ENV`.
-Native login uses `SameSite=Lax`; HTTPS LTI sessions use `SameSite=None` for
-embedding. See [Self-hosting](docs/self-hosting.md) for proxy configuration.
+Cookie `Secure` follows the scheme of `CARNAP_PUBLIC_ORIGIN`, or of the request
+when that is unset, not `CARNAP_ENV`. Native login uses `SameSite=Lax`; HTTPS
+LTI sessions use `SameSite=None` for embedding. See
+[Self-hosting](docs/self-hosting.md) for proxy configuration.
 
 Do not expose `CARNAP_ENV=local` to other users: its disclosed login tokens
 allow anyone who can reach the server to sign in as any email address.
@@ -169,14 +170,16 @@ LMS launches need no mail. Without these variables, an LMS launch still
 signs in, but linking a launch to an existing account with the same email
 fails, as do email changes.
 
-`AUTH_LOGIN_CONFIRM_URL` is optional. The emailed sign-in link defaults to
-the request's public origin followed by `/login/confirm`. Set it only when
-that origin is wrong and the proxy settings in
-[Self-hosting](docs/self-hosting.md) cannot fix it:
+Emailed links lead to the instance's public address, which the standalone
+server requires outside local mode (see
+[Self-hosting](docs/self-hosting.md#public-address)):
 
 ```sh
-AUTH_LOGIN_CONFIRM_URL="https://carnap.example.edu/login/confirm"
+CARNAP_PUBLIC_ORIGIN="https://carnap.example.edu"
 ```
+
+In local mode and on Workers it is optional; without it, links follow the
+request.
 
 ## Developer scripts
 

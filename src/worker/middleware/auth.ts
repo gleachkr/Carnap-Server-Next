@@ -4,7 +4,7 @@ import { AuthService } from "../application/auth";
 import { AppHttpError } from "../application/errors";
 import { hashAuthToken } from "../application/tokens";
 import { readCsrfCookie, readSessionCookie } from "../cookies";
-import { type AppBindings, publicRequestUrl } from "../http";
+import { type AppBindings, publicOrigin } from "../http";
 import { deferred } from "../i18n/deferred";
 import { logRequestEvent } from "../request-log";
 import { optionalStoresForContext } from "../stores";
@@ -64,7 +64,7 @@ function crossSite(context: Parameters<MiddlewareHandler<AppBindings>>[0]) {
 
   const origin = context.req.header("Origin");
 
-  return origin !== undefined && origin !== publicRequestUrl(context).origin;
+  return origin !== undefined && origin !== publicOrigin(context);
 }
 
 export function actorMiddleware(): MiddlewareHandler<AppBindings> {
