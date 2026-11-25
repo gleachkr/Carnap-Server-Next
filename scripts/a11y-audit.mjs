@@ -148,8 +148,8 @@ function normalizeRoute(route) {
 }
 
 async function main() {
-  // The browser has to follow the confirm link itself, so the cookies land
-  // in its jar rather than ours.
+  // The browser has to log in itself, so the cookies land in its jar rather
+  // than ours.
   const confirmPath = await new LocalClient(BASE, EMAIL).loginConfirmPath();
 
   const chrome = spawn(
@@ -240,8 +240,19 @@ async function main() {
     return result.value;
   };
 
-  // Authenticate (confirm link lands on /courses and sets the session cookie).
+  // Authenticate: the link opens a page whose button logs in and goes on to
+  // /courses. Unchecked, a failed login would audit the login page throughout.
   await go(confirmPath);
+  await evaluate(
+    `document.querySelector('form[action="/login/confirm"] button')?.click()`,
+  );
+  await sleep(1400);
+
+  const landed = await evaluate("location.pathname");
+
+  if (landed.startsWith("/login")) {
+    throw new Error(`Login as ${EMAIL} failed: still at ${landed}.`);
+  }
 
   // Did `--lang` actually take? A *stored* account language preference outranks
   // `Accept-Language` on every page a signed-in reader sees (see

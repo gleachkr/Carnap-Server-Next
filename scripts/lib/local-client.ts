@@ -45,8 +45,8 @@ export function pick(
 
 /**
  * A signed-in session against one server: the cookies it accumulates, and
- * requests that carry them. `login` goes through the local passwordless
- * flow, which prints its own confirmation link into the page under
+ * requests that carry them. `login` goes through the JSON passwordless
+ * flow, whose start route hands back the login token under
  * `CARNAP_ENV=local` — no mail is involved.
  */
 export class LocalClient {
@@ -59,45 +59,60 @@ export class LocalClient {
   ) {}
 
   /**
-   * The path of the confirmation link `/login` printed for `email`. Exposed
-   * on its own for a driver that wants a *browser* signed in, which has to
-   * follow the link itself so that the cookies land in the browser's jar.
+   * The path of the page a login link opens, for a driver that wants a
+   * *browser* signed in: the page's own button has to be pressed there, so
+   * that the cookies land in the browser's jar.
    */
   async loginConfirmPath(): Promise<string> {
-    const response = await fetch(`${this.base}/login`, {
-      body: new URLSearchParams({ email: this.email }),
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      method: "POST",
-      redirect: "manual",
-    });
-    this.absorb(response);
-    const html = await response.text();
-    const match = html.match(/href="([^"]*\/login\/confirm[^"]+)"/);
-
-    if (match?.[1] === undefined) {
-      throw new Error(
-        `No local login-confirm link for ${this.email} (status ${response.status}). ` +
-          "Is the dev server running in local mode?",
-      );
-    }
-
-    const url = new URL(match[1].replace(/&amp;/g, "&"), this.base);
-
-    return `${url.pathname}${url.search}`;
+    return `/login/confirm?token=${encodeURIComponent(await this.loginToken())}`;
   }
 
   async login(): Promise<void> {
-    const confirm = await fetch(
-      `${this.base}${await this.loginConfirmPath()}`,
-      { headers: { Cookie: this.cookieHeader() }, redirect: "manual" },
-    );
-    this.absorb(confirm);
+    const confirm = await this.postAuth("confirm", {
+      loginToken: await this.loginToken(),
+    });
 
     if (this.authCookie("carnap_session") === undefined) {
       throw new Error(
         `Login did not set a session cookie (status ${confirm.status}).`,
       );
     }
+  }
+
+  /** A login token for `email`, which the start route returns in local mode. */
+  private async loginToken(): Promise<string> {
+    const start = await this.postAuth("start", { email: this.email });
+    const text = await start.text();
+
+    if (start.status !== 202) {
+      throw new Error(
+        `POST /auth/login/start → ${start.status}: ${text.slice(0, 400)}`,
+      );
+    }
+
+    return pick(
+      JSON.parse(text) as Record<string, unknown>,
+      "login",
+      "loginToken",
+    );
+  }
+
+  private async postAuth(
+    step: "confirm" | "start",
+    body: unknown,
+  ): Promise<Response> {
+    const response = await fetch(`${this.base}/auth/login/${step}`, {
+      body: JSON.stringify(body),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+      redirect: "manual",
+    });
+    this.absorb(response);
+
+    return response;
   }
 
   async getText(path: string): Promise<string> {
