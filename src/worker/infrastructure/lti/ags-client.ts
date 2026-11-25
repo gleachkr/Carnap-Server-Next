@@ -21,6 +21,13 @@ interface AgsRequest {
   readonly method: string;
 }
 
+/**
+ * How long one request may take. A firewall that drops our packets would
+ * otherwise leave it open for minutes: past the point where the outbox takes
+ * a delivery to be abandoned, and with an administrator waiting on the check.
+ */
+const REQUEST_TIMEOUT_MS = 20_000;
+
 export const AGS_SCORE_SCOPE =
   "https://purl.imsglobal.org/spec/lti-ags/scope/score";
 
@@ -200,6 +207,7 @@ export class AgsClient implements LtiScoreAccess, LtiScoreSender {
       return await this.fetcher(url, {
         ...init,
         headers: withUserAgent(init.headers),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "fetch failed";
