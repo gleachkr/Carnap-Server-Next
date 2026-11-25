@@ -43,8 +43,6 @@ import {
   Notice,
   Sheet,
   StatusBadge,
-  type SummaryItem,
-  SummaryStrip,
   shortCreateLabel,
   TableFilter,
   TableFilterControl,
@@ -157,18 +155,6 @@ function membershipSortValue(membership: CourseMembership): string {
   const status = MEMBERSHIP_STATUS_ORDER.indexOf(membership.status);
 
   return String(role * 10 + status);
-}
-
-/**
- * A zone as the course record shows it: its city, as a person writes it —
- * "New York", not "America/New_York", whose region prefix and underscore set
- * in the record's display serif ran to two awkward lines on a phone. The full
- * identifier stays in the tile's tooltip and in the course form's picker,
- * where it is what a reader chooses by. A zone with no region ("UTC") is its
- * own name.
- */
-function timezoneCity(timezone: string): string {
-  return (timezone.split("/").at(-1) ?? timezone).replaceAll("_", " ");
 }
 
 const TimezoneSelect: FC<{
@@ -1541,48 +1527,53 @@ const GradebookLinks: FC<{ readonly courseId: string }> = ({ courseId }) => {
 };
 
 /**
- * The course record's figures: the size of the class, and the clock its dates
- * are kept in. The reader's own role and an "Active" status were here, and
- * both told the one reading them what they already knew: the page they are on
- * is the instructor's, and a course is active until someone archives it. So
- * the status is shown once it says something, and the role not at all.
- *
- * The class size is the instructor page's alone, since that is the page that
- * reads the roster; an assistant's grading page does not, and one more read
- * for a figure they never asked for is not worth it.
+ * The course description on the instructor's page: the text as students read
+ * it, and the way to its editor. Last in the rail, since it is written once a
+ * term and may be as long as a syllabus, and the assignments are what the page
+ * is opened for.
  */
-function courseRecordItems(
-  i18n: Translator,
-  model: CourseDetailViewModel,
-): SummaryItem[] {
-  const items: SummaryItem[] = [];
+const CourseDescriptionSheet: FC<{ readonly course: Course }> = ({
+  course,
+}) => {
+  const i18n = useI18n();
+  const { description } = course;
 
-  if (model.page === "instructor") {
-    items.push({
-      label: i18n.t("Students"),
-      value: String(
-        model.memberships.filter(
-          (membership) =>
-            membership.role === "student" && membership.status === "active",
-        ).length,
-      ),
-    });
-  }
+  return (
+    <Sheet
+      description={i18n.t("Shown to students at the top of the course page.")}
+      footer={
+        <a class="button" href={`/courses/${course.id}/description`}>
+          {description === null
+            ? i18n.t("Write description")
+            : i18n.t("Edit description")}
+        </a>
+      }
+      title={i18n.t("Course description")}
+    >
+      {/* Compiled and sanitized on save; see `compileProse`. */}
+      {description === null ? (
+        <EmptyState>
+          {i18n.t("No description has been written yet.")}
+        </EmptyState>
+      ) : (
+        raw(description.html)
+      )}
+    </Sheet>
+  );
+};
 
-  items.push({
-    label: i18n.t("Timezone"),
-    value: (
-      <span title={model.course.timezone}>
-        {timezoneCity(model.course.timezone)}
-      </span>
-    ),
-  });
+/**
+ * The active members by side, for the roster's one line. The roster itself
+ * also lists those who dropped or were removed, each badged with it.
+ */
+function memberCounts(memberships: readonly CourseMembership[]): {
+  readonly staff: number;
+  readonly students: number;
+} {
+  const active = memberships.filter(({ status }) => status === "active");
+  const students = active.filter(({ role }) => role === "student").length;
 
-  if (model.course.archivedAt !== null) {
-    items.push({ label: i18n.t("Course status"), value: i18n.t("Archived") });
-  }
-
-  return items;
+  return { staff: active.length - students, students };
 }
 
 /** The members roster's filter, which the User heading's funnel opens. */
@@ -1609,41 +1600,20 @@ export function renderCourseDetail(
       ),
     title: model.course.title,
   };
-  const courseRecord = (
-    <Sheet
-      summary={<SummaryStrip items={courseRecordItems(i18n, model)} />}
-      title={i18n.t("Course record")}
-    >
-      {/* The instructor's alone: an assistant authors and grades, and the
-          description is the course's own face to its students. */}
-      {model.page === "instructor" ? (
-        <LinkStrip
-          links={[
-            {
-              hint:
-                model.course.description === null
-                  ? i18n.t("Not written yet: what students read first")
-                  : i18n.t("What students read at the top of the course"),
-              href: `${courseHref}/description`,
-              label: i18n.t("Course description"),
-            },
-          ]}
-        />
-      ) : null}
-    </Sheet>
-  );
+  const notices = model.notices.map((message) => <Notice>{message}</Notice>);
+  // For staff, who may have come by a link or a bookmark rather than from the
+  // course list's archived drawer: nothing else on the page says so.
+  const archivedNotice =
+    model.course.archivedAt === null ? null : (
+      <Notice>{i18n.t("This course is archived.")}</Notice>
+    );
 
   if (model.page === "student") {
     return renderShell(
       context,
       shell,
       <>
-        {model.notices.map((message) => (
-          <Notice>{message}</Notice>
-        ))}
-        {/* No course record here: its timezone, status and role are for
-            someone telling several courses apart from the staff side, and a
-            student's page is the course's assignments. */}
+        {notices}
         {model.course.description === null ? null : (
           // Compiled and sanitized on save; see `compileProse`.
           <Sheet className="course-description">
@@ -1677,10 +1647,8 @@ export function renderCourseDetail(
       context,
       shell,
       <>
-        {model.notices.map((message) => (
-          <Notice>{message}</Notice>
-        ))}
-        {courseRecord}
+        {notices}
+        {archivedNotice}
         <Sheet
           description={i18n.t(
             "Published assignments in this course, with the submissions waiting for review and the scores recorded so far.",
@@ -1704,16 +1672,15 @@ export function renderCourseDetail(
     context,
     shell,
     <>
-      {model.notices.map((message) => (
-        <Notice>{message}</Notice>
-      ))}
+      {notices}
+      {archivedNotice}
       <ContentSplit
         className="course-split"
         content={
           <Sheet
             description={i18n.t(
-              "{count, plural, one {# member.} other {# members.}}",
-              { count: model.memberships.length },
+              "{students, plural, one {# student} other {# students}}, {staff} staff.",
+              memberCounts(model.memberships),
             )}
             footer={
               <AddStaffBar context={context} courseId={model.course.id} />
@@ -1745,7 +1712,6 @@ export function renderCourseDetail(
         }
         rail={
           <>
-            {courseRecord}
             <Sheet
               description={i18n.t(
                 "Draft and published assignment records for this course.",
@@ -1810,6 +1776,7 @@ export function renderCourseDetail(
                 links={model.enrollmentLinks}
               />
             </Sheet>
+            <CourseDescriptionSheet course={model.course} />
           </>
         }
       />

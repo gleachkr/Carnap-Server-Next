@@ -315,10 +315,6 @@ describe("native web workflow", () => {
 
       expect(instructorCourseHtml).toContain("Assignment management");
       expect(instructorCourseHtml).toContain("Inline homework");
-      // The record names the zone by its city; the identifier is the tooltip.
-      expect(instructorCourseHtml).toContain(
-        '<span title="America/New_York">New York</span>',
-      );
       expect(instructorCourseHtml).toContain(
         '<span class="bar-field-label">New assignment title</span>',
       );
@@ -375,10 +371,10 @@ describe("native web workflow", () => {
       // An open assignment is the ordinary case and says nothing about it.
       expect(studentCourseHtml).not.toContain("Availability");
       expect(studentCourseHtml).not.toContain("status-badge");
-      // The course record is the staff side's: a student's page is the
-      // course's assignments.
-      expect(instructorCourseHtml).toContain("<h2>Course record</h2>");
-      expect(studentCourseHtml).not.toContain("Course record");
+      // The description's card is the staff side's: a student's page opens
+      // with the text itself, where there is any.
+      expect(instructorCourseHtml).toContain("<h2>Course description</h2>");
+      expect(studentCourseHtml).not.toContain("Course description");
       expect(studentCourseHtml).not.toContain("Assignment management");
       expect(studentCourseHtml).not.toContain(
         '<span class="bar-field-label">New assignment title</span>',
@@ -407,7 +403,7 @@ describe("native web workflow", () => {
         env,
       );
       const coursePath = expectLocation(createCourse).split("?")[0] ?? "";
-      const readCourseRecord = async (): Promise<string> => {
+      const readCoursePage = async (): Promise<string> => {
         const page = await appRequest(
           createTestApp(),
           coursePath,
@@ -443,13 +439,13 @@ describe("native web workflow", () => {
         return await page.text();
       };
 
-      const beforeHtml = await readCourseRecord();
+      const beforeHtml = await readCoursePage();
       const beforeListHtml = await readCourseList();
       const archive = await post("archive");
-      const archivedHtml = await readCourseRecord();
+      const archivedHtml = await readCoursePage();
       const archivedListHtml = await readCourseList();
       const unarchive = await post("unarchive");
-      const unarchivedHtml = await readCourseRecord();
+      const unarchivedHtml = await readCoursePage();
 
       expect(archive.status).toBe(303);
       expect(unarchive.status).toBe(303);
@@ -459,16 +455,14 @@ describe("native web workflow", () => {
       expect(expectLocation(unarchive)).toBe("/courses?unarchived=1");
 
       // The status is the course's, named as such, and named once it says
-      // something: an active course is the ordinary case, so the record
-      // shows the class and its clock instead. Neither the reader's own
-      // membership status nor their role is shown: only an active member
-      // reaches the page, and the page itself says which side they are on.
-      expect(beforeHtml).not.toContain("<dt>Course status</dt>");
-      expect(beforeHtml).toContain("<dt>Students</dt><dd>0</dd>");
-      expect(archivedHtml).toContain(
-        "<dt>Course status</dt><dd>Archived</dd>",
-      );
-      expect(unarchivedHtml).not.toContain("<dt>Course status</dt>");
+      // something: an active course is the ordinary case. Neither the
+      // reader's own membership status nor their role is shown: only an
+      // active member reaches the page, and the page itself says which side
+      // they are on.
+      expect(beforeHtml).not.toContain("This course is archived.");
+      expect(beforeHtml).toContain("0 students, 1 staff.");
+      expect(archivedHtml).toContain("This course is archived.");
+      expect(unarchivedHtml).not.toContain("This course is archived.");
       expect(archivedHtml).not.toContain("Your status");
       expect(beforeHtml).not.toContain("Your role");
 
@@ -674,16 +668,19 @@ describe("native web workflow", () => {
         ),
         env,
       );
-      const coursePath = expectLocation(created).split("?")[0] ?? "";
-      const coursePage = await appRequest(
+
+      expect(created.status).toBe(303);
+
+      // The row's Edit dialog shows the zone the course was given.
+      const listed = await appRequest(
         createTestApp(),
-        coursePath,
+        "/courses",
         { headers: htmlHeaders(instructor.cookieHeader) },
         env,
       );
 
-      expect(await coursePage.text()).toContain(
-        '<dt>Timezone</dt><dd><span title="UTC">UTC</span></dd>',
+      expect(await listed.text()).toContain(
+        '<option selected="" value="UTC">UTC</option>',
       );
     });
   });

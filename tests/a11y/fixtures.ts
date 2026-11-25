@@ -1055,6 +1055,11 @@ export async function collectFixtures(
     instructor,
   );
   await add(
+    "course-detail-instructor-described",
+    `/courses/${courseId}`,
+    instructor,
+  );
+  await add(
     "course-detail-student-described",
     `/courses/${courseId}`,
     student,

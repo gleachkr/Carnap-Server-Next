@@ -183,10 +183,6 @@ msgstr "{count, plural, one {# Versuch verwendet} other {# Versuche verwendet}}"
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr "{count, plural, one {# Versuch} other {# Versuche}}"
 
-#: src/worker/web/courses.tsx
-msgid "{count, plural, one {# member.} other {# members.}}"
-msgstr "{count, plural, one {# Mitglied.} other {# Mitglieder.}}"
-
 #: src/worker/web/assignment-detail.tsx
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr "{count, plural, one {# studierende Person hat einen Versuch zu dieser Aufgabe.} other {# Studierende haben Versuche zu dieser Aufgabe.}} Wenn Sie die Veröffentlichung zurücknehmen, werden alle zurückgesetzt: Die Arbeit der Studierenden bleibt gespeichert, zählt aber nicht mehr für eine Note."
@@ -380,6 +376,10 @@ msgstr "{sentence}: Ihre Bewertung"
 #: src/worker/web/lti.tsx
 msgid "{state} · {type}"
 msgstr "{state} · {type}"
+
+#: src/worker/web/courses.tsx
+msgid "{students, plural, one {# student} other {# students}}, {staff} staff."
+msgstr "{students, plural, one {# studierende Person} other {# Studierende}}, {staff, plural, one {# Lehrperson} other {# Lehrende}}."
 
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "{symbol}, {role}"
@@ -1112,7 +1112,6 @@ msgid "Archive {name}"
 msgstr "{name} archivieren"
 
 #: src/worker/web/content.tsx
-#: src/worker/web/courses.tsx
 msgid "Archived"
 msgstr "Archiviert"
 
@@ -2107,10 +2106,6 @@ msgstr "Kurs nicht aus dem Archiv geholt"
 msgid "Course not updated"
 msgstr "Kurs nicht aktualisiert"
 
-#: src/worker/web/courses.tsx
-msgid "Course record"
-msgstr "Kursdatensatz"
-
 #: src/worker/web/labels.ts
 msgid "Course role changed"
 msgstr "Kursrolle geändert"
@@ -2122,10 +2117,6 @@ msgstr "Diese Kursrolle wird nicht unterstützt."
 #: src/worker/web/labels.ts
 msgid "Course staff added"
 msgstr "Lehrpersonal zum Kurs hinzugefügt"
-
-#: src/worker/web/courses.tsx
-msgid "Course status"
-msgstr "Kursstatus"
 
 #: src/worker/application/courses.ts
 msgid "Course timezone must be 100 characters or less."
@@ -2487,6 +2478,10 @@ msgstr "Aufgabe bearbeiten"
 #: src/worker/web/courses.tsx
 msgid "Edit course"
 msgstr "Kurs bearbeiten"
+
+#: src/worker/web/courses.tsx
+msgid "Edit description"
+msgstr "Beschreibung bearbeiten"
 
 #: src/worker/web/content.tsx
 msgid "Edit revision details"
@@ -3871,6 +3866,10 @@ msgstr "Es gibt noch keine Kurse."
 msgid "No deployments registered yet. Launches are rejected until the deployment ID shown by the LMS is added here."
 msgstr "Noch keine Deployments eingetragen. Starts werden abgewiesen, bis die vom LMS angezeigte Deployment-ID hier hinzugefügt ist."
 
+#: src/worker/web/courses.tsx
+msgid "No description has been written yet."
+msgstr "Es wurde noch keine Beschreibung verfasst."
+
 #: src/worker/web/revisions.ts
 msgid "No details given"
 msgstr "Keine Details angegeben"
@@ -4078,10 +4077,6 @@ msgstr "Nicht begonnen"
 #: src/worker/web/ui-strings.ts
 msgid "not verified"
 msgstr "nicht verifiziert"
-
-#: src/worker/web/courses.tsx
-msgid "Not written yet: what students read first"
-msgstr "Noch nicht verfasst: das, was Studierende zuerst lesen"
 
 #: src/worker/web/gradebook.tsx
 msgid "Not yet graded"
@@ -5309,6 +5304,10 @@ msgstr "Wird allen unter /about angezeigt, ob angemeldet oder nicht, über dem T
 msgid "Shown to students at the top of the course page: a syllabus link, office hours, the textbook. Write it in Carnap Markdown, as a lesson's prose; leave it empty to show none."
 msgstr "Wird Studierenden oben auf der Kursseite angezeigt: ein Link zum Syllabus, Sprechzeiten, das Lehrbuch. Schreiben Sie sie in Carnap-Markdown wie den Fließtext einer Lektion; lassen Sie sie leer, um keine anzuzeigen."
 
+#: src/worker/web/courses.tsx
+msgid "Shown to students at the top of the course page."
+msgstr "Wird Studierenden oben auf der Kursseite angezeigt."
+
 #: src/worker/infrastructure/email/resend.ts
 msgid "Sign in"
 msgstr "Anmelden"
@@ -5498,10 +5497,6 @@ msgstr "Matrikelnummer"
 #: src/worker/web/assignment-detail.tsx
 msgid "Student overrides"
 msgstr "Abweichungen für Studierende"
-
-#: src/worker/web/courses.tsx
-msgid "Students"
-msgstr "Studierende"
 
 #: src/worker/web/courses.tsx
 msgid "Students complete the course's assignments and see only their own work and grades."
@@ -6576,6 +6571,10 @@ msgstr "Dieser Kurs hat noch keine Aufgaben. Legen Sie zuerst in Carnap eine an 
 msgid "This course has not been set up in Carnap yet. Ask your instructor to open it from the LMS first."
 msgstr "Dieser Kurs ist in Carnap noch nicht eingerichtet. Bitten Sie Ihre Lehrperson, ihn zuerst aus dem LMS zu öffnen."
 
+#: src/worker/web/courses.tsx
+msgid "This course is archived."
+msgstr "Dieser Kurs ist archiviert."
+
 #: src/worker/application/lti-admin.ts
 msgid "This deployment is already registered for the platform."
 msgstr "Dieses Deployment ist für diese Plattform bereits registriert."
@@ -7309,10 +7308,6 @@ msgstr "Wir senden einen Link an die neue Adresse und ändern nichts, bis er ge�
 msgid "What changed, optional"
 msgstr "Was sich geändert hat, optional"
 
-#: src/worker/web/courses.tsx
-msgid "What students read at the top of the course"
-msgstr "Was Studierende oben im Kurs lesen"
-
 #: src/worker/web/admin.tsx
 msgid "What this instance says about itself, such as an Impressum or privacy notice"
 msgstr "Was diese Instanz über sich selbst sagt, etwa ein Impressum oder eine Datenschutzerklärung"
@@ -7415,6 +7410,10 @@ msgstr "Schreiben Sie einen Satz, der in Welt A wahr und in Welt B falsch ist."
 #: src/worker/exercises/model/strings.ts
 msgid "Write at least one sentence."
 msgstr "Schreiben Sie mindestens einen Satz."
+
+#: src/worker/web/courses.tsx
+msgid "Write description"
+msgstr "Beschreibung verfassen"
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Write each step's rows, choosing whether they stack on the branch or split it, and type the row they develop and the rule they use in the margin."

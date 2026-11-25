@@ -631,11 +631,11 @@ const TIMEZONE_INPUT_SCRIPT = `
 (() => {
   // A course's timezone, read off the clock the reader is looking at instead of
   // asked for. Whoever creates a course is all but always in the zone it runs
-  // in, and the one who is not can set it on the course record afterwards — so
-  // a four-hundred-entry picker was a question with a known answer standing in
-  // front of the one field that matters. With no script (or no Intl) the field
-  // posts empty and the server falls back to UTC, which is what the picker
-  // offered as its default anyway.
+  // in, and the one who is not can change it from the course list afterwards —
+  // so a four-hundred-entry picker was a question with a known answer standing
+  // in front of the one field that matters. With no script (or no Intl) the
+  // field posts empty and the server falls back to UTC, which is what the
+  // picker offered as its default anyway.
   let zone = "";
 
   try {

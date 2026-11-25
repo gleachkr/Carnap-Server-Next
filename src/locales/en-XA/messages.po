@@ -183,10 +183,6 @@ msgstr ""
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr ""
 
-#: src/worker/web/courses.tsx
-msgid "{count, plural, one {# member.} other {# members.}}"
-msgstr ""
-
 #: src/worker/web/assignment-detail.tsx
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr ""
@@ -379,6 +375,10 @@ msgstr ""
 
 #: src/worker/web/lti.tsx
 msgid "{state} · {type}"
+msgstr ""
+
+#: src/worker/web/courses.tsx
+msgid "{students, plural, one {# student} other {# students}}, {staff} staff."
 msgstr ""
 
 #: src/worker/exercises/syntax-tree/strings.ts
@@ -1112,7 +1112,6 @@ msgid "Archive {name}"
 msgstr ""
 
 #: src/worker/web/content.tsx
-#: src/worker/web/courses.tsx
 msgid "Archived"
 msgstr ""
 
@@ -2107,10 +2106,6 @@ msgstr ""
 msgid "Course not updated"
 msgstr ""
 
-#: src/worker/web/courses.tsx
-msgid "Course record"
-msgstr ""
-
 #: src/worker/web/labels.ts
 msgid "Course role changed"
 msgstr ""
@@ -2121,10 +2116,6 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "Course staff added"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Course status"
 msgstr ""
 
 #: src/worker/application/courses.ts
@@ -2486,6 +2477,10 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "Edit course"
+msgstr ""
+
+#: src/worker/web/courses.tsx
+msgid "Edit description"
 msgstr ""
 
 #: src/worker/web/content.tsx
@@ -3871,6 +3866,10 @@ msgstr ""
 msgid "No deployments registered yet. Launches are rejected until the deployment ID shown by the LMS is added here."
 msgstr ""
 
+#: src/worker/web/courses.tsx
+msgid "No description has been written yet."
+msgstr ""
+
 #: src/worker/web/revisions.ts
 msgid "No details given"
 msgstr ""
@@ -4077,10 +4076,6 @@ msgstr ""
 
 #: src/worker/web/ui-strings.ts
 msgid "not verified"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Not written yet: what students read first"
 msgstr ""
 
 #: src/worker/web/gradebook.tsx
@@ -5309,6 +5304,10 @@ msgstr ""
 msgid "Shown to students at the top of the course page: a syllabus link, office hours, the textbook. Write it in Carnap Markdown, as a lesson's prose; leave it empty to show none."
 msgstr ""
 
+#: src/worker/web/courses.tsx
+msgid "Shown to students at the top of the course page."
+msgstr ""
+
 #: src/worker/infrastructure/email/resend.ts
 msgid "Sign in"
 msgstr ""
@@ -5497,10 +5496,6 @@ msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Student overrides"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Students"
 msgstr ""
 
 #: src/worker/web/courses.tsx
@@ -6576,6 +6571,10 @@ msgstr ""
 msgid "This course has not been set up in Carnap yet. Ask your instructor to open it from the LMS first."
 msgstr ""
 
+#: src/worker/web/courses.tsx
+msgid "This course is archived."
+msgstr ""
+
 #: src/worker/application/lti-admin.ts
 msgid "This deployment is already registered for the platform."
 msgstr ""
@@ -7309,10 +7308,6 @@ msgstr ""
 msgid "What changed, optional"
 msgstr ""
 
-#: src/worker/web/courses.tsx
-msgid "What students read at the top of the course"
-msgstr ""
-
 #: src/worker/web/admin.tsx
 msgid "What this instance says about itself, such as an Impressum or privacy notice"
 msgstr ""
@@ -7414,6 +7409,10 @@ msgstr ""
 
 #: src/worker/exercises/model/strings.ts
 msgid "Write at least one sentence."
+msgstr ""
+
+#: src/worker/web/courses.tsx
+msgid "Write description"
 msgstr ""
 
 #: src/worker/exercises/truth-tree/strings.ts

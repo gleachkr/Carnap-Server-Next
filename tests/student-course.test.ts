@@ -463,10 +463,11 @@ describe("the course description", () => {
 
       await enrollStudent(env, instructor, student, courseId);
 
-      // The instructor's course record leads to it; the editor is theirs.
-      expect(
-        (await page(env, instructor, `/courses/${courseId}`)).html,
-      ).toContain(`href="${editorPath}"`);
+      // A card on the instructor's page leads to it; the editor is theirs.
+      const unwritten = await page(env, instructor, `/courses/${courseId}`);
+
+      expect(unwritten.html).toContain(`href="${editorPath}"`);
+      expect(unwritten.html).toContain("Write description");
       expect((await page(env, student, editorPath)).status).toBe(403);
 
       const editor = await page(env, instructor, editorPath);
@@ -520,6 +521,18 @@ describe("the course description", () => {
       // Above the assignments, which come after it on the page.
       expect(course.html.indexOf("course-description")).toBeLessThan(
         course.html.indexOf("<h2>Assignments</h2>"),
+      );
+
+      // The instructor's card shows the text too, below the assignments.
+      const staffPage = await page(env, instructor, `/courses/${courseId}`);
+
+      expect(staffPage.html).toContain("<strong>Tuesdays</strong>");
+      expect(staffPage.html).toContain("Edit description");
+      expect(staffPage.html).toContain("1 student, 1 staff.");
+      expect(
+        staffPage.html.indexOf("<h2>Course description</h2>"),
+      ).toBeGreaterThan(
+        staffPage.html.indexOf("<h2>Assignment management</h2>"),
       );
 
       // A clone keeps it, for the next term to edit.
