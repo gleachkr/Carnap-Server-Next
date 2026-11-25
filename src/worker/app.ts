@@ -5,6 +5,7 @@ import type { TurnstileVerifier } from "./application/auth";
 import { payloadTooLarge } from "./application/errors";
 import type { LtiPlatformKeyResolver } from "./application/lti";
 import type { AppBindings, WorkerApp } from "./http";
+import type { Fetcher } from "./infrastructure/fetch";
 import { actorMiddleware, csrfMiddleware } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/errors";
 import {
@@ -47,11 +48,13 @@ export interface CreateAppOptions {
   readonly connectingAddress?: (request: Request) => string | null;
   /**
    * Test seam: verify LTI launch tokens against an injected key set instead
-   * of fetching the platform's JWKS. Must be threaded here (not through
-   * `configure`) because middleware registered after the route mounts would
-   * never run for them.
+   * of fetching the platform's JWKS, and make the grade-access check's
+   * requests to an LMS through an injected fetcher. Must be threaded here (not
+   * through `configure`) because middleware registered after the route mounts
+   * would never run for them.
    */
   readonly lti?: {
+    readonly fetcher?: Fetcher;
     readonly keyResolver?: LtiPlatformKeyResolver;
   };
   /**
@@ -67,6 +70,7 @@ export interface CreateAppOptions {
 export function createApp(options: CreateAppOptions = {}): WorkerApp {
   const app = new Hono<AppBindings>();
   const connectingAddress = options.connectingAddress ?? (() => null);
+  const ltiFetcher = options.lti?.fetcher;
   const ltiKeyResolver = options.lti?.keyResolver;
   const turnstileVerifier = options.turnstile?.verifier;
 
@@ -115,6 +119,13 @@ export function createApp(options: CreateAppOptions = {}): WorkerApp {
   app.use("*", actorMiddleware());
   app.use("*", localeMiddleware());
   app.use("*", csrfMiddleware());
+
+  if (ltiFetcher !== undefined) {
+    app.use("/admin/lti/*", async (context, next) => {
+      context.set("ltiFetcher", ltiFetcher);
+      await next();
+    });
+  }
 
   if (ltiKeyResolver !== undefined) {
     app.use("/lti/*", async (context, next) => {

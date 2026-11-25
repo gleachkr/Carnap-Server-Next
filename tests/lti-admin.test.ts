@@ -1,6 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import type { Env } from "../src/worker/env";
+import type { Fetcher } from "../src/worker/infrastructure/fetch";
 import { bootstrapTestAdmin } from "./helpers/admin";
 import { appRequest, createTestApp } from "./helpers/app";
 import {
@@ -12,11 +13,14 @@ import {
 } from "./helpers/http";
 import {
   createLtiTestApp,
+  fakeTokenEndpoint,
+  formRequest,
   INSTRUCTOR_ROLE,
   performLaunch,
   TEST_CLIENT_ID,
   TEST_DEPLOYMENT_ID,
   TEST_ISSUER,
+  testToolKeyPair,
 } from "./helpers/lti";
 
 setDefaultTimeout(30_000);
@@ -27,6 +31,8 @@ interface PlatformResponse {
     readonly disabledAt: string | null;
     readonly id: string;
     readonly issuer: string;
+    readonly name: string;
+    readonly tokenAudience: string | null;
   };
 }
 
@@ -326,6 +332,216 @@ describe("LTI platform administration", () => {
       );
 
       expect(removeAgain.status).toBe(404);
+    });
+  });
+
+  test("an edit changes a platform's settings, audited, and not what it is", async () => {
+    await withStorage(async (storage, env) => {
+      const admin = await siteAdmin(env);
+      const { platform } = (await (
+        await adminRequest(
+          env,
+          admin,
+          "/admin/lti/platforms",
+          PLATFORM_FIELDS,
+        )
+      ).json()) as PlatformResponse;
+
+      expect(platform.tokenAudience).toBeNull();
+
+      const path = `/admin/lti/platforms/${platform.id}`;
+      const edited = await adminRequest(env, admin, path, {
+        ...PLATFORM_FIELDS,
+        clientId: "another-client",
+        issuer: "https://elsewhere.example.test",
+        // An identifier, so not held to the URL rules; trimmed like the rest.
+        tokenAudience: "  urn:example:lms  ",
+      });
+
+      expect(edited.status).toBe(200);
+
+      const after = ((await edited.json()) as PlatformResponse).platform;
+
+      expect(after.tokenAudience).toBe("urn:example:lms");
+      expect(after.clientId).toBe(TEST_CLIENT_ID);
+      expect(after.issuer).toBe(TEST_ISSUER);
+
+      // The same settings again are no change, and leave no second entry.
+      await adminRequest(env, admin, path, {
+        ...PLATFORM_FIELDS,
+        tokenAudience: "urn:example:lms",
+      });
+
+      const updates = (await storage.stores.adminAudit.listRecent(10)).filter(
+        (event) => event.action === "admin.lti_platform_updated",
+      );
+
+      expect(updates).toHaveLength(1);
+      expect(updates[0]?.metadata).toEqual({
+        changes: { tokenAudience: { from: null, to: "urn:example:lms" } },
+        clientId: TEST_CLIENT_ID,
+        issuer: TEST_ISSUER,
+        platformId: platform.id,
+      });
+
+      // The dialog's form, its audience emptied.
+      const cleared = await appRequest(
+        createTestApp(),
+        path,
+        formRequest(
+          {
+            ...PLATFORM_FIELDS,
+            csrfToken: admin.csrfToken,
+            name: "Renamed LMS",
+            tokenAudience: " ",
+          },
+          { Accept: "text/html", Cookie: admin.cookieHeader },
+        ),
+        env,
+      );
+
+      expect(cleared.headers.get("Location")).toBe("/admin/lti?updated=1");
+      expect(
+        await storage.stores.lti.getPlatformById(platform.id),
+      ).toMatchObject({ name: "Renamed LMS", tokenAudience: null });
+
+      const invalid = await adminRequest(env, admin, path, {
+        ...PLATFORM_FIELDS,
+        tokenEndpoint: "not a url",
+      });
+
+      expect(((await invalid.json()) as ErrorResponse).error.code).toBe(
+        "invalid_platform_token_endpoint",
+      );
+
+      const unknown = await adminRequest(
+        env,
+        admin,
+        "/admin/lti/platforms/nowhere",
+        PLATFORM_FIELDS,
+      );
+
+      expect(unknown.status).toBe(404);
+    });
+  });
+
+  test("the grade-access check says what the LMS's token endpoint says", async () => {
+    await withStorage(async (_storage, baseEnv) => {
+      const env = {
+        ...baseEnv,
+        LTI_TOOL_PRIVATE_KEY: (await testToolKeyPair()).privateJwkJson,
+      };
+      const admin = await siteAdmin(env);
+      const { platform } = (await (
+        await adminRequest(
+          env,
+          admin,
+          "/admin/lti/platforms",
+          PLATFORM_FIELDS,
+        )
+      ).json()) as PlatformResponse;
+      const path = `/admin/lti/platforms/${platform.id}`;
+      const check = async (
+        fetcher: Fetcher,
+        checkEnv: Env = env,
+      ): Promise<unknown> => {
+        const response = await appRequest(
+          createTestApp({ lti: { fetcher } }),
+          `${path}/check`,
+          jsonRequest({}, admin, ACCEPT_JSON),
+          checkEnv,
+        );
+
+        expect(response.status).toBe(200);
+
+        return ((await response.json()) as { check: unknown }).check;
+      };
+      // Moodle's way, and Brightspace's: named by its token URL, or not.
+      const byTokenUrl = fakeTokenEndpoint({
+        audience: PLATFORM_FIELDS.tokenEndpoint,
+      });
+      const byAudience = fakeTokenEndpoint({ audience: "urn:example:lms" });
+      const refused = {
+        detail: 'HTTP 400: {"error":"invalid_client"}',
+        reason: "lms_token_refused",
+        status: "failed",
+      };
+
+      expect(await check(byTokenUrl)).toEqual({ status: "granted" });
+      expect(await check(byAudience)).toEqual(refused);
+
+      await adminRequest(env, admin, path, {
+        ...PLATFORM_FIELDS,
+        tokenAudience: "urn:example:lms",
+      });
+
+      expect(await check(byAudience)).toEqual({ status: "granted" });
+      expect(await check(byTokenUrl)).toEqual(refused);
+
+      expect(
+        await check(
+          fakeTokenEndpoint({ audience: "urn:example:lms", scope: "openid" }),
+        ),
+      ).toEqual({ status: "scope_withheld" });
+      expect(
+        await check(async () => {
+          throw new Error("connect ECONNREFUSED");
+        }),
+      ).toEqual({
+        detail: "connect ECONNREFUSED",
+        reason: "lms_unreachable",
+        status: "failed",
+      });
+      expect(await check(byAudience, baseEnv)).toEqual({
+        status: "tool_key_missing",
+      });
+
+      // The page says it too, in the LMS's own words, and puts none of them
+      // in a URL.
+      const page = await appRequest(
+        createTestApp({ lti: { fetcher: byTokenUrl } }),
+        `${path}/check`,
+        formRequest(
+          { csrfToken: admin.csrfToken },
+          { Accept: "text/html", Cookie: admin.cookieHeader },
+        ),
+        env,
+      );
+      const html = await page.text();
+
+      expect(page.status).toBe(200);
+      expect(html).toContain(
+        "Campus LMS did not give Carnap access to send grades.",
+      );
+      expect(html).toContain(
+        "The LMS refused Carnap&#39;s request for an access token.",
+      );
+      expect(html).toContain("invalid_client");
+      // The setting it was sent with, for comparing against the LMS's.
+      expect(html).toContain("<td>urn:example:lms</td>");
+    });
+  });
+
+  test("editing and checking a platform require the site_admin capability", async () => {
+    await withStorage(async (_storage, env) => {
+      const admin = await siteAdmin(env);
+      const { platform } = (await (
+        await adminRequest(
+          env,
+          admin,
+          "/admin/lti/platforms",
+          PLATFORM_FIELDS,
+        )
+      ).json()) as PlatformResponse;
+      const outsider = await login(env, "user@example.test");
+      const path = `/admin/lti/platforms/${platform.id}`;
+
+      for (const response of [
+        await adminRequest(env, outsider, path, PLATFORM_FIELDS),
+        await adminRequest(env, outsider, `${path}/check`, {}),
+      ]) {
+        expect(response.status).toBe(403);
+      }
     });
   });
 });

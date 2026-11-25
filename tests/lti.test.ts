@@ -1,10 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import {
-  createLocalJWKSet,
-  exportJWK,
-  generateKeyPair,
-  jwtVerify,
-} from "jose";
+import { createLocalJWKSet, exportJWK, jwtVerify } from "jose";
 
 import { AuthService } from "../src/worker/application/auth";
 import { LtiService } from "../src/worker/application/lti";
@@ -41,6 +36,7 @@ import {
   TEST_ISSUER,
   type TestPlatformFixture,
   testPlatformKeys,
+  testToolKeyPair,
 } from "./helpers/lti";
 import { EMPTY_ARTIFACT } from "./helpers/seed";
 import { createTestStorage, type TestStorage } from "./helpers/storage";
@@ -2102,6 +2098,7 @@ describe("LTI 1.3 core launches", () => {
         issuer: TEST_ISSUER,
         jwksUri,
         name: "User-Agent probe",
+        tokenAudience: null,
         tokenEndpoint: `${TEST_ISSUER}/token`,
         updatedAt: timestampNow(),
       };
@@ -2133,31 +2130,6 @@ const CLAIM_DL_CONTENT_ITEMS =
   "https://purl.imsglobal.org/spec/lti-dl/claim/content_items";
 const CLAIM_DL_DATA = "https://purl.imsglobal.org/spec/lti-dl/claim/data";
 const DL_RETURN_URL = `${TEST_ISSUER}/deep-link-return`;
-
-interface TestToolKeyPair {
-  readonly privateJwkJson: string;
-  readonly publicKey: CryptoKey;
-}
-
-let cachedToolKeyPair: Promise<TestToolKeyPair> | null = null;
-
-/** The tool's own signing key (distinct from the platform's launch key). */
-function testToolKeyPair(): Promise<TestToolKeyPair> {
-  cachedToolKeyPair ??= (async () => {
-    const pair = await generateKeyPair("RS256", { extractable: true });
-    const privateJwk = await exportJWK(pair.privateKey);
-
-    privateJwk.alg = "RS256";
-    privateJwk.kid = "carnap-tool-test-key";
-
-    return {
-      privateJwkJson: JSON.stringify(privateJwk),
-      publicKey: pair.publicKey,
-    };
-  })();
-
-  return cachedToolKeyPair;
-}
 
 function deepLinkingLaunch(
   app: WorkerApp,

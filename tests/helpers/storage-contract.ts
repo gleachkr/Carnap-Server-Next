@@ -2517,6 +2517,37 @@ export function describeStorageContract(
           }),
         ).rejects.toThrow();
 
+        // A platform registered without an audience has none, and an edit
+        // reaches the settings without touching what identifies it.
+        expect(platform.tokenAudience).toBeNull();
+
+        const settings = {
+          name: "Campus Brightspace",
+          authorizationEndpoint: "https://lms.example.test/auth2",
+          tokenEndpoint: "https://auth.example.test/token",
+          tokenAudience: "https://api.example.test/token",
+          jwksUri: "https://lms.example.test/jwks2",
+        };
+
+        await expect(
+          stores.lti.updatePlatform({
+            ...settings,
+            id: platform.id,
+            updatedAt: "2026-02-03T00:00:00.000Z",
+          }),
+        ).resolves.toEqual({
+          ...platform,
+          ...settings,
+          updatedAt: "2026-02-03T00:00:00.000Z",
+        });
+        await expect(
+          stores.lti.updatePlatform({
+            ...settings,
+            id: "lti-platform-unknown",
+            updatedAt: NOW,
+          }),
+        ).resolves.toBeNull();
+
         const disabled = await stores.lti.setPlatformDisabled(
           platform.id,
           NOW,
@@ -2524,6 +2555,7 @@ export function describeStorageContract(
         );
 
         expect(disabled?.disabledAt).toBe(NOW);
+        expect(disabled?.tokenAudience).toBe(settings.tokenAudience);
         await expect(
           stores.lti.deleteDeployment(platform.id, deployment.id),
         ).resolves.toBe(true);

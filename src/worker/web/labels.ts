@@ -18,6 +18,7 @@ import {
   MEMBERSHIP_STATUSES,
   type MembershipStatus,
 } from "../domain/courses";
+import type { LtiGradeFailureReason } from "../domain/lti";
 import type { NativeRegistration } from "../domain/site-settings";
 import type { ExternalIdentityProvider } from "../domain/users";
 import type { Translator } from "../i18n/translator";
@@ -333,6 +334,8 @@ export function auditActionLabel(
       return i18n.t("Email address changed");
     case "admin.lti_platform_registered":
       return i18n.t("LTI platform registered");
+    case "admin.lti_platform_updated":
+      return i18n.t("LTI platform updated");
     case "admin.lti_platform_enabled":
       return i18n.t("LTI platform enabled");
     case "admin.lti_platform_disabled":
@@ -539,4 +542,46 @@ export function capabilityOptions(i18n: Translator): readonly SelectOption[] {
     label: capabilityLabel(i18n, capability),
     value: capability,
   }));
+}
+
+/**
+ * What a stored grade-delivery reason code means to an instructor, and to an
+ * administrator checking the connection. The prose lives here, in the view,
+ * rather than in the record: a failed job is read long after it was written, so
+ * its explanation must be produced in the reader's language at render time.
+ */
+export function gradeFailureReasonLabel(
+  i18n: Translator,
+  reason: LtiGradeFailureReason,
+): string {
+  switch (reason) {
+    case "assignment_missing":
+      return i18n.t("The linked assignment no longer exists.");
+    case "assignment_not_graded":
+      return i18n.t("The linked assignment is no longer graded.");
+    case "line_item_missing":
+      return i18n.t(
+        "The LMS activity has no gradebook column (no AGS line item).",
+      );
+    case "lms_rejected":
+      return i18n.t("The LMS rejected the score.");
+    case "lms_token_refused":
+      return i18n.t("The LMS refused Carnap's request for an access token.");
+    case "lms_token_unreadable":
+      return i18n.t("The LMS returned an unreadable access token.");
+    case "lms_unreachable":
+      return i18n.t("Carnap could not reach the LMS.");
+    case "platform_disabled":
+      return i18n.t("The LMS connection is disabled.");
+    case "platform_missing":
+      return i18n.t(
+        "The LMS registration for this activity no longer exists.",
+      );
+    case "resource_link_unlinked":
+      return i18n.t("The LMS activity is no longer linked to an assignment.");
+    case "student_unlinked":
+      return i18n.t("The student is no longer linked to this LMS.");
+    case "unexpected":
+      return i18n.t("Unexpected delivery failure.");
+  }
 }

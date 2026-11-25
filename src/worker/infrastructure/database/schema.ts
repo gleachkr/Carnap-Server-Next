@@ -679,6 +679,7 @@ export const ltiPlatforms = sqliteTable(
     clientId: text("client_id").notNull(),
     authorizationEndpoint: text("authorization_endpoint").notNull(),
     tokenEndpoint: text("token_endpoint").notNull(),
+    tokenAudience: text("token_audience"),
     jwksUri: text("jwks_uri").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),

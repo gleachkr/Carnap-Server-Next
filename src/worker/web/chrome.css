@@ -1687,10 +1687,7 @@ form > .bar-field {
   order: 1;
 }
 
-/* A footer laying a standalone action button (an LTI platform's Disable) on
-   the same row as an add-bar (its Add deployment), to the right of the
-   add-bar's submit button. The add-bar grows to fill the row; the button holds
-   its natural width at the end. */
+/* A footer's button and the link beside it. */
 .footer-row {
   align-items: center;
   display: flex;
@@ -1698,9 +1695,9 @@ form > .bar-field {
   gap: 0.75rem;
 }
 
-.footer-row > .create-bar {
-  flex: 1 1 auto;
-  width: auto;
+/* An add-bar under the rows it adds to, in the body rather than the footer. */
+:is(.table-scroll, .empty-state) + .create-bar {
+  margin-top: 1.25rem;
 }
 
 /* Two add-bars sharing one footer (corrections: publish + excuse). A grid
@@ -1762,6 +1759,10 @@ form > .bar-field {
 
 .notice p {
   margin: 0 0 0.6rem;
+}
+
+.error > p:last-child {
+  margin-bottom: 0;
 }
 
 /* The way onward from an error page. Paragraphs here have no top margin, so
@@ -3095,23 +3096,13 @@ form > .bar-field {
 }
 
 @media (max-width: 640px) {
-  /* On a phone a footer row would stack the add-bar's fields, its submit
-     button, and the standalone button each onto a line. Dropping the add-bar
-     form's own box (display: contents) floats its inputs and submit button
-     into the footer-row flex flow beside the other button: the wide fields
-     take their own lines and the two buttons then share the last. Same
-     technique as .correction-bars. */
-  .footer-row > .create-bar {
-    display: contents;
-  }
-
-  /* The Revisions footer, the same way: the upload form's box goes, so its
-     two fields and Upload button flow in .revision-actions beside "Create
-     revision". Each field is then pinned to a line of its own — the file
-     picker and a details field are both too wide to share one on a phone,
-     and a row that sometimes paired them and sometimes didn't read as a
-     glitch — which leaves the two buttons to share the last row: the two
-     ways of making a revision, side by side. */
+  /* The Revisions footer: the upload form's box goes (display: contents, as
+     .correction-bars does), so its two fields and Upload button flow in
+     .revision-actions beside "Create revision". Each field is then pinned to
+     a line of its own — the file picker and a details field are both too
+     wide to share one on a phone, and a row that sometimes paired them and
+     sometimes didn't read as a glitch — which leaves the two buttons to
+     share the last row: the two ways of making a revision, side by side. */
   .revision-actions .create-bar {
     display: contents;
   }

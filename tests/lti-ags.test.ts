@@ -400,6 +400,24 @@ describe("LTI grade passback", () => {
 
       expect(verified.payload.sub).toBe(platform.clientId);
 
+      // A platform with an audience of its own is asked under that name, at
+      // the same address.
+      const named = fakeLms();
+
+      await new AgsClient({
+        fetcher: named.fetcher,
+        toolKey: (await testToolKey()).toolKey,
+      }).canPostScores({ ...platform, tokenAudience: "urn:example:lms" });
+
+      const namedRequest = named.tokenRequests()[0];
+
+      expect(namedRequest?.url).toBe(platform.tokenEndpoint);
+      await jwtVerify(
+        new URLSearchParams(namedRequest?.body).get("client_assertion") ?? "",
+        publicKey,
+        { audience: "urn:example:lms", issuer: platform.clientId },
+      );
+
       // The score lands at {lineitem}/scores with the query preserved, keyed
       // by the student's LTI subject.
       const scoreRequest = lms.scoreRequests()[0];

@@ -10,6 +10,7 @@ import type { AppStores } from "./application/stores";
 import type { Env } from "./env";
 import type { SupportedLocale } from "./i18n/locales";
 import type { Translator } from "./i18n/translator";
+import type { Fetcher } from "./infrastructure/fetch";
 import { logEvent } from "./log";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
@@ -61,6 +62,8 @@ export interface AppVariables {
    * known, which is the first moment a stored preference can outrank them.
    */
   readonly language: SupportedLocale;
+  /** Set by tests to stand in for the LMS a grade-access check asks. */
+  readonly ltiFetcher?: Fetcher;
   /** Set by tests to verify launch tokens against a local key set. */
   readonly ltiKeyResolver?: LtiPlatformKeyResolver;
   readonly requestId: string;

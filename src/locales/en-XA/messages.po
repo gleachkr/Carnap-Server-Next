@@ -344,6 +344,18 @@ msgstr ""
 msgid "{name} already names {block}."
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
+msgid "{name} did not give Carnap access to send grades."
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "{name} gave Carnap an access token for sending grades. No grade was sent."
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "{name} gave Carnap an access token, but not one that can send grades. Allow the tool to use Assignment and Grade Services in the LMS."
+msgstr ""
+
 #: src/worker/exercises/world/strings.ts
 msgid "{name} names both {block} and {other}."
 msgstr ""
@@ -1483,7 +1495,7 @@ msgstr ""
 msgid "Carnap cannot send the account-link confirmation email in this environment. Contact your Carnap administrator."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "Carnap could not reach the LMS."
 msgstr ""
 
@@ -1493,6 +1505,10 @@ msgstr ""
 
 #: src/worker/routes/lti.ts
 msgid "Carnap has no signing key configured, so content selection cannot complete. Contact your Carnap administrator."
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "Carnap has no usable signing key, so it cannot ask {name} for access. Set LTI_TOOL_PRIVATE_KEY on the server."
 msgstr ""
 
 #: src/worker/web/layout.tsx
@@ -1562,6 +1578,10 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
+msgid "Check grade access"
+msgstr ""
+
 #: src/worker/exercises/truth-table/strings.ts
 msgid "Check marks the cells that are wrong."
 msgstr ""
@@ -1572,6 +1592,10 @@ msgstr ""
 
 #: src/worker/exercises/truth-table/strings.ts
 msgid "Check says whether the table is right, but not where it is wrong."
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "Check the access token URL and the OAuth2 audience against what the LMS shows, that the LMS lets this tool use Assignment and Grade Services, and that it can fetch Carnap's public keyset."
 msgstr ""
 
 #: src/worker/web/auth.tsx
@@ -2467,6 +2491,10 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
+msgid "Edit {name}"
+msgstr ""
+
 #: src/worker/web/courses.tsx
 msgid "Edit {title}"
 msgstr ""
@@ -2481,6 +2509,10 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "Edit description"
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "Edit platform"
 msgstr ""
 
 #: src/worker/web/content.tsx
@@ -3028,6 +3060,10 @@ msgstr ""
 msgid "Grace minutes"
 msgstr ""
 
+#: src/worker/routes/admin-lti.ts
+msgid "Grade access not checked"
+msgstr ""
+
 #: src/worker/routes/lti.ts
 msgid "Grade delivery not retried"
 msgstr ""
@@ -3151,6 +3187,10 @@ msgstr ""
 
 #: src/worker/web/admin.tsx
 msgid "If no site administrator exists, you can bootstrap this account with the server's bootstrap token."
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "If the LMS gives one, as Brightspace does"
 msgstr ""
 
 #: src/worker/infrastructure/email/resend.ts
@@ -3507,6 +3547,10 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "LTI platform registered"
+msgstr ""
+
+#: src/worker/web/labels.ts
+msgid "LTI platform updated"
 msgstr ""
 
 #: src/worker/routes/admin-lti.ts
@@ -4119,6 +4163,14 @@ msgstr ""
 msgid "now worth {points}"
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
+msgid "OAuth2 audience"
+msgstr ""
+
+#: src/worker/web/admin-lti.tsx
+msgid "OAuth2 audience, optional"
+msgstr ""
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Only a build or counterexample exercise has a budget."
 msgstr ""
@@ -4419,6 +4471,10 @@ msgid "Platform not registered"
 msgstr ""
 
 #: src/worker/routes/admin-lti.ts
+msgid "Platform not updated"
+msgstr ""
+
+#: src/worker/routes/admin-lti.ts
 msgid "Platform registered."
 msgstr ""
 
@@ -4428,6 +4484,10 @@ msgstr ""
 
 #: src/worker/web/admin.tsx
 msgid "Platform summary"
+msgstr ""
+
+#: src/worker/routes/admin-lti.ts
+msgid "Platform updated."
 msgstr ""
 
 #: src/worker/exercises/world/strings.ts
@@ -5083,6 +5143,7 @@ msgstr ""
 msgid "Save assignment"
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
 #: src/worker/web/content.tsx
 #: src/worker/web/courses.tsx
 #: src/worker/web/profile.tsx
@@ -5978,6 +6039,10 @@ msgstr ""
 msgid "The grading attribute must be all-or-nothing or partial."
 msgstr ""
 
+#: src/worker/web/admin-lti.tsx
+msgid "The issuer and client ID cannot be changed. If the LMS issues new ones, register it as a new platform."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "The justification after ':' must name a rule."
 msgstr ""
@@ -6031,11 +6096,11 @@ msgstr ""
 msgid "The limits of my language mean the limits of my world."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The linked assignment is no longer graded."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The linked assignment no longer exists."
 msgstr ""
 
@@ -6048,11 +6113,11 @@ msgstr ""
 msgid "The lists and tables follow the domain as you change it."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS activity has no gradebook column (no AGS line item)."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS activity is no longer linked to an assignment."
 msgstr ""
 
@@ -6060,7 +6125,7 @@ msgstr ""
 msgid "The LMS activity link was not found."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS connection is disabled."
 msgstr ""
 
@@ -6076,19 +6141,19 @@ msgstr ""
 msgid "The LMS link was removed."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS refused Carnap's request for an access token."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS registration for this activity no longer exists."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS rejected the score."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The LMS returned an unreadable access token."
 msgstr ""
 
@@ -6302,7 +6367,7 @@ msgstr ""
 msgid "The starting world already does everything this exercise asks."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "The student is no longer linked to this LMS."
 msgstr ""
 
@@ -7088,7 +7153,7 @@ msgstr ""
 msgid "Unexpected “{token}”."
 msgstr ""
 
-#: src/worker/web/courses.tsx
+#: src/worker/web/labels.ts
 msgid "Unexpected delivery failure."
 msgstr ""
 

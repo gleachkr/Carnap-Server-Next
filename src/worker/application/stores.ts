@@ -1188,8 +1188,25 @@ export interface CreateLtiPlatformInput {
   readonly clientId: string;
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
+  /** Absent or null: the token endpoint is the audience. */
+  readonly tokenAudience?: string | null;
   readonly jwksUri: string;
   readonly createdAt: Timestamp;
+}
+
+/**
+ * What an administrator may change about a registered platform. Not its issuer
+ * or client ID: those say which LMS it is, and every identity launched from it
+ * is stored under its row.
+ */
+export interface UpdateLtiPlatformInput {
+  readonly id: AppId;
+  readonly name: string;
+  readonly authorizationEndpoint: string;
+  readonly tokenEndpoint: string;
+  readonly tokenAudience: string | null;
+  readonly jwksUri: string;
+  readonly updatedAt: Timestamp;
 }
 
 export interface CreateLtiDeploymentInput {
@@ -1278,6 +1295,7 @@ export interface CreateLtiLinkChallengeInput {
 
 export interface LtiStore {
   createPlatform(input: CreateLtiPlatformInput): Promise<LtiPlatform>;
+  updatePlatform(input: UpdateLtiPlatformInput): Promise<LtiPlatform | null>;
   getPlatformById(id: AppId): Promise<LtiPlatform | null>;
   getPlatformByIssuerClientId(
     issuer: string,

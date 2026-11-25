@@ -1,7 +1,11 @@
 import type { Context } from "hono";
 import type { FC } from "hono/jsx";
 
-import type { LtiPlatformOverview } from "../application/lti-admin";
+import type {
+  LtiGradeAccessCheck,
+  LtiPlatformOverview,
+} from "../application/lti-admin";
+import type { LtiPlatform } from "../domain/lti";
 import type { AppBindings } from "../http";
 import { adminCrumb } from "./breadcrumbs";
 import {
@@ -10,11 +14,14 @@ import {
   CreateBar,
   CsrfInput,
   EmptyState,
+  ErrorSummary,
+  ModalDialog,
   Notice,
   Sheet,
   TableScroll,
   Time,
 } from "./components";
+import { gradeFailureReasonLabel } from "./labels";
 import { renderShell, useI18n } from "./layout";
 
 /**
@@ -46,6 +53,76 @@ const ToolEndpoints: FC<{ readonly origin: string }> = ({ origin }) => {
   );
 };
 
+/** The fields a platform keeps open to change, for registering and editing. */
+const PlatformEndpointFields: FC<{ readonly platform?: LtiPlatform }> = ({
+  platform,
+}) => {
+  const i18n = useI18n();
+
+  return (
+    <>
+      <label>
+        {i18n.t("Authentication request URL")}
+        <br />
+        <input
+          name="authorizationEndpoint"
+          placeholder="https://lms.example.edu/mod/lti/auth.php"
+          required
+          value={platform?.authorizationEndpoint}
+        />
+      </label>
+      <label>
+        {i18n.t("Access token URL")}
+        <br />
+        <input
+          name="tokenEndpoint"
+          placeholder="https://lms.example.edu/mod/lti/token.php"
+          required
+          value={platform?.tokenEndpoint}
+        />
+      </label>
+      <label>
+        {i18n.t("Public keyset URL")}
+        <br />
+        <input
+          name="jwksUri"
+          placeholder="https://lms.example.edu/mod/lti/certs.php"
+          required
+          value={platform?.jwksUri}
+        />
+      </label>
+      <label>
+        {i18n.t("OAuth2 audience, optional")}
+        <br />
+        <input
+          name="tokenAudience"
+          placeholder={i18n.t("If the LMS gives one, as Brightspace does")}
+          value={platform?.tokenAudience ?? undefined}
+        />
+      </label>
+    </>
+  );
+};
+
+const PlatformNameField: FC<{ readonly platform?: LtiPlatform }> = ({
+  platform,
+}) => {
+  const i18n = useI18n();
+
+  return (
+    <label>
+      {i18n.t("Name")}
+      <br />
+      <input
+        name="name"
+        placeholder={i18n.t("Campus Moodle")}
+        required
+        value={platform?.name}
+      />
+    </label>
+  );
+};
+
 const RegisterPlatformForm: FC<{
   readonly context: Context<AppBindings>;
 }> = ({ context }) => {
@@ -55,11 +132,7 @@ const RegisterPlatformForm: FC<{
     <form action="/admin/lti/platforms" method="post">
       <CsrfInput context={context} />
       <div class="field-grid wide-fields">
-        <label>
-          {i18n.t("Name")}
-          <br />
-          <input name="name" placeholder={i18n.t("Campus Moodle")} required />
-        </label>
+        <PlatformNameField />
         <label>
           {i18n.t("Issuer")}
           <br />
@@ -74,37 +147,96 @@ const RegisterPlatformForm: FC<{
           <br />
           <input name="clientId" required />
         </label>
-        <label>
-          {i18n.t("Authentication request URL")}
-          <br />
-          <input
-            name="authorizationEndpoint"
-            placeholder="https://lms.example.edu/mod/lti/auth.php"
-            required
-          />
-        </label>
-        <label>
-          {i18n.t("Access token URL")}
-          <br />
-          <input
-            name="tokenEndpoint"
-            placeholder="https://lms.example.edu/mod/lti/token.php"
-            required
-          />
-        </label>
-        <label>
-          {i18n.t("Public keyset URL")}
-          <br />
-          <input
-            name="jwksUri"
-            placeholder="https://lms.example.edu/mod/lti/certs.php"
-            required
-          />
-        </label>
+        <PlatformEndpointFields />
       </div>
       <button type="submit">{i18n.t("Register platform")}</button>
     </form>
   );
+};
+
+const EditPlatformDialog: FC<{
+  readonly context: Context<AppBindings>;
+  readonly id: string;
+  readonly platform: LtiPlatform;
+}> = ({ context, id, platform }) => {
+  const i18n = useI18n();
+
+  return (
+    <ModalDialog
+      id={id}
+      title={i18n.t("Edit {name}", { name: platform.name })}
+    >
+      <form action={`/admin/lti/platforms/${platform.id}`} method="post">
+        <CsrfInput context={context} />
+        <p class="small">
+          {i18n.t(
+            "The issuer and client ID cannot be changed. If the LMS issues new ones, register it as a new platform.",
+          )}
+        </p>
+        <PlatformNameField platform={platform} />
+        <PlatformEndpointFields platform={platform} />
+        <button type="submit">{i18n.t("Save changes")}</button>
+      </form>
+    </ModalDialog>
+  );
+};
+
+/** What the LMS answered when asked for a token to send grades with. */
+const GradeAccessOutcome: FC<{ readonly check: LtiGradeAccessCheck }> = ({
+  check: { platform, result },
+}) => {
+  const i18n = useI18n();
+  const { name } = platform;
+
+  switch (result.status) {
+    case "granted":
+      return (
+        <Notice>
+          {i18n.t(
+            "{name} gave Carnap an access token for sending grades. No grade was sent.",
+            { name },
+          )}
+        </Notice>
+      );
+    case "scope_withheld":
+      return (
+        <ErrorSummary>
+          {i18n.t(
+            "{name} gave Carnap an access token, but not one that can send grades. Allow the tool to use Assignment and Grade Services in the LMS.",
+            { name },
+          )}
+        </ErrorSummary>
+      );
+    case "tool_key_missing":
+      return (
+        <ErrorSummary>
+          {i18n.t(
+            "Carnap has no usable signing key, so it cannot ask {name} for access. Set LTI_TOOL_PRIVATE_KEY on the server.",
+            { name },
+          )}
+        </ErrorSummary>
+      );
+    case "failed":
+      return (
+        <ErrorSummary>
+          <p>
+            <strong>
+              {i18n.t("{name} did not give Carnap access to send grades.", {
+                name,
+              })}
+            </strong>{" "}
+            {gradeFailureReasonLabel(i18n, result.reason)} {result.detail}
+          </p>
+          {result.reason === "lms_token_refused" ? (
+            <p>
+              {i18n.t(
+                "Check the access token URL and the OAuth2 audience against what the LMS shows, that the LMS lets this tool use Assignment and Grade Services, and that it can fetch Carnap's public keyset.",
+              )}
+            </p>
+          ) : null}
+        </ErrorSummary>
+      );
+  }
 };
 
 const PlatformSheet: FC<{
@@ -113,6 +245,7 @@ const PlatformSheet: FC<{
 }> = ({ context, overview }) => {
   const i18n = useI18n();
   const { deployments, platform } = overview;
+  const editDialogId = `edit-platform-${platform.id}`;
   const disabled = platform.disabledAt !== null;
   const identity = i18n.t("Issuer {issuer} · client ID {clientId}", {
     clientId: platform.clientId,
@@ -135,7 +268,78 @@ const PlatformSheet: FC<{
         )
       }
       footer={
-        <div class="footer-row">
+        <div class="sheet-actions">
+          <button
+            class="secondary"
+            data-dialog-target={editDialogId}
+            type="button"
+          >
+            {i18n.t("Edit platform")}
+          </button>
+          <form
+            action={`/admin/lti/platforms/${platform.id}/check`}
+            method="post"
+          >
+            <CsrfInput context={context} />
+            <button class="secondary" type="submit">
+              {i18n.t("Check grade access")}
+            </button>
+          </form>
+          <form
+            action={`/admin/lti/platforms/${platform.id}/${disabled ? "enable" : "disable"}`}
+            method="post"
+          >
+            <CsrfInput context={context} />
+            <button class={disabled ? "secondary" : "danger"} type="submit">
+              {disabled
+                ? i18n.t("Enable platform")
+                : i18n.t("Disable platform")}
+            </button>
+          </form>
+        </div>
+      }
+      sections={[
+        <>
+          {deployments.length === 0 ? (
+            <EmptyState>
+              {i18n.t(
+                "No deployments registered yet. Launches are rejected until the deployment ID shown by the LMS is added here.",
+              )}
+            </EmptyState>
+          ) : (
+            <TableScroll>
+              <thead>
+                <tr>
+                  <th>{i18n.t("Deployment ID")}</th>
+                  <th>{i18n.t("Name")}</th>
+                  <th>{i18n.t("Added")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {deployments.map((deployment) => (
+                  <tr>
+                    <td>{deployment.deploymentId}</td>
+                    <td>{deployment.name}</td>
+                    <td>
+                      <Time value={deployment.createdAt} />
+                    </td>
+                    <td>
+                      <form
+                        action={`/admin/lti/platforms/${platform.id}/deployments/${deployment.id}/remove`}
+                        method="post"
+                      >
+                        <CsrfInput context={context} />
+                        <button class="danger" type="submit">
+                          {i18n.t("Remove")}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableScroll>
+          )}
           <CreateBar
             action={`/admin/lti/platforms/${platform.id}/deployments`}
             context={context}
@@ -152,19 +356,8 @@ const PlatformSheet: FC<{
               <input name="name" placeholder={i18n.t("Optional")} />
             </BarField>
           </CreateBar>
-          <form
-            action={`/admin/lti/platforms/${platform.id}/${disabled ? "enable" : "disable"}`}
-            method="post"
-          >
-            <CsrfInput context={context} />
-            <button class={disabled ? "secondary" : "danger"} type="submit">
-              {disabled
-                ? i18n.t("Enable platform")
-                : i18n.t("Disable platform")}
-            </button>
-          </form>
-        </div>
-      }
+        </>,
+      ]}
       title={platform.name}
     >
       <TableScroll>
@@ -181,48 +374,19 @@ const PlatformSheet: FC<{
             <th>{i18n.t("Public keyset URL")}</th>
             <td>{platform.jwksUri}</td>
           </tr>
+          {platform.tokenAudience === null ? null : (
+            <tr>
+              <th>{i18n.t("OAuth2 audience")}</th>
+              <td>{platform.tokenAudience}</td>
+            </tr>
+          )}
         </tbody>
       </TableScroll>
-      {deployments.length === 0 ? (
-        <EmptyState>
-          {i18n.t(
-            "No deployments registered yet. Launches are rejected until the deployment ID shown by the LMS is added here.",
-          )}
-        </EmptyState>
-      ) : (
-        <TableScroll>
-          <thead>
-            <tr>
-              <th>{i18n.t("Deployment ID")}</th>
-              <th>{i18n.t("Name")}</th>
-              <th>{i18n.t("Added")}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {deployments.map((deployment) => (
-              <tr>
-                <td>{deployment.deploymentId}</td>
-                <td>{deployment.name}</td>
-                <td>
-                  <Time value={deployment.createdAt} />
-                </td>
-                <td>
-                  <form
-                    action={`/admin/lti/platforms/${platform.id}/deployments/${deployment.id}/remove`}
-                    method="post"
-                  >
-                    <CsrfInput context={context} />
-                    <button class="danger" type="submit">
-                      {i18n.t("Remove")}
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </TableScroll>
-      )}
+      <EditPlatformDialog
+        context={context}
+        id={editDialogId}
+        platform={platform}
+      />
     </Sheet>
   );
 };
@@ -230,6 +394,7 @@ const PlatformSheet: FC<{
 export function renderAdminLtiPlatforms(
   context: Context<AppBindings>,
   model: {
+    readonly check: LtiGradeAccessCheck | null;
     readonly notices: readonly string[];
     readonly origin: string;
     readonly overviews: readonly LtiPlatformOverview[];
@@ -244,6 +409,9 @@ export function renderAdminLtiPlatforms(
       {model.notices.map((message) => (
         <Notice>{message}</Notice>
       ))}
+      {model.check === null ? null : (
+        <GradeAccessOutcome check={model.check} />
+      )}
       <Sheet
         description={i18n.t(
           "Paste these Carnap endpoints into the LMS when registering the external tool.",

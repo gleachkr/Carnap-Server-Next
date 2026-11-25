@@ -606,7 +606,21 @@ will need to refetch the keyset.
 Registration is manual on both sides. `/admin/lti` shows the three tool
 URLs the LMS asks for (initiate login, launch, and public keyset) and takes
 the platform's issuer, client ID, authentication and token URLs, keyset
-URL, and deployment ID in return.
+URL, and deployment ID in return. The name, URLs and audience of a registered
+platform can be edited there; its issuer and client ID cannot, because the
+accounts launched from it are stored under that registration.
+
+The optional OAuth2 audience is what Carnap calls the LMS in the signed
+request it exchanges for an access token, which it needs for sending grades.
+Leave it blank for an LMS that does not give one, such as Moodle: the access
+token URL is used. Brightspace lists it as "Brightspace OAuth2 Audience"
+(`https://api.brightspace.com/auth/token`). Launches do not use it.
+
+**Check grade access** on the platform makes that request without sending a
+grade, and shows what the LMS answered. The LMS must be able to fetch
+Carnap's `/lti/jwks` and must allow the tool to use Assignment and Grade
+Services; Carnap must be able to reach the access token URL. Moodle does not
+check the audience, so a check that succeeds there says nothing about it.
 
 Without a tool key, LTI reports itself unconfigured and the passback sweep
 returns without querying for jobs. With LTI configured, the server runs the

@@ -3,6 +3,7 @@ import {
   exportJWK,
   generateKeyPair,
   type JWK,
+  jwtVerify,
   SignJWT,
 } from "jose";
 
@@ -10,6 +11,7 @@ import type { AppStores } from "../../src/worker/application/stores";
 import type { LtiDeployment, LtiPlatform } from "../../src/worker/domain/lti";
 import type { Env } from "../../src/worker/env";
 import type { WorkerApp } from "../../src/worker/http";
+import type { Fetcher } from "../../src/worker/infrastructure/fetch";
 import { createTestApp } from "./app";
 import { setCookieHeaders } from "./http";
 
@@ -70,11 +72,69 @@ export function testPlatformKeys(): Promise<TestKeys> {
 }
 
 /** An app whose LTI routes verify tokens against the process-local test key. */
-export async function createLtiTestApp(): Promise<WorkerApp> {
+export async function createLtiTestApp(
+  options: { readonly fetcher?: Fetcher } = {},
+): Promise<WorkerApp> {
   const keys = await testPlatformKeys();
   const keySet = createLocalJWKSet({ keys: [keys.publicJwk] });
 
-  return createTestApp({ lti: { keyResolver: () => keySet } });
+  return createTestApp({ lti: { ...options, keyResolver: () => keySet } });
+}
+
+interface TestToolKeyPair {
+  readonly privateJwkJson: string;
+  readonly publicKey: CryptoKey;
+}
+
+let cachedToolKeyPair: Promise<TestToolKeyPair> | null = null;
+
+/** The tool's own signing key (distinct from the platform's launch key). */
+export function testToolKeyPair(): Promise<TestToolKeyPair> {
+  cachedToolKeyPair ??= (async () => {
+    const pair = await generateKeyPair("RS256", { extractable: true });
+    const privateJwk = await exportJWK(pair.privateKey);
+
+    privateJwk.alg = "RS256";
+    privateJwk.kid = "carnap-tool-test-key";
+
+    return {
+      privateJwkJson: JSON.stringify(privateJwk),
+      publicKey: pair.publicKey,
+    };
+  })();
+
+  return cachedToolKeyPair;
+}
+
+/**
+ * An LMS's token endpoint as the 1EdTech Security Framework has it: it refuses
+ * an assertion that does not name it as the audience, which Moodle's does not
+ * check. `audience` is what this LMS calls itself.
+ */
+export function fakeTokenEndpoint(options: {
+  readonly audience: string;
+  readonly scope?: string;
+}): Fetcher {
+  return async (_input, init) => {
+    const form = new URLSearchParams(String(init?.body ?? ""));
+
+    try {
+      await jwtVerify(
+        form.get("client_assertion") ?? "",
+        (await testToolKeyPair()).publicKey,
+        { audience: options.audience, issuer: TEST_CLIENT_ID },
+      );
+    } catch (_error) {
+      return Response.json({ error: "invalid_client" }, { status: 400 });
+    }
+
+    return Response.json({
+      access_token: "lms-access-token",
+      expires_in: 3600,
+      scope: options.scope ?? form.get("scope"),
+      token_type: "Bearer",
+    });
+  };
 }
 
 export interface TestPlatformFixture {
@@ -88,6 +148,7 @@ export async function registerTestPlatform(
     readonly clientId?: string;
     readonly deploymentId?: string;
     readonly issuer?: string;
+    readonly tokenAudience?: string;
   } = {},
 ): Promise<TestPlatformFixture> {
   const issuer = overrides.issuer ?? TEST_ISSUER;
@@ -99,6 +160,7 @@ export async function registerTestPlatform(
     clientId,
     authorizationEndpoint: `${issuer}/auth`,
     tokenEndpoint: `${issuer}/token`,
+    tokenAudience: overrides.tokenAudience ?? null,
     jwksUri: `${issuer}/jwks`,
     createdAt: NOW,
   });

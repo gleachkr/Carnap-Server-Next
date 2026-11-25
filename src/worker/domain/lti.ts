@@ -14,6 +14,13 @@ export interface LtiPlatform {
   readonly authorizationEndpoint: string;
   /** Where the AGS client trades its signed assertion for an access token. */
   readonly tokenEndpoint: string;
+  /**
+   * The `aud` that assertion names the platform by, or null for the token
+   * endpoint itself. LTI leaves the value to the platform (its dynamic
+   * registration calls it `authorization_server`), and Brightspace's is not
+   * its token endpoint. An identifier, compared and never fetched.
+   */
+  readonly tokenAudience: string | null;
   readonly jwksUri: string;
   readonly createdAt: Timestamp;
   readonly updatedAt: Timestamp;

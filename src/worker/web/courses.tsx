@@ -15,7 +15,7 @@ import type {
   CourseRole,
   CourseStaffTier,
 } from "../domain/courses";
-import type { LtiGradeFailureReason, LtiResourceLink } from "../domain/lti";
+import type { LtiResourceLink } from "../domain/lti";
 import type { Timestamp } from "../domain/time";
 import type { AppBindings } from "../http";
 import { splitAtValue, type Translator, VALUE } from "../i18n/translator";
@@ -61,6 +61,7 @@ import {
 import {
   COURSE_ROLE_ORDER,
   courseRoleLabel,
+  gradeFailureReasonLabel,
   MEMBERSHIP_STATUS_ORDER,
   membershipStatusLabel,
   membershipStatusOptions,
@@ -1037,48 +1038,6 @@ const LtiLinksSheet: FC<{
     </Sheet>
   );
 };
-
-/**
- * What a stored grade-delivery reason code means to an instructor. The prose
- * lives here, in the view, rather than in the record: a failed job is read long
- * after it was written, so its explanation must be produced in the reader's
- * language at render time.
- */
-function gradeFailureReasonLabel(
-  i18n: Translator,
-  reason: LtiGradeFailureReason,
-): string {
-  switch (reason) {
-    case "assignment_missing":
-      return i18n.t("The linked assignment no longer exists.");
-    case "assignment_not_graded":
-      return i18n.t("The linked assignment is no longer graded.");
-    case "line_item_missing":
-      return i18n.t(
-        "The LMS activity has no gradebook column (no AGS line item).",
-      );
-    case "lms_rejected":
-      return i18n.t("The LMS rejected the score.");
-    case "lms_token_refused":
-      return i18n.t("The LMS refused Carnap's request for an access token.");
-    case "lms_token_unreadable":
-      return i18n.t("The LMS returned an unreadable access token.");
-    case "lms_unreachable":
-      return i18n.t("Carnap could not reach the LMS.");
-    case "platform_disabled":
-      return i18n.t("The LMS connection is disabled.");
-    case "platform_missing":
-      return i18n.t(
-        "The LMS registration for this activity no longer exists.",
-      );
-    case "resource_link_unlinked":
-      return i18n.t("The LMS activity is no longer linked to an assignment.");
-    case "student_unlinked":
-      return i18n.t("The student is no longer linked to this LMS.");
-    case "unexpected":
-      return i18n.t("Unexpected delivery failure.");
-  }
-}
 
 /** The reason, plus whatever the LMS itself said about it. */
 const GradeFailureReason: FC<{ readonly job: GradeSyncFailure["job"] }> = ({

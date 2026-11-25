@@ -189,6 +189,15 @@ export interface LtiScoreSender {
   ): Promise<void>;
 }
 
+/**
+ * The same access without a score to send, implemented in infrastructure: ask
+ * the platform for a token, and say whether it lets us post scores. Throws
+ * ScoreDeliveryError when the platform gives none.
+ */
+export interface LtiScoreAccess {
+  canPostScores(platform: LtiPlatform): Promise<boolean>;
+}
+
 export interface GradePassbackServiceOptions {
   readonly stores: AppStores;
   /** Null when no tool key is configured; pending jobs are left untouched. */

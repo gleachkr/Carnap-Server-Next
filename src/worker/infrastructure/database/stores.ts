@@ -89,6 +89,7 @@ import type {
   UpdateCourseInfoInput,
   UpdateCourseMembershipRoleInput,
   UpdateCourseMembershipStatusInput,
+  UpdateLtiPlatformInput,
   UpdatePublishedSettingsInput,
   UpdateUserProfileInput,
   UpsertAssignmentOverrideInput,
@@ -3530,10 +3531,25 @@ class SqliteLtiStore implements LtiStore {
           clientId: input.clientId,
           authorizationEndpoint: input.authorizationEndpoint,
           tokenEndpoint: input.tokenEndpoint,
+          tokenAudience: input.tokenAudience ?? null,
           jwksUri: input.jwksUri,
           createdAt: input.createdAt,
           updatedAt: input.createdAt,
         })
+        .returning(),
+    );
+  }
+
+  async updatePlatform(
+    input: UpdateLtiPlatformInput,
+  ): Promise<LtiPlatform | null> {
+    const { id, ...changes } = input;
+
+    return nullableSingle(
+      await this.db
+        .update(ltiPlatforms)
+        .set(changes)
+        .where(eq(ltiPlatforms.id, id))
         .returning(),
     );
   }

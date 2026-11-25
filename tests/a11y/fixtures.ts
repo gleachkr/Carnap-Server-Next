@@ -1,9 +1,8 @@
-import { exportJWK, generateKeyPair } from "jose";
-
 import { compileCarnapMarkdown } from "../../src/worker/application/content/compiler";
 import { createDefaultExerciseRegistry } from "../../src/worker/application/content/registry";
 import type { AppStores } from "../../src/worker/application/stores";
 import type { Env } from "../../src/worker/env";
+import type { Fetcher } from "../../src/worker/infrastructure/fetch";
 import { appRequest, createTestApp } from "../helpers/app";
 import { BLOCKS_SPEC_SOURCE } from "../helpers/blocks-language";
 import {
@@ -14,9 +13,12 @@ import {
 } from "../helpers/http";
 import {
   createLtiTestApp,
+  fakeTokenEndpoint,
   INSTRUCTOR_ROLE,
   performLaunch,
   registerTestPlatform,
+  TEST_ISSUER,
+  testToolKeyPair,
 } from "../helpers/lti";
 import { createTestStorage } from "../helpers/storage";
 
@@ -587,31 +589,6 @@ const COURSE_DESCRIPTION_FIXTURE_SOURCE = [
 
 function noticeQuery(...params: readonly string[]): string {
   return `?${params.map((param) => `${param}=1`).join("&")}`;
-}
-
-interface ToolKey {
-  readonly privateJwkJson: string;
-}
-
-let cachedToolKey: Promise<ToolKey> | null = null;
-
-/**
- * Carnap's own Deep Linking signing key (distinct from the platform's launch
- * key). Cached per process: RSA generation is the slow part, and every fixture
- * collection in a run wants the same one.
- */
-function toolKey(): Promise<ToolKey> {
-  cachedToolKey ??= (async () => {
-    const pair = await generateKeyPair("RS256", { extractable: true });
-    const privateJwk = await exportJWK(pair.privateKey);
-
-    privateJwk.alg = "RS256";
-    privateJwk.kid = "carnap-fixture-tool-key";
-
-    return { privateJwkJson: JSON.stringify(privateJwk) };
-  })();
-
-  return cachedToolKey;
 }
 
 const DEEP_LINK_SETTINGS_CLAIM =
@@ -1340,6 +1317,7 @@ export async function collectFixtures(
     "admin-lti",
     `/admin/lti${noticeQuery(
       "registered",
+      "updated",
       "deploymentAdded",
       "deploymentRemoved",
       "disabled",
@@ -1457,7 +1435,12 @@ export async function collectFixtures(
 
   // Last, because the launches seed users and courses of their own: every
   // fixture above is already captured by the time they run.
-  for (const fixture of await ltiFixtures(env, storage.stores, headers)) {
+  for (const fixture of await ltiFixtures(
+    env,
+    storage.stores,
+    headers,
+    instructor,
+  )) {
     fixtures.push(fixture);
   }
 
@@ -1465,7 +1448,8 @@ export async function collectFixtures(
 }
 
 /**
- * The six LTI page templates. Every one of them is mid-handshake — a launch
+ * The administrator's grade-access checks, which need a platform to ask, and
+ * the six LTI page templates. Every template is mid-handshake — a launch
  * failure, an account-link challenge, the Deep Linking picker — so none can be
  * reached by GET-ing a URL, and all six were invisible to both gates until
  * this ran the handshakes for real.
@@ -1474,14 +1458,17 @@ async function ltiFixtures(
   env: Env,
   stores: AppStores,
   headers: Readonly<Record<string, string>>,
+  admin: LoginResult,
 ): Promise<Fixture[]> {
   const ltiEnv: Env = {
     ...env,
-    LTI_TOOL_PRIVATE_KEY: (await toolKey()).privateJwkJson,
+    LTI_TOOL_PRIVATE_KEY: (await testToolKeyPair()).privateJwkJson,
   };
   const app = await createLtiTestApp();
-
-  await registerTestPlatform(stores);
+  const audience = "https://lms.example.test/audience";
+  const { platform } = await registerTestPlatform(stores, {
+    tokenAudience: audience,
+  });
 
   const captured = async (
     response: Response,
@@ -1517,6 +1504,43 @@ async function ltiFixtures(
       },
       ltiEnv,
     );
+
+  // The platform list once it has a platform, under each answer its
+  // grade-access check can give.
+  const checked = async (
+    name: string,
+    fetcher: Fetcher,
+    checkEnv: Env = ltiEnv,
+  ): Promise<Fixture> =>
+    captured(
+      await (await createLtiTestApp({ fetcher })).request(
+        `/admin/lti/platforms/${platform.id}/check`,
+        {
+          body: new URLSearchParams({ csrfToken: admin.csrfToken }),
+          headers: {
+            Accept: "text/html",
+            "Content-Type": "application/x-www-form-urlencoded",
+            Cookie: admin.cookieHeader,
+            ...headers,
+          },
+          method: "POST",
+        },
+        checkEnv,
+      ),
+      name,
+    );
+  const accessChecks = [
+    await checked("admin-lti-granted", fakeTokenEndpoint({ audience })),
+    await checked(
+      "admin-lti-scope-withheld",
+      fakeTokenEndpoint({ audience, scope: "openid" }),
+    ),
+    await checked(
+      "admin-lti-refused",
+      fakeTokenEndpoint({ audience: TEST_ISSUER }),
+    ),
+    await checked("admin-lti-no-key", fakeTokenEndpoint({ audience }), env),
+  ];
 
   // A login initiation missing `iss` fails before any token is minted.
   const launchFailure = await captured(
@@ -1657,6 +1681,7 @@ async function ltiFixtures(
   );
 
   return [
+    ...accessChecks,
     launchFailure,
     { html: pickerHtml, name: "lti-deep-link-select" },
     deepLinkReturn,

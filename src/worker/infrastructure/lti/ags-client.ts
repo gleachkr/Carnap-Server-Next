@@ -1,6 +1,7 @@
 import { SignJWT } from "jose";
 
 import type {
+  LtiScoreAccess,
   LtiScoreMessage,
   LtiScoreSender,
 } from "../../application/grade-passback";
@@ -38,6 +39,13 @@ export interface AgsClientOptions {
   readonly toolKey: LtiToolKey;
 }
 
+interface IssuedToken {
+  readonly accessToken: string;
+  readonly expiresInSeconds: number;
+  /** What the platform granted; null when it did not say, which means all. */
+  readonly scopes: readonly string[] | null;
+}
+
 interface CachedToken {
   readonly accessToken: string;
   readonly expiresAtMs: number;
@@ -48,7 +56,7 @@ interface CachedToken {
  * assertion for a platform access token (cached per platform for the client's
  * lifetime), then POST scores to a line item's scores endpoint.
  */
-export class AgsClient implements LtiScoreSender {
+export class AgsClient implements LtiScoreAccess, LtiScoreSender {
   private readonly fetcher: Fetcher;
   private readonly tokens = new Map<string, CachedToken>();
 
@@ -73,6 +81,13 @@ export class AgsClient implements LtiScoreSender {
     if (!response.ok) {
       throw await deliveryError("lms_rejected", response);
     }
+  }
+
+  /** Always asks: a cached token says what the platform once allowed. */
+  async canPostScores(platform: LtiPlatform): Promise<boolean> {
+    const { scopes } = await this.requestToken(platform);
+
+    return scopes === null || scopes.includes(AGS_SCORE_SCOPE);
   }
 
   private async sendScore(
@@ -110,12 +125,24 @@ export class AgsClient implements LtiScoreSender {
       return cached.accessToken;
     }
 
+    const issued = await this.requestToken(platform);
+
+    this.tokens.set(platform.id, {
+      accessToken: issued.accessToken,
+      expiresAtMs: nowMs + issued.expiresInSeconds * 1000,
+    });
+
+    return issued.accessToken;
+  }
+
+  private async requestToken(platform: LtiPlatform): Promise<IssuedToken> {
+    const nowMs = (this.options.now?.() ?? new Date()).getTime();
     const nowSeconds = Math.floor(nowMs / 1000);
     const assertion = await new SignJWT({})
       .setProtectedHeader(protectedHeaderFor(this.options.toolKey))
       .setIssuer(platform.clientId)
       .setSubject(platform.clientId)
-      .setAudience(platform.tokenEndpoint)
+      .setAudience(platform.tokenAudience ?? platform.tokenEndpoint)
       .setIssuedAt(nowSeconds)
       .setExpirationTime(nowSeconds + ASSERTION_TTL_SECONDS)
       .setJti(crypto.randomUUID())
@@ -137,12 +164,14 @@ export class AgsClient implements LtiScoreSender {
 
     let accessToken: unknown;
     let expiresIn: unknown;
+    let scope: unknown;
 
     try {
       const body = (await response.json()) as Record<string, unknown>;
 
       accessToken = body.access_token;
       expiresIn = body.expires_in;
+      scope = body.scope;
     } catch (_error) {
       accessToken = undefined;
     }
@@ -153,14 +182,11 @@ export class AgsClient implements LtiScoreSender {
       throw new ScoreDeliveryError("lms_token_unreadable", true);
     }
 
-    const ttlSeconds = typeof expiresIn === "number" ? expiresIn : 3600;
-
-    this.tokens.set(platform.id, {
+    return {
       accessToken,
-      expiresAtMs: nowMs + ttlSeconds * 1000,
-    });
-
-    return accessToken;
+      expiresInSeconds: typeof expiresIn === "number" ? expiresIn : 3600,
+      scopes: typeof scope === "string" ? scope.split(" ") : null,
+    };
   }
 
   /**
