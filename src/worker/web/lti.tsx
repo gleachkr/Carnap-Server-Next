@@ -4,7 +4,13 @@ import type { AppErrorStatus } from "../application/errors";
 import type { Assignment } from "../domain/assignments";
 import type { AppBindings } from "../http";
 import { allowFormActionTo } from "../middleware/security-headers";
-import { ErrorSummary, Notice, Sheet, TableScroll } from "./components";
+import {
+  EmptyState,
+  ErrorSummary,
+  Notice,
+  Sheet,
+  TableScroll,
+} from "./components";
 import { assessmentModeLabel, assignmentStateLabel } from "./labels";
 import { renderShell } from "./layout";
 
@@ -140,11 +146,11 @@ export function renderLtiDeepLinkSelect(
       title={title}
     >
       {model.assignments.length === 0 ? (
-        <p>
+        <EmptyState>
           {i18n.t(
             "This course has no assignments yet. Create one in Carnap first, then choose content from your LMS again.",
           )}
-        </p>
+        </EmptyState>
       ) : (
         <TableScroll>
           <thead>

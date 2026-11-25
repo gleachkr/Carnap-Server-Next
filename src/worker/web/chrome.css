@@ -542,6 +542,22 @@ table .create-bar button {
   border-top: 1px solid var(--rule);
 }
 
+/* A section with nothing in it says so at the size its contents would be, in
+   the muted ink of an empty table cell. The sheet's padding is the space below
+   it, as it is below a table. */
+.empty-state {
+  color: var(--ink-muted);
+}
+
+.empty-state:last-child {
+  margin-bottom: 0;
+}
+
+/* A filter that matches nothing leaves the table's headings above the line. */
+.table-filter > .empty-state {
+  margin-top: 1.25rem;
+}
+
 /* A sheet that is a disclosure: its header is the summary, so a closed
    drawer still reads as one of the page's cards rather than as a stray link.
    The triangle is drawn rather than left to the UA marker, and drawn with
@@ -1437,6 +1453,12 @@ td > .create-bar {
   gap: 1px;
   margin: 2rem calc(-1 * clamp(1rem, 2vw, 1.5rem)) 0;
   padding-top: 1.25rem;
+}
+
+/* Under a table the strip stands well clear of the rows; under the one line
+   that says there are none, by the sheet's own padding, as a footer does. */
+.empty-state + .link-strip {
+  margin-top: 1.25rem;
 }
 
 /* A strip that opens a sheet's body has nothing above it to be divided from,

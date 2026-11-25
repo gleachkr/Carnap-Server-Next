@@ -34,6 +34,7 @@ import {
   CopyField,
   CreateBar,
   CsrfInput,
+  EmptyState,
   ErrorSummary,
   ModalDialog,
   Notice,
@@ -223,13 +224,13 @@ const ItemsTable: FC<{
     // "You have not written any yet" is an invitation, and reads as a taunt to
     // somebody who cannot. The sheet's description says why; this says what.
     return (
-      <p class="small">
+      <EmptyState>
         {hasArchived
           ? i18n.t("All of your content items are archived.")
           : canAuthor
             ? i18n.t("You have not created any content items yet.")
             : i18n.t("You do not own any content items.")}
-      </p>
+      </EmptyState>
     );
   }
 
@@ -912,7 +913,7 @@ const RevisionsTable: FC<{
 
   if (revisions.length === 0) {
     return (
-      <p class="small">{i18n.t("No revisions have been created yet.")}</p>
+      <EmptyState>{i18n.t("No revisions have been created yet.")}</EmptyState>
     );
   }
 

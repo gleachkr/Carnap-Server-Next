@@ -12,6 +12,7 @@ import {
 import type { Timestamp } from "../domain/time";
 import { splitAtValue, type Translator, VALUE } from "../i18n/translator";
 import {
+  EmptyState,
   ScoreLegend,
   StatusBadge,
   TableScroll,
@@ -421,7 +422,7 @@ export const StudentAssignmentsTable: FC<{
   const i18n = useI18n();
 
   if (assignments.length === 0) {
-    return <p>{i18n.t("No assignments are available.")}</p>;
+    return <EmptyState>{i18n.t("No assignments are available.")}</EmptyState>;
   }
 
   const scoreByAssignment = new Map(

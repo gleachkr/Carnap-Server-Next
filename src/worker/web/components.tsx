@@ -215,6 +215,11 @@ export const CopyField: FC<{
   );
 };
 
+/** What a list or a section says in place of its contents when it has none. */
+export const EmptyState: FC<{ readonly children: Child }> = ({
+  children,
+}) => <p class="empty-state">{children}</p>;
+
 export const ErrorSummary: FC<{ readonly children: Child }> = ({
   children,
 }) => (
@@ -422,7 +427,7 @@ export const TableFilter: FC<{
   tableFiltered(rows) ? (
     <div class="table-filter" data-table-filter="" id={id}>
       {children}
-      <p class="small" data-table-filter-empty="" hidden>
+      <p class="empty-state" data-table-filter-empty="" hidden>
         {empty}
       </p>
     </div>

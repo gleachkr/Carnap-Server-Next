@@ -7,6 +7,7 @@ import type { AppBindings } from "../http";
 import {
   BarField,
   CreateBar,
+  EmptyState,
   StatusBadge,
   shortCreateLabel,
   TableScroll,
@@ -130,7 +131,11 @@ export const AssignmentsTable: FC<{
   const i18n = useI18n();
 
   if (assignments.length === 0) {
-    return <p>{i18n.t("No assignments have been created yet.")}</p>;
+    return (
+      <EmptyState>
+        {i18n.t("No assignments have been created yet.")}
+      </EmptyState>
+    );
   }
 
   return (
@@ -173,7 +178,11 @@ export const GradingTable: FC<{
   const i18n = useI18n();
 
   if (assignments.length === 0) {
-    return <p>{i18n.t("No assignments have been published yet.")}</p>;
+    return (
+      <EmptyState>
+        {i18n.t("No assignments have been published yet.")}
+      </EmptyState>
+    );
   }
 
   return (

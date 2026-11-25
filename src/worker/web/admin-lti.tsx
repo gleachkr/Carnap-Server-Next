@@ -9,6 +9,7 @@ import {
   CopyField,
   CreateBar,
   CsrfInput,
+  EmptyState,
   Notice,
   Sheet,
   TableScroll,
@@ -183,11 +184,11 @@ const PlatformSheet: FC<{
         </tbody>
       </TableScroll>
       {deployments.length === 0 ? (
-        <p class="small">
+        <EmptyState>
           {i18n.t(
             "No deployments registered yet. Launches are rejected until the deployment ID shown by the LMS is added here.",
           )}
-        </p>
+        </EmptyState>
       ) : (
         <TableScroll>
           <thead>

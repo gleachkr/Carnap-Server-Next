@@ -76,6 +76,7 @@ import {
   ContentSplit,
   CourseViewSwitch,
   CsrfInput,
+  EmptyState,
   ErrorSummary,
   FactList,
   LinkStrip,
@@ -1627,9 +1628,9 @@ const CorrectionsLedger: FC<{
 
   if (rows.length === 0) {
     return (
-      <p>
+      <EmptyState>
         {i18n.t("No corrections have been published for this assignment.")}
-      </p>
+      </EmptyState>
     );
   }
 
@@ -2272,11 +2273,11 @@ const OverrideSheet: FC<{
       title={i18n.t("Student overrides")}
     >
       {students.length === 0 ? (
-        <p class="small">
+        <EmptyState>
           {i18n.t("No students are enrolled in this course yet.")}
-        </p>
+        </EmptyState>
       ) : listed.length === 0 ? (
-        <p class="small">{i18n.t("No student has an override.")}</p>
+        <EmptyState>{i18n.t("No student has an override.")}</EmptyState>
       ) : (
         <TableScroll phoneList>
           <thead>
@@ -2610,7 +2611,7 @@ const SubmissionReviewCard: FC<{
         </details>
       )}
       {entry.answerReview === null ? (
-        <p class="small">{i18n.t("No answer review is available.")}</p>
+        <EmptyState>{i18n.t("No answer review is available.")}</EmptyState>
       ) : (
         <AnswerReview review={entry.answerReview} />
       )}
@@ -3052,7 +3053,9 @@ const SubmissionsReview: FC<{
   if (entries.length === 0) {
     return (
       <Sheet>
-        <p>{i18n.t("No submissions have been recorded.")}</p>
+        <EmptyState>
+          {i18n.t("No submissions have been recorded.")}
+        </EmptyState>
       </Sheet>
     );
   }
@@ -3159,7 +3162,7 @@ const SubmissionsReview: FC<{
       </div>
       {visible.length === 0 ? (
         <Sheet>
-          <p>
+          <EmptyState>
             {narrowed.length === 0
               ? i18n.t("No submissions match these choices.")
               : query.review === "needs-review"
@@ -3167,7 +3170,7 @@ const SubmissionsReview: FC<{
                 : i18n.t(
                     "None of the recorded submissions counts toward a grade. They are listed under All.",
                   )}
-          </p>
+          </EmptyState>
         </Sheet>
       ) : (
         <div class="submission-review-list">
@@ -3251,7 +3254,7 @@ const AttemptsTable: FC<{
   const i18n = useI18n();
 
   if (attempts.length === 0) {
-    return <p>{i18n.t("No attempts have been opened.")}</p>;
+    return <EmptyState>{i18n.t("No attempts have been opened.")}</EmptyState>;
   }
 
   // A column only where some row has something for it: Expires on a timed

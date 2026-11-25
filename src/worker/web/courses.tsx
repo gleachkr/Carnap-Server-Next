@@ -36,6 +36,7 @@ import {
   CourseViewSwitch,
   CreateBar,
   CsrfInput,
+  EmptyState,
   ErrorSummary,
   LinkStrip,
   ModalDialog,
@@ -307,20 +308,20 @@ const CoursesTable: FC<{
     // historical memberships.
     if (canCreate) {
       return (
-        <p class="small">
+        <EmptyState>
           {hasArchived
             ? i18n.t("All of your courses are archived.")
             : i18n.t("You have not created any courses yet.")}
-        </p>
+        </EmptyState>
       );
     }
 
     return (
-      <p>
+      <EmptyState>
         {hasArchived
           ? i18n.t("Every course you are enrolled in has been archived.")
           : i18n.t("You are not enrolled in any courses yet.")}
-      </p>
+      </EmptyState>
     );
   }
 
@@ -860,9 +861,9 @@ const EnrollmentLinksTable: FC<{
 
   if (links.length === 0) {
     return (
-      <p class="small">
+      <EmptyState>
         {i18n.t("No enrollment links have been created yet.")}
-      </p>
+      </EmptyState>
     );
   }
 

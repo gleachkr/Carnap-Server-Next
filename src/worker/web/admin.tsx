@@ -23,6 +23,7 @@ import {
   ChoiceNotes,
   CreateBar,
   CsrfInput,
+  EmptyState,
   LinkStrip,
   Notice,
   Sheet,
@@ -118,7 +119,7 @@ const UsersTable: FC<{ readonly users: readonly User[] }> = ({ users }) => {
   const i18n = useI18n();
 
   if (users.length === 0) {
-    return <p>{i18n.t("No users matched.")}</p>;
+    return <EmptyState>{i18n.t("No users matched.")}</EmptyState>;
   }
 
   return (
@@ -187,7 +188,9 @@ const CapabilitiesTable: FC<{
   const i18n = useI18n();
 
   if (grants.length === 0) {
-    return <p class="small">{i18n.t("No active platform capabilities.")}</p>;
+    return (
+      <EmptyState>{i18n.t("No active platform capabilities.")}</EmptyState>
+    );
   }
 
   return (
@@ -302,7 +305,7 @@ const IdentitiesTable: FC<{ readonly profile: AdminUserProfile }> = ({
   const i18n = useI18n();
 
   if (profile.identities.length === 0) {
-    return <p class="small">{i18n.t("No external identities.")}</p>;
+    return <EmptyState>{i18n.t("No external identities.")}</EmptyState>;
   }
 
   return (
@@ -398,7 +401,7 @@ const ProfileCoursesTable: FC<{
   const i18n = useI18n();
 
   if (profile.courses.length === 0) {
-    return <p class="small">{i18n.t("No course memberships.")}</p>;
+    return <EmptyState>{i18n.t("No course memberships.")}</EmptyState>;
   }
 
   return (
@@ -437,7 +440,7 @@ const MembershipCreateBar: FC<{
   const i18n = useI18n();
 
   if (courses.length === 0) {
-    return <p class="small">{i18n.t("No courses exist yet.")}</p>;
+    return <EmptyState>{i18n.t("No courses exist yet.")}</EmptyState>;
   }
 
   return (
@@ -593,7 +596,7 @@ const AuditTable: FC<{
   const i18n = useI18n();
 
   if (events.length === 0) {
-    return <p class="small">{i18n.t("No admin audit events yet.")}</p>;
+    return <EmptyState>{i18n.t("No admin audit events yet.")}</EmptyState>;
   }
 
   return (

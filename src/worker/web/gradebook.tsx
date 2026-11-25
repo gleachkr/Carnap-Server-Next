@@ -30,6 +30,7 @@ import {
 } from "./breadcrumbs";
 import {
   AnswerReview,
+  EmptyState,
   LinkStrip,
   Notice,
   PointsDriftNote,
@@ -725,9 +726,9 @@ export function renderStudentAssignmentResults(
       { breadcrumb, title: i18n.t("Results") },
       resetNotes ?? (
         <Sheet title={i18n.t("Results")}>
-          <p>
+          <EmptyState>
             {i18n.t("You have not submitted any work for this assignment.")}
-          </p>
+          </EmptyState>
         </Sheet>
       ),
     );
@@ -796,9 +797,9 @@ export function renderStudentAssignmentResults(
           title={i18n.t("Attempt {ordinal}", { ordinal: attempt.ordinal })}
         >
           {attempt.entries.length === 0 ? (
-            <p class="small">
+            <EmptyState>
               {i18n.t("No submissions were recorded in this attempt.")}
-            </p>
+            </EmptyState>
           ) : (
             attempt.entries.map((entry) => <ResultExercise entry={entry} />)
           )}
