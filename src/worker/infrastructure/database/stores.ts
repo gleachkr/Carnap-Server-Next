@@ -1018,22 +1018,9 @@ class SqliteUserStore implements UserStore {
     userId: AppId,
     platformId: AppId,
   ): Promise<string | null> {
-    const prefix = ltiProviderSubject(platformId, "");
-    const row = nullableSingle(
-      await this.db
-        .select({ providerSubject: externalIdentities.providerSubject })
-        .from(externalIdentities)
-        .where(
-          and(
-            eq(externalIdentities.userId, userId),
-            eq(externalIdentities.provider, "lti"),
-            like(externalIdentities.providerSubject, `${prefix}%`),
-          ),
-        )
-        .limit(1),
-    );
+    const subjects = await this.listLtiSubjects([userId], platformId);
 
-    return row === null ? null : row.providerSubject.slice(prefix.length);
+    return subjects.get(userId) ?? null;
   }
 
   async listLtiSubjects(
@@ -1062,10 +1049,9 @@ class SqliteUserStore implements UserStore {
     );
     const subjects = new Map<AppId, string>();
 
+    // Oldest first, so the latest linked is the one that stays.
     for (const row of rows) {
-      if (!subjects.has(row.userId)) {
-        subjects.set(row.userId, row.providerSubject.slice(prefix.length));
-      }
+      subjects.set(row.userId, row.providerSubject.slice(prefix.length));
     }
 
     return subjects;

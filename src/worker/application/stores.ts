@@ -252,6 +252,10 @@ export interface UserStore {
    * The user's LTI subject (`sub` claim) on one platform, or null when the
    * account holds no identity there. The stored `providerSubject` is
    * `ltiProviderSubject(platformId, sub)`; this returns the `sub` half.
+   *
+   * An account with several identities there answers with the one linked
+   * last: where an LMS recreated someone's user, that is the user it still
+   * has.
    */
   getLtiSubject(userId: AppId, platformId: AppId): Promise<string | null>;
   /**

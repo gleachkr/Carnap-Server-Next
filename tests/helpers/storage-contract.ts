@@ -3050,6 +3050,28 @@ export function describeStorageContract(
         await expect(
           stores.users.listLtiSubjects([user.id], "lti-platform-other"),
         ).resolves.toEqual(new Map());
+
+        // Of two identities on one platform, both reads take the one linked
+        // last, whatever order the rows were written in or sort in.
+        for (const [sub, createdAt] of [
+          ["sub-aaa", "2026-01-03T00:00:00.000Z"],
+          ["sub-zzz", "2025-12-31T00:00:00.000Z"],
+        ] as const) {
+          await stores.users.createExternalIdentity({
+            id: `identity-${sub}`,
+            userId: user.id,
+            provider: "lti",
+            providerSubject: `lti-platform-1:${sub}`,
+            createdAt,
+          });
+        }
+
+        await expect(
+          stores.users.getLtiSubject(user.id, "lti-platform-1"),
+        ).resolves.toBe("sub-aaa");
+        await expect(
+          stores.users.listLtiSubjects([user.id], "lti-platform-1"),
+        ).resolves.toEqual(new Map([[user.id, "sub-aaa"]]));
       });
     });
 
