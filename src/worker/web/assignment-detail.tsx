@@ -3821,11 +3821,7 @@ export function renderInstructorAssignmentPage(
             )}
           </p>
           {model.syncsToLms ? (
-            <p>
-              {i18n.t(
-                "Scores already sent to the LMS are corrected to zero.",
-              )}
-            </p>
+            <p>{i18n.t("Scores already sent to the LMS are cleared.")}</p>
           ) : null}
           <div class="sheet-actions">
             <button class="danger" type="submit">

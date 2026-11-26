@@ -1255,7 +1255,8 @@ export interface EnqueueLtiGradeJobInput {
   readonly id: AppId;
   readonly resourceLinkId: AppId;
   readonly userId: AppId;
-  readonly score: number;
+  /** Null to clear the student's score in the LMS; see `LtiGradeJob.score`. */
+  readonly score: number | null;
   readonly maxScore: number;
   readonly scoreTimestamp: Timestamp;
   readonly now: Timestamp;

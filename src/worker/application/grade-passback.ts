@@ -108,7 +108,7 @@ export function planGradeJobForSubject(
     id: createAppId(),
     resourceLinkId: link.id,
     userId: score.userId,
-    score: score.score,
+    score: hasSubmittedWork(score.status) ? score.score : null,
     maxScore: score.maxScore,
     scoreTimestamp: score.calculatedAt,
     now: input.now,
@@ -126,18 +126,17 @@ function scoreIsPublishable(input: PlanGradeJobInput): boolean {
     return false;
   }
 
-  // "missing" is a student who opened an attempt and submitted nothing, and
-  // "not-started" one with no live attempt at all. Pushing either fresh zero
-  // would render as a real grade for someone who merely peeked or never
-  // came — but as a correction to a previously synced value it must go out,
-  // or the LMS keeps the old score. An attempt reset is that case: it voids
-  // the student's only attempt and opens none in its place.
-  if (
-    (score.status === "missing" || score.status === "not-started") &&
-    input.previousStatus !== "partial" &&
-    input.previousStatus !== "complete"
-  ) {
-    return false;
+  // Without submitted work there is no score to send, only the absence of
+  // one: the LMS column should read as unattempted, not as a zero. That is
+  // news only to an LMS that was sent a score before — an attempt reset that
+  // voids the student's only attempt is the usual case — and it goes out as
+  // a clear (a null score, see `LtiScoreMessage`). A clear carries no
+  // maximum, so the rule below does not apply to it.
+  if (!hasSubmittedWork(score.status)) {
+    return (
+      input.previousStatus === "partial" ||
+      input.previousStatus === "complete"
+    );
   }
 
   // AGS requires a positive scoreMaximum, so a zeroed assignment (every
@@ -149,6 +148,16 @@ function scoreIsPublishable(input: PlanGradeJobInput): boolean {
   // item's own maximum, so sending our current denominator with every score
   // is how the column stays proportionate after the points change.
   return score.maxScore > 0;
+}
+
+/**
+ * Whether a score stands for work the student submitted. "missing" is a
+ * student who opened an attempt and submitted nothing, and "not-started" one
+ * with no live attempt at all; the zero either one carries in Carnap is not a
+ * grade to give an LMS.
+ */
+function hasSubmittedWork(status: AssignmentScore["status"]): boolean {
+  return status !== "missing" && status !== "not-started";
 }
 
 /**
@@ -171,7 +180,14 @@ export class ScoreDeliveryError extends Error {
 export interface LtiScoreMessage {
   /** The user's LTI subject on the platform — the `sub` claim, not a Carnap id. */
   readonly subject: string;
-  readonly scoreGiven: number;
+  /**
+   * Null clears the column for this student: AGS v2.0 §3.4.4 has "When
+   * scoreGiven is not present or null, this indicates there is presently no
+   * score for that user, and the platform should clear any previous score
+   * value it may have previously received from the tool".
+   */
+  readonly scoreGiven: number | null;
+  /** Sent only with a score, which is when the spec requires it. */
   readonly scoreMaximum: number;
   /**
    * When the score was calculated. The platform orders concurrent deliveries

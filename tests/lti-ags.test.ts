@@ -1253,7 +1253,7 @@ describe("LTI grade passback", () => {
     });
   });
 
-  test("unpublishing with a reset sends each synced student their corrected zero", async () => {
+  test("unpublishing with a reset clears each synced student's score in the LMS", async () => {
     await withStorage(async ({ stores }, env) => {
       const instructor = await login(env, "ags-teacher@example.test");
       const student = await login(env, "ags-student@example.test");
@@ -1308,9 +1308,15 @@ describe("LTI grade passback", () => {
       const requeued = await stores.lti.getGradeJob(link.id, student.actorId);
 
       expect(requeued?.status).toBe("pending");
-      expect(requeued?.score).toBe(0);
+      expect(requeued?.score).toBeNull();
       await expect(service.processDueJobs()).resolves.toMatchObject({
         sent: 1,
+      });
+      expect(JSON.parse(lms.scoreRequests()[1]?.body ?? "{}")).toEqual({
+        userId: "sub-1",
+        activityProgress: "Initialized",
+        gradingProgress: "NotReady",
+        timestamp: requeued?.scoreTimestamp,
       });
     });
   });
@@ -1358,8 +1364,9 @@ describe("LTI grade passback", () => {
         sent: 1,
       });
 
-      // Resetting the attempt re-queues the corrected (now missing) score
-      // immediately — no gradebook view in between.
+      // Resetting the attempt queues the correction immediately — no
+      // gradebook view in between. The student has no work left, so the
+      // correction is a clear, not a zero.
       const resetResponse = await appRequest(
         createTestApp(),
         `/courses/${courseId}/instructor/assignments/${assignmentId}/attempts/${attemptId}/reset`,
@@ -1372,17 +1379,19 @@ describe("LTI grade passback", () => {
       const requeued = await stores.lti.getGradeJob(link.id, student.actorId);
 
       expect(requeued?.status).toBe("pending");
-      expect(requeued?.score).toBe(0);
-      expect(requeued?.maxScore).toBe(2);
+      expect(requeued?.score).toBeNull();
       await expect(service.processDueJobs()).resolves.toMatchObject({
         sent: 1,
       });
 
-      const correction = JSON.parse(lms.scoreRequests()[1]?.body ?? "{}") as {
-        scoreGiven?: number;
-      };
+      const correction = JSON.parse(lms.scoreRequests()[1]?.body ?? "{}");
 
-      expect(correction.scoreGiven).toBe(0);
+      expect(correction).not.toHaveProperty("scoreGiven");
+      expect(correction).not.toHaveProperty("scoreMaximum");
+      expect(correction).toMatchObject({
+        activityProgress: "Initialized",
+        gradingProgress: "NotReady",
+      });
 
       // Excusing the only exercise zeroes the possible points; the score row
       // updates immediately, but a scoreMaximum of 0 has no AGS
@@ -1470,8 +1479,7 @@ describe("LTI grade passback", () => {
       const requeued = await stores.lti.getGradeJob(link.id, student.actorId);
 
       expect(requeued?.status).toBe("pending");
-      expect(requeued?.score).toBe(0);
-      expect(requeued?.maxScore).toBe(2);
+      expect(requeued?.score).toBeNull();
       await expect(
         stores.scores.getAssignmentScore(assignmentId, student.actorId),
       ).resolves.toMatchObject({ maxScore: 2, score: 0 });

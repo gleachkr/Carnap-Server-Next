@@ -105,14 +105,7 @@ export class AgsClient implements LtiScoreAccess, LtiScoreSender {
     const accessToken = await this.accessToken(platform);
 
     return this.send(scoresUrl(lineItemUrl), {
-      body: JSON.stringify({
-        userId: score.subject,
-        scoreGiven: score.scoreGiven,
-        scoreMaximum: score.scoreMaximum,
-        activityProgress: "Completed",
-        gradingProgress: "FullyGraded",
-        timestamp: score.timestamp,
-      }),
+      body: JSON.stringify(scoreBody(score)),
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/vnd.ims.lis.v1.score+json",
@@ -228,6 +221,33 @@ function scoresUrl(lineItemUrl: string): string {
   url.pathname = `${url.pathname}/scores`;
 
   return url.href;
+}
+
+/**
+ * The score body AGS expects. A null score is the spec's own DeleteResult
+ * (AGS v2.0 §3.4, Basic Outcomes mapping): "POST score with no score,
+ * gradingProgress: NotReady, activityProgress: Initialized" — Initialized
+ * being "the activity has been reset for that student". `scoreMaximum` goes
+ * only with a score: it "MUST be present when scoreGiven is present".
+ */
+function scoreBody(score: LtiScoreMessage): Record<string, unknown> {
+  if (score.scoreGiven === null) {
+    return {
+      userId: score.subject,
+      activityProgress: "Initialized",
+      gradingProgress: "NotReady",
+      timestamp: score.timestamp,
+    };
+  }
+
+  return {
+    userId: score.subject,
+    scoreGiven: score.scoreGiven,
+    scoreMaximum: score.scoreMaximum,
+    activityProgress: "Completed",
+    gradingProgress: "FullyGraded",
+    timestamp: score.timestamp,
+  };
 }
 
 /**

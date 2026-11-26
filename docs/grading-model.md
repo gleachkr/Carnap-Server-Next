@@ -175,7 +175,10 @@ the application displays the correct score.
 
 A student who has never submitted remains not started or missing. Passback
 does not send an unsolicited score for that student merely because policy
-changed.
+changed. A student who loses their only submitted work, as when a reset
+voids their one attempt, after a score was sent is owed a correction. That
+correction is a clear, not a zero: the LMS is asked to forget the score, so
+its column reads as unattempted.
 
 Ledger refreshes must be deterministic and idempotent. They must not rewrite
 the evidence used to calculate the score. The score store coordinates ledger

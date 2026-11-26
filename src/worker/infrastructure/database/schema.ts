@@ -836,7 +836,8 @@ export const ltiGradeJobs = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    score: real("score").notNull(),
+    // Null is a clear: the student has no submitted work (0042).
+    score: real("score"),
     maxScore: real("max_score").notNull(),
     scoreTimestamp: text("score_timestamp").notNull(),
     status: text("status", {

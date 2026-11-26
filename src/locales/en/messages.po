@@ -5216,8 +5216,8 @@ msgid "Scores across every graded assignment"
 msgstr "Scores across every graded assignment"
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Scores already sent to the LMS are corrected to zero."
-msgstr "Scores already sent to the LMS are corrected to zero."
+msgid "Scores already sent to the LMS are cleared."
+msgstr "Scores already sent to the LMS are cleared."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Scores appear on {date}."

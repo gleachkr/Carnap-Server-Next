@@ -164,7 +164,8 @@ export interface LtiGradeJob {
   readonly id: AppId;
   readonly resourceLinkId: AppId;
   readonly userId: AppId;
-  readonly score: number;
+  /** Null when the student has no submitted work: the delivery clears the LMS column. */
+  readonly score: number | null;
   readonly maxScore: number;
   /** The score's calculation time; sent as the AGS score timestamp. */
   readonly scoreTimestamp: Timestamp;

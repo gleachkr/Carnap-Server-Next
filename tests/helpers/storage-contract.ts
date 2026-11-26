@@ -2801,6 +2801,24 @@ export function describeStorageContract(
 
         expect(completed?.status).toBe("complete");
 
+        // A clear — no score, the student's work having been voided —
+        // re-points the row like any score and reads back as null.
+        await expect(
+          stores.lti.enqueueGradeJob({
+            id: "grade-job-ignored-clear",
+            resourceLinkId: link.id,
+            userId: student.id,
+            score: null,
+            maxScore: 5,
+            scoreTimestamp: "2026-01-02T04:30:00.000Z",
+            now: "2026-01-02T04:30:00.000Z",
+          }),
+        ).resolves.toMatchObject({
+          id: "grade-job-1",
+          score: null,
+          status: "pending",
+        });
+
         // Failures schedule a retry or park the job as permanently failed.
         await stores.lti.enqueueGradeJob({
           id: "grade-job-ignored-2",

@@ -5216,8 +5216,8 @@ msgid "Scores across every graded assignment"
 msgstr "Punktzahlen aller bewerteten Aufgaben"
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Scores already sent to the LMS are corrected to zero."
-msgstr "Bereits an das LMS gesendete Punktzahlen werden auf null korrigiert."
+msgid "Scores already sent to the LMS are cleared."
+msgstr "Bereits an das LMS gesendete Punktzahlen werden dort gelöscht."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Scores appear on {date}."
