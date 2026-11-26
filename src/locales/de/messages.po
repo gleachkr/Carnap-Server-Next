@@ -7705,8 +7705,8 @@ msgid "Your Carnap email address was not changed"
 msgstr "Ihre E-Mail-Adresse bei Carnap wurde nicht geändert"
 
 #: src/worker/infrastructure/email/resend.ts
-msgid "Your Carnap login link"
-msgstr "Ihr Carnap-Anmeldelink"
+msgid "Your Carnap login link ({host}, {time})"
+msgstr "Ihr Carnap-Anmeldelink ({host}, {time})"
 
 #: src/worker/web/content.tsx
 msgid "Your content"

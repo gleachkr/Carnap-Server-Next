@@ -1,6 +1,7 @@
 import type {
   LoginEmailSender,
   SendLoginEmailInput,
+  SendLoginLinkInput,
 } from "../../application/auth";
 import { escapeHtml } from "../../application/content/render-support";
 import type {
@@ -88,15 +89,12 @@ export class ResendEmailSender<Input extends { readonly email: string }> {
 
 export interface ResendLoginEmailSenderOptions {
   readonly apiKey: string;
-  readonly copy?: EmailCopy;
+  readonly copy?: EmailCopy<SendLoginLinkInput>;
   readonly fetcher?: Fetcher;
   readonly from: string;
 }
 
-export class ResendLoginEmailSender
-  extends ResendEmailSender<SendLoginEmailInput>
-  implements LoginEmailSender
-{
+export class ResendLoginEmailSender extends ResendEmailSender<SendLoginLinkInput> {
   constructor(options: ResendLoginEmailSenderOptions) {
     super({ ...options, copy: options.copy ?? loginEmailCopy });
   }
@@ -145,7 +143,9 @@ export function emailChangeNoticeSenderFromEnv(
   return resendSenderFromEnv(env, emailChangeNoticeCopy);
 }
 
-export function loginEmailSenderFromEnv(env: Env): LoginEmailSender | null {
+export function loginEmailSenderFromEnv(
+  env: Env,
+): ResendEmailSender<SendLoginLinkInput> | null {
   return resendSenderFromEnv(env, loginEmailCopy);
 }
 
@@ -158,7 +158,7 @@ export function ltiLinkEmailSenderFromEnv(env: Env): LoginEmailSender | null {
   return resendSenderFromEnv(env, ltiLinkEmailCopy);
 }
 
-const loginEmailCopy: EmailCopy = {
+const loginEmailCopy: EmailCopy<SendLoginLinkInput> = {
   html: ({ confirmationUrl, expiresInSeconds, i18n, locale }) =>
     [
       `<p>${escapeHtml(i18n.t("Use this link to sign in to Carnap:"))}</p>`,
@@ -169,7 +169,11 @@ const loginEmailCopy: EmailCopy = {
         }),
       )}</p>`,
     ].join(""),
-  subject: ({ i18n }) => i18n.t("Your Carnap login link"),
+  subject: ({ confirmationUrl, i18n, locale, requestedAt, timeZone }) =>
+    i18n.t("Your Carnap login link ({host}, {time})", {
+      host: new URL(confirmationUrl).host,
+      time: formatRequestTime(requestedAt, timeZone, locale),
+    }),
   text: ({ confirmationUrl, expiresInSeconds, i18n, locale }) =>
     [
       i18n.t("Use this link to sign in to Carnap:"),
@@ -369,4 +373,24 @@ function formatLifetime(expiresInSeconds: number, locale: string): string {
     unit: useHours ? "hour" : "minute",
     unitDisplay: "long",
   }).format(useHours ? minutes / 60 : minutes);
+}
+
+/**
+ * When a login link was asked for, as its subject says it: the hour and
+ * minute in the asker's own zone, with the zone named ("9:42 AM MST",
+ * "17:42 MEZ"), or in UTC, saying so, when the browser named none. The time
+ * only has to tell one link from the next, and the date the mail client
+ * already shows.
+ */
+function formatRequestTime(
+  requestedAt: Date,
+  timeZone: string | null,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: timeZone ?? "UTC",
+    timeZoneName: "short",
+  }).format(requestedAt);
 }

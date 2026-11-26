@@ -48,13 +48,13 @@ export interface SendLoginEmailInput {
   readonly confirmationUrl: string;
   readonly email: string;
   /**
-   * How long the link lives, rather than the instant it dies. An email is the
-   * one place the reader's clock is unknowable — there is no browser to ask and
-   * no server timezone to fall back on, since a Worker runs wherever the
-   * request landed — so an absolute time could only ever be printed in UTC, and
-   * a reader in Chicago would have to do arithmetic to learn whether the link
-   * in front of them still works. A duration needs no zone, and it pairs with
-   * the send time their own mail client already shows them.
+   * How long the link lives, rather than the instant it dies. An email is
+   * read wherever its reader happens to be, which no server can know — and a
+   * Worker has no timezone of its own to fall back on, since it runs wherever
+   * the request landed — so an absolute time risks a reader in Chicago doing
+   * arithmetic to learn whether the link in front of them still works. A
+   * duration needs no zone, and it pairs with the send time their own mail
+   * client already shows them.
    */
   readonly expiresInSeconds: number;
   /**
@@ -66,6 +66,24 @@ export interface SendLoginEmailInput {
   readonly i18n: Translator;
   /** The matching BCP-47 tag, for `Intl` formatting of the lifetime. */
   readonly locale: string;
+}
+
+/**
+ * A login link's email, which also says when it was asked for. Every login
+ * email would otherwise carry the same subject, and mail clients thread mail by
+ * subject: the newest link sat buried in a conversation of spent ones, a click
+ * away from the wrong one (gh #57).
+ */
+export interface SendLoginLinkInput extends SendLoginEmailInput {
+  readonly requestedAt: Date;
+  /**
+   * The time zone of the browser that asked for the link — the one clock this
+   * request can name, and all but always the reader's, since a login link is
+   * read moments after it is asked for. Null when the browser sent none (no
+   * script) or one `Intl` does not know; the time is then given in UTC, and
+   * says so.
+   */
+  readonly timeZone: string | null;
 }
 
 export interface LoginEmailSender {

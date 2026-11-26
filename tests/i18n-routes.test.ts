@@ -193,7 +193,7 @@ describe("the login email is written for its recipient", () => {
 
         expect(sent).toHaveLength(1);
         expect(sent[0]?.to).toEqual(["stored-de@example.test"]);
-        expect(sent[0]?.subject).toBe("Ihr Carnap-Anmeldelink");
+        expect(sent[0]?.subject).toStartWith("Ihr Carnap-Anmeldelink (");
         expect(sent[0]?.text).toContain(
           "Melden Sie sich über diesen Link bei Carnap an:",
         );
@@ -221,7 +221,7 @@ describe("the login email is written for its recipient", () => {
           env,
         );
 
-        expect(sent[0]?.subject).toBe("Ihr Carnap-Anmeldelink");
+        expect(sent[0]?.subject).toStartWith("Ihr Carnap-Anmeldelink (");
       });
     }, EMAIL_ENV);
   });
@@ -271,10 +271,10 @@ describe("the login email is written for its recipient", () => {
         expect(comparableHeaders(known)).toEqual(comparableHeaders(unknown));
         expect(knownBody).toBe(unknownBody);
         // The one asymmetry is in the mailbox, where it belongs.
-        expect(sent.map((email) => email.subject)).toEqual([
-          "Ihr Carnap-Anmeldelink",
-          "Your Carnap login link",
-        ]);
+        // Each subject ends in the host and the time it was asked for.
+        expect(
+          sent.map((email) => email.subject.replace(/ \(.*\)$/, "")),
+        ).toEqual(["Ihr Carnap-Anmeldelink", "Your Carnap login link"]);
         expect(sent[1]?.to).toEqual(["nobody@example.test"]);
       });
     }, EMAIL_ENV);

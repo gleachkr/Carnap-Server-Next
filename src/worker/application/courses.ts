@@ -14,6 +14,7 @@ import type { JsonValue } from "../domain/json";
 import {
   addSeconds,
   isTimestamp,
+  isTimeZone,
   type Timestamp,
   timestampNow,
 } from "../domain/time";
@@ -153,11 +154,7 @@ function assertTimezone(timezone: string): void {
     );
   }
 
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(
-      new Date(0),
-    );
-  } catch (_error) {
+  if (!isTimeZone(timezone)) {
     throw badRequest(
       "invalid_course_timezone",
       deferred.i18n.t("Course timezone must be a valid IANA timezone name."),

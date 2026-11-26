@@ -14,6 +14,7 @@ import {
   grantTestCourseCreator,
 } from "./helpers/admin";
 import { appRequest, createTestApp } from "./helpers/app";
+import { capturingEmail, EMAIL_ENV } from "./helpers/email";
 import {
   cookieHeader,
   jsonRequest,
@@ -1582,6 +1583,8 @@ describe("native web workflow", () => {
       expiresInSeconds: LOGIN_TTL_SECONDS,
       i18n: i18nFor("en"),
       locale: "en",
+      requestedAt: new Date(),
+      timeZone: null,
     });
 
     expect(requests).toHaveLength(1);
@@ -1593,9 +1596,10 @@ describe("native web workflow", () => {
   });
 
   /**
-   * An email cannot know the reader's clock — there is no browser to ask, and a
-   * Worker has no timezone of its own — so the lifetime is said as a duration
-   * and no timezone is named at all. The number tracks the TTL rather than
+   * An email cannot know the clock it is read by — a Worker has no timezone of
+   * its own, and the reader may not be where the asking browser was — so the
+   * body says the lifetime as a duration and names no timezone at all (the
+   * subject's request time is only a label). The number tracks the TTL rather than
    * being written into the copy, so shortening the token cannot leave the email
    * promising ten minutes that the reader does not have.
    */
@@ -1617,6 +1621,8 @@ describe("native web workflow", () => {
       expiresInSeconds: LOGIN_TTL_SECONDS,
       i18n: i18nFor("en"),
       locale: "en",
+      requestedAt: new Date(),
+      timeZone: null,
     });
 
     const body = (await requests[0]?.json()) as {
@@ -1627,6 +1633,96 @@ describe("native web workflow", () => {
     expect(body.text).toContain("expires 10 minutes after it was sent");
     expect(body.html).toContain("expires 10 minutes after it was sent");
     expect(body.text).not.toContain("UTC");
+  });
+
+  /**
+   * Every login email used to share one subject, and mail clients thread by
+   * subject, so the newest link sat in a conversation of spent ones (gh #57).
+   * The subject names the server and the time the link was asked for, in the
+   * asking browser's zone — or UTC, said as such, when it named none.
+   */
+  test("the login email's subject names the server and when it was asked for", async () => {
+    const subjects: string[] = [];
+    const sender = new ResendLoginEmailSender({
+      apiKey: "test-api-key",
+      fetcher: async (input, init) => {
+        const body = (await new Request(input, init).json()) as {
+          readonly subject: string;
+        };
+
+        subjects.push(body.subject.replace(/\s/gu, " "));
+
+        return Response.json({ id: "email-1" });
+      },
+      from: "Carnap <login@example.test>",
+    });
+    const send = (
+      timeZone: string | null,
+      locale: "de" | "en",
+    ): Promise<void> =>
+      sender.send({
+        confirmationUrl:
+          "https://carnap.example.test/login/confirm?token=alt_1",
+        email: "local@example.test",
+        expiresInSeconds: LOGIN_TTL_SECONDS,
+        i18n: i18nFor(locale),
+        locale,
+        requestedAt: new Date("2026-11-26T16:42:00.000Z"),
+        timeZone,
+      });
+
+    await send("America/Edmonton", "en");
+    await send(null, "en");
+    await send("Europe/Berlin", "de");
+
+    expect(subjects).toEqual([
+      "Your Carnap login link (carnap.example.test, 9:42 AM MST)",
+      "Your Carnap login link (carnap.example.test, 4:42 PM UTC)",
+      "Ihr Carnap-Anmeldelink (carnap.example.test, 17:42 MEZ)",
+    ]);
+  });
+
+  /**
+   * The zone comes from the login form, which the layout script fills from the
+   * browser's `Intl`; a value `Intl` does not know is dropped for UTC rather
+   * than refused, since nothing about signing in depends on it.
+   */
+  test("the login form sends the browser's time zone to the email subject", async () => {
+    await withStorage(async (_storage, env) => {
+      const page = await appRequest(createTestApp(), "/login", {}, env);
+
+      expect(await page.text()).toContain(
+        '<input data-timezone-local="" name="timezone" type="hidden" value=""/>',
+      );
+
+      await capturingEmail(async (sent) => {
+        for (const timezone of ["America/Edmonton", "Not/AZone"]) {
+          await appRequest(
+            createTestApp(),
+            "/login",
+            {
+              body: new URLSearchParams({
+                email: "zone@example.test",
+                timezone,
+              }),
+              headers: {
+                Accept: "text/html",
+                "Accept-Language": "en",
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+              method: "POST",
+            },
+            env,
+          );
+        }
+
+        expect(sent).toHaveLength(2);
+        expect(sent[0]?.subject).toMatch(
+          /^Your Carnap login link \(localhost, \d{1,2}:\d{2}\s[AP]M M[SD]T\)$/u,
+        );
+        expect(sent[1]?.subject).toMatch(/\d{2}\s[AP]M UTC\)$/u);
+      });
+    }, EMAIL_ENV);
   });
 
   /**
@@ -1652,6 +1748,8 @@ describe("native web workflow", () => {
       expiresInSeconds: LTI_LINK_TTL_SECONDS,
       i18n: i18nFor("de"),
       locale: "de",
+      requestedAt: new Date(),
+      timeZone: null,
     });
 
     const body = (await requests[0]?.json()) as { readonly text: string };

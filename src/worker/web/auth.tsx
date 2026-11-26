@@ -3,7 +3,12 @@ import type { FC } from "hono/jsx";
 
 import type { AppBindings } from "../http";
 import { allowTurnstileWidget } from "../middleware/security-headers";
-import { ErrorSummary, Notice, Sheet } from "./components";
+import {
+  BrowserTimezoneInput,
+  ErrorSummary,
+  Notice,
+  Sheet,
+} from "./components";
 import { type PageStatus, renderShell, useI18n } from "./layout";
 
 interface TurnstileWidget {
@@ -63,6 +68,8 @@ const LoginForm: FC<{
   return (
     <form action="/login" method="post">
       <input name="next" type="hidden" value={next ?? ""} />
+      {/* Names the time the link was asked for in the email's subject. */}
+      <BrowserTimezoneInput name="timezone" />
       <label>
         {i18n.t("Email")}
         <br />

@@ -14,6 +14,7 @@ import {
   setLocaleCookie,
   setProfilePromptDismissedCookie,
 } from "../cookies";
+import { isTimeZone } from "../domain/time";
 import {
   type AppBindings,
   clientIpAddress,
@@ -83,6 +84,7 @@ async function deliverLoginEmail(
   context: Context<AppBindings>,
   started: StartedNativeLogin,
   next: string | null,
+  timeZone: string | null,
 ): Promise<LoginDeliveryResult> {
   const confirmationUrl = loginConfirmUrl(context, started.loginToken, next);
   const sender = loginEmailSenderFromEnv(context.env);
@@ -116,6 +118,8 @@ async function deliverLoginEmail(
     expiresInSeconds: LOGIN_TTL_SECONDS,
     i18n: known ? i18nFor(stored) : context.get("i18n"),
     locale: known ? stored : context.get("language"),
+    requestedAt: new Date(),
+    timeZone,
   });
 
   return { confirmationUrl, delivered: true };
@@ -175,6 +179,8 @@ webRoutes.post("/login", async (context) => {
   // Written into the form by Turnstile's own script; empty when the widget
   // was absent, unsolved, or JavaScript was off.
   const turnstileToken = fieldValue(form.get("cf-turnstile-response"));
+  // Filled from the browser's `Intl` by the layout script; empty without it.
+  const timeZone = fieldValue(form.get("timezone"));
 
   try {
     const started = await authServiceForContext(context).startNativeLogin({
@@ -183,7 +189,12 @@ webRoutes.post("/login", async (context) => {
       turnstile: turnstileForContext(context),
       turnstileToken: turnstileToken.length === 0 ? null : turnstileToken,
     });
-    const delivery = await deliverLoginEmail(context, started, next);
+    const delivery = await deliverLoginEmail(
+      context,
+      started,
+      next,
+      isTimeZone(timeZone) ? timeZone : null,
+    );
 
     return renderLoginSent(
       context,
