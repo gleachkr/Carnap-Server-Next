@@ -172,12 +172,12 @@ const Layout: FC<LayoutProps> = ({
             stylesheet answers the same question for itself. */}
         <meta
           name="theme-color"
-          content="#f1eadf"
+          content="#e8e5df"
           media="(prefers-color-scheme: light)"
         />
         <meta
           name="theme-color"
-          content="#17140f"
+          content="#17181a"
           media="(prefers-color-scheme: dark)"
         />
         <title>{`${title} · Carnap`}</title>

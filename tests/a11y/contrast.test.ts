@@ -7,10 +7,11 @@ import { rootBlocks } from "./palette";
  *
  * `docs/a11y.md` derives a three-tier ink scale against five named fills and
  * states the outcome in English: `--ink-muted` is legal on the cool surfaces,
- * warm fills want `--ink-muted-strong`, `--ink-faint` is decoration and may
- * never carry meaning. That was a fine record of one careful sitting, and it
- * had no way to notice when a token later moved — which is how the badge
- * borders came to be drawn in a `--green` the palette had already abandoned.
+ * the fills below the sheet want `--ink-muted-strong`, `--ink-faint` is
+ * decoration and may never carry meaning. That was a fine record of one
+ * careful sitting, and it had no way to notice when a token later moved —
+ * which is how the badge borders came to be drawn in a `--green` the palette
+ * had already abandoned.
  *
  * It matters more now there are two palettes. None of the ratios survive the
  * translation to dark: they have to be re-derived, and re-derived again by
@@ -88,12 +89,7 @@ const PALETTES = palettes();
 
 /** Where ordinary text sits. `--rule` is a divider, never a text background. */
 const TEXT_SURFACES = ["--surface", "--control-surface"] as const;
-const WARM_SURFACES = [
-  "--paper",
-  "--paper-top",
-  "--surface-soft",
-  "--rule-soft",
-] as const;
+const LOWER_FILLS = ["--paper", "--surface-soft", "--rule-soft"] as const;
 const ACCENTS = [
   "--blue",
   "--blue-strong",
@@ -148,7 +144,7 @@ for (const [name, palette] of PALETTES) {
   test(`${name}: body ink is comfortable on every surface it is drawn on`, () => {
     const failures: string[] = [];
 
-    for (const surface of [...TEXT_SURFACES, ...WARM_SURFACES]) {
+    for (const surface of [...TEXT_SURFACES, ...LOWER_FILLS]) {
       check(palette, failures, "--ink", surface, AAA_TEXT);
     }
 
@@ -164,7 +160,7 @@ for (const [name, palette] of PALETTES) {
       check(palette, failures, "--ink-muted", surface, AA_TEXT);
     }
 
-    for (const surface of [...TEXT_SURFACES, ...WARM_SURFACES]) {
+    for (const surface of [...TEXT_SURFACES, ...LOWER_FILLS]) {
       check(palette, failures, "--ink-muted-strong", surface, AA_TEXT);
     }
 

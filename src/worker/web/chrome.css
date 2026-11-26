@@ -12,9 +12,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(circle at 76% 18%, var(--body-glow), transparent 25rem),
-    linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 100%);
+  background: var(--paper);
   color: var(--ink);
   display: flex;
   flex-direction: column;
@@ -526,7 +524,7 @@ table .create-bar button {
 }
 
 .sheet-header {
-  background: linear-gradient(180deg, var(--surface), var(--surface-soft));
+  background: var(--surface-soft);
   border-bottom: 1px solid var(--rule);
 }
 

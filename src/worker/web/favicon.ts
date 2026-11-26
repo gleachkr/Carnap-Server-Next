@@ -17,7 +17,7 @@ export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
     .sheet { fill: #fbf7ef }
     .mark { fill: #0b66d8 }
     @media (prefers-color-scheme: dark) {
-      .sheet { fill: #221d16 }
+      .sheet { fill: #29231b }
       .mark { fill: #5b9bef }
     }
   </style>

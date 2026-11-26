@@ -33,7 +33,7 @@
  * Warm charcoal at night rather than a neutral or an inversion: the light
  * palette's subject is paper, and paper in a dark room is warm and dim, not
  * grey. The dark ratios are tuned to sit near the light ones rather than as far
- * from the ground as they will go — --ink-muted lands at 4.76:1 on the
+ * from the ground as they will go — --ink-muted lands at 4.73:1 on the
  * lightest ground it may be drawn on, against 4.58:1 in light, because muted
  * text that clears AA comfortably stops reading as muted.
  * tests/a11y/contrast.test.ts holds every one of these pairings, in both
@@ -51,11 +51,14 @@
      Stacked the same way in both halves: --surface-soft is the recessed fill,
      a step *below* the sheet, and --control-surface the raised one — which in
      light coincides with --surface and in dark is what keeps a button from
-     dissolving into the sheet it sits on. */
-  --paper: light-dark(#f1eadf, #17140f);
-  --paper-top: light-dark(#f5efe6, #1d1913);
-  --surface: light-dark(#fbf7ef, #221d16);
-  --surface-soft: light-dark(#f8f2e8, #1e1a13);
+     dissolving into the sheet it sits on.
+
+     The ground is one flat colour, and a greyer one than the sheets: a cool
+     desk under warm paper, so that the sheet reads as a sheet by its hue as
+     well as its lightness. */
+  --paper: light-dark(#e8e5df, #17181a);
+  --surface: light-dark(#fbf7ef, #29231b);
+  --surface-soft: light-dark(#f8f2e8, #201b14);
   /* The header and footer's fill, laid over content scrolling beneath. */
   --surface-translucent: color-mix(in srgb, var(--surface) 96%, transparent);
   /* A control's fill. The same value as --surface in light, and its own token
@@ -63,15 +66,15 @@
      control has to sit visibly off the sheet instead of dissolving into it.
      A token whose only sin is coinciding in one palette still earns its
      keep in the other. */
-  --control-surface: light-dark(#fbf7ef, #2a241b);
-  --rule: light-dark(#d8d0c3, #3d352a);
-  --rule-soft: light-dark(#e5ded3, #2e281f);
+  --control-surface: light-dark(#fbf7ef, #302920);
+  --rule: light-dark(#d8d0c3, #463d31);
+  --rule-soft: light-dark(#e5ded3, #362f25);
   --ink: light-dark(#16324a, #e9e1d3);
-  /* Clears WCAG AA 4.5:1 on --surface (4.58:1) and --paper-top, which is
-     where nearly all secondary text sits. It does *not* clear it on the
-     warmer fills — --surface-soft, --paper, --rule-soft — so muted text
+  /* Clears WCAG AA 4.5:1 on --surface (4.58:1), which is where nearly all
+     secondary text sits. It does *not* clear it on the other fills —
+     --surface-soft, --paper, --rule-soft — so muted text
      drawn on one of those reaches for --ink-muted-strong. */
-  --ink-muted: light-dark(#5f7388, #988e7e);
+  --ink-muted: light-dark(#5f7388, #9d9382);
   /* --ink-muted for the warmer fills: same hue, dark enough for AA down to
      --rule-soft (4.9:1). Only for text that actually sits on one of them;
      used app-wide it reads as ordinary ink rather than as secondary. */
@@ -79,7 +82,7 @@
   /* Decoration only — separators, a disclosure triangle. At ~2.8:1 on the
      lightest surface it is below AA, so nothing a reader has to read (or
      click) may be drawn in it; that is what --ink-muted is for. */
-  --ink-faint: light-dark(#8797a7, #6e6557);
+  --ink-faint: light-dark(#8797a7, #716859);
   --blue: light-dark(#0b66d8, #5b9bef);
   /* The emphatic blue: a hover, a pressed state, an active nav item. Named
      for the emphasis and not for the lightness, because under a dark palette
@@ -101,15 +104,6 @@
      rather than --ink at an alpha, and the other one that inverts: a shadow
      derived from the ink would be a highlight at night. */
   --shadow-color: light-dark(#102235, #000000);
-  /* The faint wash of colour up in the page's top right. Whole-colour rather
-     than an alpha applied at the use site, because how much of it reads is a
-     property of the ground it lies on and so belongs to the palette. It
-     carries further on a dark ground than the same wash does on cream, but
-     starts from so much less light that it needs the extra to read at all. */
-  --body-glow: light-dark(
-    color-mix(in srgb, var(--blue) 5.5%, transparent),
-    color-mix(in srgb, var(--blue) 9%, transparent)
-  );
   /* The scope lines a Fitch proof draws down its subproofs. Relative to the
      text it accompanies, so it follows the palette on its own; the widget
      reads it as --exercise-scope-line. */
