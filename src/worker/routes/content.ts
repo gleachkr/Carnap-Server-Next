@@ -25,6 +25,7 @@ import type {
   ContentRevisionSummary,
   ContentSourceFormat,
 } from "../domain/content";
+import { CONTENT_TITLE_MAX_LENGTH } from "../domain/content";
 import { type AppBindings, requireAuthenticated } from "../http";
 import { deferred } from "../i18n/deferred";
 import type { Translator } from "../i18n/translator";
@@ -277,11 +278,36 @@ async function libraryPage(context: Context<AppBindings>): Promise<Response> {
   });
 }
 
+/**
+ * The library's two create forms: a title and a kind for an empty item, or a
+ * file (gh #40), which also becomes the item's first revision.
+ */
 async function createContentFromForm(
   context: Context<AppBindings>,
 ): Promise<Response> {
   const actor = requireAuthenticated(context);
   const form = await readForm(context);
+  const upload = form.get("sourceFile");
+
+  // `formFile` reads an empty file as no file at all, which would send it on
+  // to the create bar's path and its complaint about a missing title. Said
+  // here instead, before anything is made: Bun parses an empty part without
+  // its name, so there is no title to make the item under anyway.
+  if (upload instanceof Blob && upload.size === 0) {
+    const i18n = context.get("i18n");
+
+    return renderContentCreateError(context, {
+      message: i18n.t("The file you chose is empty."),
+      status: 400,
+    });
+  }
+
+  const file = formFile(form, "sourceFile");
+
+  if (file !== null) {
+    return createContentFromFile(context, actor, file, form);
+  }
+
   const title = fieldValue(form.get("title"));
 
   try {
@@ -301,6 +327,73 @@ async function createContentFromForm(
 
     throw error;
   }
+}
+
+/**
+ * An item made from an uploaded file, in old Carnap's manner: a `.mm0` file
+ * makes a theory and anything else a lesson, and the title is the file's
+ * name without its extension unless the form gives one.
+ *
+ * Two writes, not one: the item is made, then the file saved as its revision.
+ * A file that does not compile leaves the item made and empty — what the
+ * create bar makes anyway — and opens its editor on the file with the errors
+ * listed by line, as the revision upload bar does, since this is the author's
+ * first sight of them.
+ */
+async function createContentFromFile(
+  context: Context<AppBindings>,
+  actor: AuthenticatedActor,
+  file: File,
+  form: FormData,
+): Promise<Response> {
+  const service = contentService(context);
+  const sourceText = await file.text();
+  const title = fieldValue(form.get("title")).trim();
+  let item: ContentItem;
+
+  try {
+    item = await service.createItem(actor, {
+      sourceFormat: /\.mm0$/iu.test(file.name) ? "mm0" : "markdown",
+      title: title === "" ? titleFromFileName(file.name) : title,
+    });
+  } catch (error) {
+    if (error instanceof AppHttpError) {
+      return renderContentCreateError(context, {
+        message: error.localize(context.get("i18n")),
+        status: error.status,
+      });
+    }
+
+    throw error;
+  }
+
+  try {
+    await service.createRevision(actor, item.id, { details: "", sourceText });
+  } catch (error) {
+    if (error instanceof AppHttpError) {
+      return renderEditor(context, item, sourceText, "", {
+        error: error.localize(context.get("i18n")),
+        status: error.status,
+      });
+    }
+
+    throw error;
+  }
+
+  return redirect(`/content/${item.id}?created=1`);
+}
+
+/**
+ * A file's name as an item title: without its extension, and cut to the
+ * longest title an item takes, so a long name is shortened, not refused.
+ */
+function titleFromFileName(name: string): string {
+  const stem = name.replace(/\.[^.]*$/u, "").trim();
+
+  return (stem === "" ? name.trim() : stem).slice(
+    0,
+    CONTENT_TITLE_MAX_LENGTH,
+  );
 }
 
 /**

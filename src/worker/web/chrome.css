@@ -90,11 +90,11 @@ input:disabled {
 }
 
 /* Compact buttons for dense rows: inline forms, a user record's account
-   line, and the Revisions footer's "Create revision", the upload bar's
-   neighbour. */
+   line, and the button beside a footer's create bar (the Revisions footer's
+   "Create revision", the library's "Upload file"). */
 .create-bar button,
 .record-line button,
-.revision-actions > .button {
+.create-actions > .button {
   font-size: 0.85rem;
   min-height: 0;
   padding: 0.4rem 0.8rem;
@@ -1497,14 +1497,16 @@ td > .create-bar {
 /* The Revisions footer: the inline upload bar flexes to fill the row and the
    "Create revision" link sits at its right end. Wraps to stacked rows when
    the footer is too narrow. */
-.revision-actions {
+/* A sheet footer's create bar with an action beside it: the revisions'
+   upload bar and Create revision, the library's create bar and Upload. */
+.create-actions {
   align-items: flex-end;
   display: flex;
   flex-wrap: wrap;
   gap: 0.9rem;
 }
 
-.revision-actions .create-bar {
+.create-actions .create-bar {
   flex: 1 1 16rem;
   /* A flex item will not shrink below its min-content width unless told to,
      and this form's min-content is the file input's — "Choose File" plus
@@ -1658,7 +1660,7 @@ form > .bar-field {
    sheet footer that puts a field beside its Cancel and save (the revision
    editor's note) is the same row, and takes the same height. */
 .create-bar button,
-.revision-actions > .button,
+.create-actions > .button,
 .sheet-actions:has(> .bar-field) .action-pair > :is(button, .button) {
   flex: 0 0 auto;
   min-height: calc(1.5rem + 1.1rem + 2px);
@@ -3096,18 +3098,19 @@ form > .bar-field {
 }
 
 @media (max-width: 640px) {
-  /* The Revisions footer: the upload form's box goes (display: contents, as
-     .correction-bars does), so its two fields and Upload button flow in
-     .revision-actions beside "Create revision". Each field is then pinned to
-     a line of its own — the file picker and a details field are both too
-     wide to share one on a phone, and a row that sometimes paired them and
-     sometimes didn't read as a glitch — which leaves the two buttons to
-     share the last row: the two ways of making a revision, side by side. */
-  .revision-actions .create-bar {
+  /* A create bar with an action beside it (the Revisions footer, the
+     library's): the bar's box goes (display: contents, as .correction-bars
+     does), so its fields and button flow in .create-actions beside the other
+     action. Each field is then pinned to a line of its own — the file picker
+     and a details field are both too wide to share one on a phone, and a row
+     that sometimes paired them and sometimes didn't read as a glitch — which
+     leaves the two buttons to share the last row: the two ways of making a
+     revision, or an item, side by side. */
+  .create-actions .create-bar {
     display: contents;
   }
 
-  .revision-actions .create-bar .bar-field {
+  .create-actions .create-bar .bar-field {
     flex-basis: 100%;
   }
 

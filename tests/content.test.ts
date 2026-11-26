@@ -1757,6 +1757,155 @@ describe("content routes", () => {
     });
   });
 
+  describe("creating an item from a file (gh #40)", () => {
+    async function uploadItem(
+      env: Env,
+      author: LoginResult,
+      file: File,
+      title?: string,
+    ): Promise<Response> {
+      const form = new FormData();
+
+      form.set("csrfToken", author.csrfToken);
+      form.set("sourceFile", file);
+
+      if (title !== undefined) {
+        form.set("title", title);
+      }
+
+      return appRequest(
+        createTestApp(),
+        "/content",
+        {
+          body: form,
+          headers: { Accept: "text/html", Cookie: author.cookieHeader },
+          method: "POST",
+        },
+        env,
+      );
+    }
+
+    test("a lesson file becomes an item named for it, with the file as its first revision", async () => {
+      await withStorage(async (storage, env) => {
+        const author = await login(env, "file-lesson@example.test");
+        const response = await uploadItem(
+          env,
+          author,
+          new File([sampleSource("from_file")], "Week 3 Truth tables.md", {
+            type: "text/markdown",
+          }),
+        );
+        const [item] = await storage.stores.content.listItemsForOwner(
+          author.actorId,
+        );
+
+        expect(response.status).toBe(303);
+        expect(response.headers.get("Location")).toBe(
+          `/content/${item?.id}?created=1`,
+        );
+        expect(item?.title).toBe("Week 3 Truth tables");
+        expect(item?.sourceFormat).toBe("markdown");
+
+        const revisions = await storage.stores.content.listRevisionsForItem(
+          item?.id ?? "",
+        );
+
+        expect(revisions).toHaveLength(1);
+      });
+    });
+
+    test("an .mm0 file becomes a theory, and a title typed in the form wins", async () => {
+      await withStorage(async (storage, env) => {
+        const author = await login(env, "file-theory@example.test");
+        const theory = [
+          "delimiter $ ( ) $;",
+          "provable sort wff;",
+          "term im (a b: wff): wff;",
+          "infixr im: $->$ prec 25;",
+          "axiom ax_k (a b: wff): $ a -> b -> a $;",
+          "",
+        ].join("\n");
+        const response = await uploadItem(
+          env,
+          author,
+          new File([theory], "implication.mm0", { type: "text/plain" }),
+          "  Implication  ",
+        );
+        const [item] = await storage.stores.content.listItemsForOwner(
+          author.actorId,
+        );
+
+        expect(response.status).toBe(303);
+        expect(item?.title).toBe("Implication");
+        expect(item?.sourceFormat).toBe("mm0");
+      });
+    });
+
+    test("a file that does not compile opens the new item's editor on it", async () => {
+      await withStorage(async (storage, env) => {
+        const author = await login(env, "file-broken@example.test");
+        const response = await uploadItem(
+          env,
+          author,
+          new File([":::truth-table{#t}\n- P &&& Q\n:::\n"], "broken.md", {
+            type: "text/markdown",
+          }),
+        );
+        const html = await response.text();
+        const [item] = await storage.stores.content.listItemsForOwner(
+          author.actorId,
+        );
+
+        expect(response.status).toBe(400);
+        // The item is made, as the create bar would make it, and empty —
+        expect(item?.title).toBe("broken");
+        expect(
+          await storage.stores.content.listRevisionsForItem(item?.id ?? ""),
+        ).toHaveLength(0);
+        // and the file waits in its editor with the error by line.
+        expect(html).toContain(`action="/content/${item?.id}/revisions/new"`);
+        expect(html).toContain("- P &amp;&amp;&amp; Q");
+        expect(html).toContain("<code>invalid_formula</code> line 2:");
+      });
+    });
+
+    test("an empty file is refused before any item is made", async () => {
+      await withStorage(async (storage, env) => {
+        const author = await login(env, "file-empty@example.test");
+        const response = await uploadItem(
+          env,
+          author,
+          new File([], "empty.md", { type: "text/markdown" }),
+        );
+        const html = await response.text();
+
+        expect(response.status).toBe(400);
+        expect(html).toContain("The file you chose is empty.");
+        expect(html).not.toContain("Content title must be");
+        expect(
+          await storage.stores.content.listItemsForOwner(author.actorId),
+        ).toHaveLength(0);
+      });
+    });
+
+    test("the library offers the upload beside the create bar", async () => {
+      await withStorage(async (_storage, env) => {
+        const author = await login(env, "file-library@example.test");
+        const response = await appRequest(
+          createTestApp(),
+          "/content",
+          { headers: { Accept: "text/html", Cookie: author.cookieHeader } },
+          env,
+        );
+        const html = await response.text();
+
+        expect(html).toContain('data-dialog-target="content-upload-dialog"');
+        expect(html).toContain('enctype="multipart/form-data"');
+        expect(html).toContain('name="sourceFile"');
+      });
+    });
+  });
+
   test("a revision carries the note the author saved with it", async () => {
     await withStorage(async (_storage, env) => {
       const author = await login(env, "noting-author@example.test");

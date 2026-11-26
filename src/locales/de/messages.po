@@ -430,6 +430,10 @@ msgstr "Noch 10 Minuten."
 msgid "5 minutes left."
 msgstr "Noch 5 Minuten."
 
+#: src/worker/web/content.tsx
+msgid "A .mm0 file becomes a theory, and any other file a lesson."
+msgstr "Aus einer .mm0-Datei wird eine Theorie, aus jeder anderen Datei eine Lektion."
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A “-- label:” comment must sit at the end of the proof line it marks, not on its own line."
 msgstr "Ein „-- label:“-Kommentar muss am Ende der Beweiszeile stehen, die er markiert, nicht in einer eigenen Zeile."
@@ -2839,6 +2843,10 @@ msgstr "Falsch in dieser Welt"
 #: src/worker/web/assignment-detail.tsx
 msgid "Feedback"
 msgstr "Rückmeldung"
+
+#: src/worker/web/content.tsx
+msgid "File"
+msgstr "Datei"
 
 #: src/worker/exercises/truth-table/strings.ts
 msgid "Fill in a row where every formula is false, then mark it as your counterexample."
@@ -5976,6 +5984,14 @@ msgstr "Die Extension von {field} liegt nicht im Individuenbereich."
 msgid "The feedback attribute must be full, terse, or none."
 msgstr "Das Attribut feedback muss full, terse oder none sein."
 
+#: src/worker/routes/content.ts
+msgid "The file you chose is empty."
+msgstr "Die gewählte Datei ist leer."
+
+#: src/worker/web/content.tsx
+msgid "The file's name"
+msgstr "Der Name der Datei"
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "The fill attribute must be all, connectives, or main."
 msgstr "Das Attribut fill muss all, connectives oder main sein."
@@ -7241,6 +7257,14 @@ msgstr "Mitgliedschaft aktualisieren"
 #: src/worker/web/content.tsx
 msgid "Updated"
 msgstr "Aktualisiert"
+
+#: src/worker/web/content.tsx
+msgid "Upload a file"
+msgstr "Datei hochladen"
+
+#: src/worker/web/content.tsx
+msgid "Upload file"
+msgstr "Datei hochladen"
 
 #: src/worker/web/content.tsx
 msgid "Upload revision"

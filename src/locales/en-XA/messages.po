@@ -430,6 +430,10 @@ msgstr ""
 msgid "5 minutes left."
 msgstr ""
 
+#: src/worker/web/content.tsx
+msgid "A .mm0 file becomes a theory, and any other file a lesson."
+msgstr ""
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A “-- label:” comment must sit at the end of the proof line it marks, not on its own line."
 msgstr ""
@@ -2838,6 +2842,10 @@ msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Feedback"
+msgstr ""
+
+#: src/worker/web/content.tsx
+msgid "File"
 msgstr ""
 
 #: src/worker/exercises/truth-table/strings.ts
@@ -5976,6 +5984,14 @@ msgstr ""
 msgid "The feedback attribute must be full, terse, or none."
 msgstr ""
 
+#: src/worker/routes/content.ts
+msgid "The file you chose is empty."
+msgstr ""
+
+#: src/worker/web/content.tsx
+msgid "The file's name"
+msgstr ""
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "The fill attribute must be all, connectives, or main."
 msgstr ""
@@ -7240,6 +7256,14 @@ msgstr ""
 
 #: src/worker/web/content.tsx
 msgid "Updated"
+msgstr ""
+
+#: src/worker/web/content.tsx
+msgid "Upload a file"
+msgstr ""
+
+#: src/worker/web/content.tsx
+msgid "Upload file"
 msgstr ""
 
 #: src/worker/web/content.tsx

@@ -331,23 +331,91 @@ function sourceFormatLabel(
   return sourceFormat === "mm0" ? i18n.t("Theory") : i18n.t("Lesson");
 }
 
+const UPLOAD_DIALOG_ID = "content-upload-dialog";
+
+/**
+ * The library footer: the create bar for an empty item, and beside it the
+ * way to make one from a file (gh #40), which opens {@link UploadItemDialog}.
+ * The same row as the Revisions footer's upload bar and Create revision.
+ */
 const ContentItemCreateBar: FC<{
   readonly context: Context<AppBindings>;
 }> = ({ context }) => {
   const i18n = useI18n();
 
   return (
-    <CreateBar
-      action="/content"
-      context={context}
-      shortLabel={shortCreateLabel(i18n)}
-      submitLabel={i18n.t("Create content item")}
-    >
-      <BarField label={i18n.t("Content item title")}>
-        <input name="title" required />
-      </BarField>
-      <SourceFormatSelect />
-    </CreateBar>
+    <div class="create-actions">
+      <CreateBar
+        action="/content"
+        context={context}
+        shortLabel={shortCreateLabel(i18n)}
+        submitLabel={i18n.t("Create content item")}
+      >
+        <BarField label={i18n.t("Content item title")}>
+          <input maxlength={CONTENT_TITLE_MAX_LENGTH} name="title" required />
+        </BarField>
+        <SourceFormatSelect />
+      </CreateBar>
+      <button
+        class="button secondary"
+        data-dialog-target={UPLOAD_DIALOG_ID}
+        type="button"
+      >
+        {i18n.t("Upload file")}
+      </button>
+      <UploadItemDialog context={context} />
+    </div>
+  );
+};
+
+/**
+ * A new item made from a file, as old Carnap's upload did: the kind follows
+ * the file's extension, and the title its name unless one is given. Saving
+ * compiles the file as the item's first revision; a file that does not
+ * compile opens the new item's editor on it, with the errors by line.
+ */
+const UploadItemDialog: FC<{ readonly context: Context<AppBindings> }> = ({
+  context,
+}) => {
+  const i18n = useI18n();
+  const fileId = `${UPLOAD_DIALOG_ID}-file`;
+  const titleId = `${UPLOAD_DIALOG_ID}-title`;
+
+  return (
+    <ModalDialog id={UPLOAD_DIALOG_ID} title={i18n.t("Upload a file")}>
+      <form action="/content" enctype="multipart/form-data" method="post">
+        <CsrfInput context={context} />
+        <label for={fileId}>
+          {i18n.t("File")}
+          <br />
+          <input
+            accept=".md,.markdown,.mm0,.txt,text/markdown,text/plain"
+            id={fileId}
+            name="sourceFile"
+            required
+            type="file"
+          />
+        </label>
+        <p class="small">
+          {i18n.t(
+            "A .mm0 file becomes a theory, and any other file a lesson.",
+          )}
+        </p>
+        <label for={titleId}>
+          {i18n.t("Title")}
+          <br />
+          <input
+            id={titleId}
+            maxlength={CONTENT_TITLE_MAX_LENGTH}
+            name="title"
+            placeholder={i18n.t("The file's name")}
+          />
+        </label>
+        <button class="secondary" type="submit">
+          {i18n.t("Create content item")}
+        </button>
+      </form>
+    </ModalDialog>
   );
 };
 
@@ -603,7 +671,7 @@ const RevisionFooterActions: FC<{
   const theory = sourceFormat === "mm0";
 
   return (
-    <div class="revision-actions">
+    <div class="create-actions">
       <form
         action={`/content/${itemId}/revisions`}
         class="create-bar"
