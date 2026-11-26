@@ -759,6 +759,13 @@ export class LtiService {
 
     const platform = await this.requireLinkablePlatform(challenge.platformId);
 
+    // Checked here as well as on approval, so that the page does not offer a
+    // button that can only fail.
+    await this.identityHeldBy(
+      challenge.userId,
+      ltiProviderSubject(challenge.platformId, challenge.subject),
+    );
+
     return { email: challenge.email, platformName: platform.name };
   }
 
@@ -1786,15 +1793,44 @@ export class LtiService {
     } catch (error) {
       // A concurrent launch or a second confirmation click may have created
       // the identity already; the unique index makes the race harmless.
-      const existing = await this.options.stores.users.getExternalIdentity(
-        "lti",
-        subject,
-      );
-
-      if (existing === null || existing.userId !== userId) {
+      if ((await this.identityHeldBy(userId, subject)) === null) {
         throw error;
       }
     }
+  }
+
+  /**
+   * The LTI identity with this subject if the account holds it, null if
+   * nobody does. Throws if another account does: an identity belongs to one
+   * account. The usual way there is a link email left unopened while a later
+   * launch gave the LMS user an account of its own, because the address it
+   * was sent with had been freed or the LMS had stopped sending it.
+   */
+  private async identityHeldBy(
+    userId: string,
+    subject: string,
+  ): Promise<ExternalIdentity | null> {
+    const identity = await this.options.stores.users.getExternalIdentity(
+      "lti",
+      subject,
+    );
+
+    if (identity !== null && identity.userId !== userId) {
+      const parsed = parseLtiProviderSubject(subject);
+
+      throw new LtiLaunchError(
+        "lti_identity_taken",
+        deferred.i18n.t(
+          "This LMS identity is already connected to another Carnap account. Launch from your LMS to sign in to that account.",
+        ),
+        {
+          platformId: parsed?.platformId ?? null,
+          subject: parsed?.sub ?? null,
+        },
+      );
+    }
+
+    return identity;
   }
 
   private async resolveCourse(

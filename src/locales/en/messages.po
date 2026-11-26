@@ -6805,6 +6805,10 @@ msgid "This LMS deployment is not registered with Carnap. Ask your Carnap admini
 msgstr "This LMS deployment is not registered with Carnap. Ask your Carnap administrator to register deployment \"{deploymentId}\"."
 
 #: src/worker/application/lti.ts
+msgid "This LMS identity is already connected to another Carnap account. Launch from your LMS to sign in to that account."
+msgstr "This LMS identity is already connected to another Carnap account. Launch from your LMS to sign in to that account."
+
+#: src/worker/application/lti.ts
 msgid "This LMS is not registered with Carnap."
 msgstr "This LMS is not registered with Carnap."
 

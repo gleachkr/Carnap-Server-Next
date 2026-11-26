@@ -1214,6 +1214,55 @@ describe("LTI 1.3 core launches", () => {
     });
   });
 
+  test("a pending link is refused once the LMS user has another account", async () => {
+    await withLtiApp(async (app, env, stores, fixture) => {
+      const existing = await stores.users.create({
+        id: "user-existing",
+        email: "instructor@example.test",
+        name: "Ida Instructor",
+        createdAt: NOW,
+      });
+      const first = await instructorLaunch(app, env);
+      const match = (await first.response.text()).match(
+        /href="[^"]*\/lti\/link\/confirm\?token=([^"&]+)/,
+      );
+
+      if (match?.[1] === undefined) {
+        throw new Error("Expected a local confirmation link on the page.");
+      }
+
+      // The LMS stops sending the address, so the next launch makes an account.
+      await instructorLaunch(app, env, { email: null });
+
+      const userId = await launchedUserId(
+        stores,
+        fixture,
+        "lms-instructor-1",
+      );
+
+      expect(userId).not.toBe(existing.id);
+
+      for (const response of [
+        await app.request(`/lti/link/confirm?token=${match[1]}`, {}, env),
+        await app.request(
+          "/lti/link/confirm",
+          formRequest({ token: match[1] }),
+          env,
+        ),
+      ]) {
+        const body = await response.text();
+
+        expect(response.status).toBe(400);
+        expect(body).toContain("lti_identity_taken");
+        expect(body).not.toContain("Link accounts");
+      }
+
+      expect(await launchedUserId(stores, fixture, "lms-instructor-1")).toBe(
+        userId,
+      );
+    });
+  });
+
   test("an undeliverable confirmation email withdraws the challenge", async () => {
     await withLtiApp(async (app, env, stores) => {
       await stores.users.create({
