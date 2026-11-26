@@ -3691,19 +3691,14 @@ class SqliteLtiStore implements LtiStore {
     );
   }
 
-  async listUnmappedResourceLinksForCourse(
+  async listResourceLinksForCourse(
     courseId: AppId,
   ): Promise<LtiResourceLink[]> {
     const rows = await this.db
       .select({ link: ltiResourceLinks })
       .from(ltiResourceLinks)
       .innerJoin(ltiContexts, eq(ltiResourceLinks.contextId, ltiContexts.id))
-      .where(
-        and(
-          eq(ltiContexts.courseId, courseId),
-          isNull(ltiResourceLinks.assignmentId),
-        ),
-      )
+      .where(eq(ltiContexts.courseId, courseId))
       .orderBy(asc(ltiResourceLinks.createdAt), asc(ltiResourceLinks.id));
 
     return rows.map((row) => row.link);

@@ -204,6 +204,7 @@ function detailNotices(
       message: i18n.t("LMS activity linked to the assignment."),
       param: "ltiLinked",
     },
+    { message: i18n.t("LMS activity unlinked."), param: "ltiUnlinked" },
     {
       message: i18n.t("Grade delivery re-queued."),
       param: "gradeSyncRetried",
@@ -397,8 +398,8 @@ async function courseDetailPage(
             detail.course.id,
           )
         : { entries: [], progress: [] };
-    const unmappedLtiLinks = isInstructor
-      ? await ltiServiceForContext(context).listUnmappedResourceLinks(
+    const ltiLinks = isInstructor
+      ? await ltiServiceForContext(context).listResourceLinks(
           actor,
           detail.course.id,
         )
@@ -430,7 +431,7 @@ async function courseDetailPage(
       page,
       scorecard,
       staffTier,
-      unmappedLtiLinks,
+      ltiLinks,
       view,
     });
   } catch (error) {

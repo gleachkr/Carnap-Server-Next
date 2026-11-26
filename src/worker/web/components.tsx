@@ -500,6 +500,8 @@ export const Sheet: FC<{
   readonly className?: string;
   readonly description?: Child;
   readonly footer?: Child;
+  /** For a link from another page to this sheet. */
+  readonly id?: string;
   readonly sections?: readonly Child[];
   readonly summary?: Child;
   readonly title?: string;
@@ -508,6 +510,7 @@ export const Sheet: FC<{
   className,
   description,
   footer,
+  id,
   sections = [],
   summary,
   title,
@@ -515,7 +518,10 @@ export const Sheet: FC<{
   const hasBody = hasContent(children);
 
   return (
-    <section class={className === undefined ? "sheet" : `sheet ${className}`}>
+    <section
+      class={className === undefined ? "sheet" : `sheet ${className}`}
+      id={id}
+    >
       {title === undefined ? null : (
         <header class="sheet-header">
           <h2>{title}</h2>

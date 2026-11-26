@@ -62,6 +62,7 @@ import {
   COURSE_ROLE_ORDER,
   courseRoleLabel,
   gradeFailureReasonLabel,
+  ltiResourceLinkLabel,
   MEMBERSHIP_STATUS_ORDER,
   membershipStatusLabel,
   membershipStatusOptions,
@@ -956,9 +957,9 @@ const PhoneLabelled: FC<{
 );
 
 /**
- * One seen-but-unmapped LMS activity link with a picker to attach it to an
- * assignment. Until an instructor makes the association, launches of the LMS
- * activity land on the course page instead of an assignment.
+ * One LMS activity that has launched into the course, with a picker for the
+ * assignment it opens. "Not linked" detaches it: its launches land on the
+ * course page, and its scores stop going to the LMS.
  */
 const LtiLinkRow: FC<{
   readonly assignments: readonly Assignment[];
@@ -970,7 +971,7 @@ const LtiLinkRow: FC<{
 
   return (
     <tr>
-      <td>{link.title.length === 0 ? link.resourceLinkId : link.title}</td>
+      <td>{ltiResourceLinkLabel(link)}</td>
       <td>
         <Time value={link.createdAt} />
       </td>
@@ -982,18 +983,21 @@ const LtiLinkRow: FC<{
         >
           <CsrfInput context={context} />
           <input name="courseId" type="hidden" value={courseId} />
-          <select
-            aria-label={i18n.t("Assignment")}
-            name="assignmentId"
-            required
-          >
-            <option value="">{i18n.t("Choose an assignment…")}</option>
+          <select aria-label={i18n.t("Assignment")} name="assignmentId">
+            <option selected={link.assignmentId === null} value="">
+              {i18n.t("Not linked")}
+            </option>
             {assignments.map((assignment) => (
-              <option value={assignment.id}>{assignment.title}</option>
+              <option
+                selected={assignment.id === link.assignmentId}
+                value={assignment.id}
+              >
+                {assignment.title}
+              </option>
             ))}
           </select>
           <button class="secondary" type="submit">
-            {i18n.t("Link")}
+            {i18n.t("Save")}
           </button>
         </form>
       </td>
@@ -1012,8 +1016,9 @@ const LtiLinksSheet: FC<{
   return (
     <Sheet
       description={i18n.t(
-        "Activities in your LMS that launched into this course but are not yet connected to an assignment. Link them so those launches land directly on the right assignment.",
+        "Activities in your LMS that have launched into this course, and the assignment each one opens. A launch of an activity that is not linked lands on this page, and its scores are not sent to the LMS.",
       )}
+      id="lms-activities"
       title={i18n.t("LMS activity links")}
     >
       <TableScroll>
@@ -1337,7 +1342,8 @@ export interface CourseDetailViewModel {
   readonly scorecard: StudentCourseScorecard;
   /** The reader's staff tier, or null for a student — who gets no switch. */
   readonly staffTier: CourseStaffTier | null;
-  readonly unmappedLtiLinks: readonly LtiResourceLink[];
+  /** Every LMS activity that launched into the course; empty for non-instructors. */
+  readonly ltiLinks: readonly LtiResourceLink[];
   /** Which side of the switch is pressed; meaningless for a student. */
   readonly view: CourseView;
   readonly gradeSyncFailures: readonly GradeSyncFailure[];
@@ -1689,12 +1695,12 @@ export function renderCourseDetail(
               />
               <GradebookLinks courseId={model.course.id} />
             </Sheet>
-            {model.unmappedLtiLinks.length > 0 ? (
+            {model.ltiLinks.length > 0 ? (
               <LtiLinksSheet
                 assignments={model.assignments}
                 context={context}
                 courseId={model.course.id}
-                links={model.unmappedLtiLinks}
+                links={model.ltiLinks}
               />
             ) : null}
             {model.gradeSyncFailures.length > 0 ? (

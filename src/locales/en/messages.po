@@ -844,8 +844,8 @@ msgid "Active courses"
 msgstr "Active courses"
 
 #: src/worker/web/courses.tsx
-msgid "Activities in your LMS that launched into this course but are not yet connected to an assignment. Link them so those launches land directly on the right assignment."
-msgstr "Activities in your LMS that launched into this course but are not yet connected to an assignment. Link them so those launches land directly on the right assignment."
+msgid "Activities in your LMS that have launched into this course, and the assignment each one opens. A launch of an activity that is not linked lands on this page, and its scores are not sent to the LMS."
+msgstr "Activities in your LMS that have launched into this course, and the assignment each one opens. A launch of an activity that is not linked lands on this page, and its scores are not sent to the LMS."
 
 #: src/worker/web/admin.tsx
 msgid "Actor"
@@ -1622,10 +1622,6 @@ msgstr "Choose a value for each sentence letter, then fill in the rest of the ro
 #: src/worker/web/lti.tsx
 msgid "Choose an assignment"
 msgstr "Choose an assignment"
-
-#: src/worker/web/courses.tsx
-msgid "Choose an assignment…"
-msgstr "Choose an assignment…"
 
 #: src/worker/exercises/multiple-choice/types.ts
 msgid "Choose every correct answer."
@@ -3443,10 +3439,6 @@ msgstr "Line {line}"
 msgid "line {line}: {id} — {status}"
 msgstr "line {line}: {id} — {status}"
 
-#: src/worker/web/courses.tsx
-msgid "Link"
-msgstr "Link"
-
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr "Link {variable}"
@@ -3485,6 +3477,10 @@ msgstr "LMS"
 msgid "LMS (LTI)"
 msgstr "LMS (LTI)"
 
+#: src/worker/web/assignment-detail.tsx
+msgid "LMS activities"
+msgstr "LMS activities"
+
 #: src/worker/web/courses.tsx
 msgid "LMS activity"
 msgstr "LMS activity"
@@ -3500,6 +3496,10 @@ msgstr "LMS activity linked to the assignment."
 #: src/worker/web/courses.tsx
 msgid "LMS activity links"
 msgstr "LMS activity links"
+
+#: src/worker/routes/courses.ts
+msgid "LMS activity unlinked."
+msgstr "LMS activity unlinked."
 
 #: src/worker/web/courses.tsx
 msgid "LMS grade sync problems"
@@ -4096,6 +4096,10 @@ msgstr "Not every sentence comes out as marked. Take another look at: {formulas}
 #: src/worker/web/ui-strings.ts
 msgid "Not graded"
 msgstr "Not graded"
+
+#: src/worker/web/courses.tsx
+msgid "Not linked"
+msgstr "Not linked"
 
 #: src/worker/web/profile-prompt.tsx
 msgid "Not now"

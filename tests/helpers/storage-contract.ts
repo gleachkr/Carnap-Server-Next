@@ -2608,7 +2608,7 @@ export function describeStorageContract(
 
         expect(seen.assignmentId).toBeNull();
         await expect(
-          stores.lti.listUnmappedResourceLinksForCourse(assignment.courseId),
+          stores.lti.listResourceLinksForCourse(assignment.courseId),
         ).resolves.toEqual([seen]);
 
         const mapped = await stores.lti.setResourceLinkAssignment(
@@ -2633,9 +2633,11 @@ export function describeStorageContract(
         expect(refreshed.id).toBe(seen.id);
         expect(refreshed.assignmentId).toBe(assignment.id);
         expect(refreshed.title).toBe("Homework 1 (renamed)");
+        // The course's list keeps a linked activity, so the instructor can
+        // see what it opens and change it.
         await expect(
-          stores.lti.listUnmappedResourceLinksForCourse(assignment.courseId),
-        ).resolves.toEqual([]);
+          stores.lti.listResourceLinksForCourse(assignment.courseId),
+        ).resolves.toEqual([refreshed]);
 
         // Both claims are optional per launch; a launch that omits them (an
         // instructor preview, AGS toggled off for a role) must not erase what

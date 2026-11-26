@@ -17,6 +17,7 @@ import type { CourseRole } from "../domain/courses";
 import { roundPoints } from "../domain/grades";
 import type { AppId } from "../domain/ids";
 import { createAppId } from "../domain/ids";
+import type { LtiResourceLink } from "../domain/lti";
 import type { Timestamp } from "../domain/time";
 import { isTimestamp, timestampNow } from "../domain/time";
 import { deferred } from "../i18n/deferred";
@@ -171,6 +172,8 @@ export interface AssignmentCorrections {
    * reachable from the page.
    */
   readonly attemptsExist: boolean;
+  /** The LMS activities that open this assignment, oldest first. */
+  readonly lmsActivities: readonly LtiResourceLink[];
   /**
    * Whether a reset here can reach an LMS gradebook: a graded assignment
    * with a line item to send its scores to.
@@ -1412,11 +1415,7 @@ export class AssignmentService {
         this.options.stores.assessment.listAttemptsForAssignment(
           assignment.id,
         ),
-        assignment.assessmentMode === "graded"
-          ? this.options.stores.lti.listResourceLinksForAssignment(
-              assignment.id,
-            )
-          : Promise.resolve([]),
+        this.options.stores.lti.listResourceLinksForAssignment(assignment.id),
       ]);
     const studentsWithLiveAttempts = new Set(
       attempts
@@ -1428,9 +1427,12 @@ export class AssignmentService {
       attemptsExist: attempts.length > 0,
       gradedWorkExists,
       latePolicy,
+      lmsActivities: links,
       overrides,
       studentsWithLiveAttempts,
-      syncsToLms: links.some((link) => link.agsLineItemUrl !== null),
+      syncsToLms:
+        assignment.assessmentMode === "graded" &&
+        links.some((link) => link.agsLineItemUrl !== null),
     };
   }
 

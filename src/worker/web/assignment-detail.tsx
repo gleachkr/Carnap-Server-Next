@@ -47,6 +47,7 @@ import type {
 } from "../domain/content";
 import type { CourseMembership, CourseStaffTier } from "../domain/courses";
 import type { JsonValue } from "../domain/json";
+import type { LtiResourceLink } from "../domain/lti";
 import type { Timestamp } from "../domain/time";
 import { hasName, type User } from "../domain/users";
 import { exerciseActionsHtml } from "../exercise-kit/actions";
@@ -106,6 +107,7 @@ import {
   evaluatorKindLabel,
   gradesVisibilityOptions,
   latePolicyKindOptions,
+  ltiResourceLinkLabel,
   reviewStateLabel,
   reviewStateOf,
   type SelectOption,
@@ -1055,15 +1057,37 @@ function assignmentRecordFacts(
   return { facts, unset };
 }
 
-const AssignmentRecordFacts: FC<{ readonly assignment: Assignment }> = ({
-  assignment,
-}) => {
+/**
+ * The record's facts, and the LMS activities that open the assignment. Those
+ * are changed in the course page's table of every activity, which the names
+ * link to; with none, the fact is left out, as most courses have no LMS.
+ */
+const AssignmentRecordFacts: FC<{
+  readonly assignment: Assignment;
+  readonly lmsActivities: readonly LtiResourceLink[];
+}> = ({ assignment, lmsActivities }) => {
   const i18n = useI18n();
   const { facts, unset } = assignmentRecordFacts(i18n, assignment);
+  const items =
+    lmsActivities.length === 0
+      ? facts
+      : [
+          ...facts,
+          {
+            label: i18n.t("LMS activities"),
+            value: (
+              <a href={`/courses/${assignment.courseId}#lms-activities`}>
+                {new Intl.ListFormat(i18n.locale, {
+                  type: "conjunction",
+                }).format(lmsActivities.map(ltiResourceLinkLabel))}
+              </a>
+            ),
+          },
+        ];
 
   return (
     <>
-      <FactList items={facts} />
+      <FactList items={items} />
       {unset.length === 0 ? null : (
         <p class="small">
           {i18n.t("Not set: {settings}.", {
@@ -3753,6 +3777,8 @@ export function renderInstructorAssignmentPage(
     /** Whether any student's score already sums recorded evaluations. */
     readonly gradedWorkExists: boolean;
     readonly latePolicy: AssignmentLatePolicy | null;
+    /** The LMS activities that open this assignment. */
+    readonly lmsActivities: readonly LtiResourceLink[];
     readonly notices: readonly string[];
     /** The request's clock — what the release controls read the window and
      *  the release date against, so the view keeps none of its own. */
@@ -3981,7 +4007,10 @@ export function renderInstructorAssignmentPage(
   const recordProps = {
     footer: recordFooter,
     sections: [
-      <AssignmentRecordFacts assignment={assignment} />,
+      <AssignmentRecordFacts
+        assignment={assignment}
+        lmsActivities={model.lmsActivities}
+      />,
       workLinks.length > 0 ? <LinkStrip links={workLinks} /> : null,
     ],
     title: i18n.t("Assignment record"),

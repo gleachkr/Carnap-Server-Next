@@ -1746,6 +1746,7 @@ async function instructorDetailPage(
     directory,
     gradedWorkExists: corrections.gradedWorkExists,
     latePolicy: corrections.latePolicy,
+    lmsActivities: corrections.lmsActivities,
     notices: instructorNotices(context.get("i18n"))
       .filter((entry) => url.searchParams.has(entry.param))
       .map((entry) => entry.message),

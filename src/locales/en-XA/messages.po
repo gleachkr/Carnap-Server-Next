@@ -844,7 +844,7 @@ msgid "Active courses"
 msgstr ""
 
 #: src/worker/web/courses.tsx
-msgid "Activities in your LMS that launched into this course but are not yet connected to an assignment. Link them so those launches land directly on the right assignment."
+msgid "Activities in your LMS that have launched into this course, and the assignment each one opens. A launch of an activity that is not linked lands on this page, and its scores are not sent to the LMS."
 msgstr ""
 
 #: src/worker/web/admin.tsx
@@ -1621,10 +1621,6 @@ msgstr ""
 
 #: src/worker/web/lti.tsx
 msgid "Choose an assignment"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Choose an assignment…"
 msgstr ""
 
 #: src/worker/exercises/multiple-choice/types.ts
@@ -3443,10 +3439,6 @@ msgstr ""
 msgid "line {line}: {id} — {status}"
 msgstr ""
 
-#: src/worker/web/courses.tsx
-msgid "Link"
-msgstr ""
-
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr ""
@@ -3485,6 +3477,10 @@ msgstr ""
 msgid "LMS (LTI)"
 msgstr ""
 
+#: src/worker/web/assignment-detail.tsx
+msgid "LMS activities"
+msgstr ""
+
 #: src/worker/web/courses.tsx
 msgid "LMS activity"
 msgstr ""
@@ -3499,6 +3495,10 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "LMS activity links"
+msgstr ""
+
+#: src/worker/routes/courses.ts
+msgid "LMS activity unlinked."
 msgstr ""
 
 #: src/worker/web/courses.tsx
@@ -4095,6 +4095,10 @@ msgstr ""
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/ui-strings.ts
 msgid "Not graded"
+msgstr ""
+
+#: src/worker/web/courses.tsx
+msgid "Not linked"
 msgstr ""
 
 #: src/worker/web/profile-prompt.tsx

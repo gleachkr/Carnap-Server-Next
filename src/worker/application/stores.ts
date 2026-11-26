@@ -1330,9 +1330,8 @@ export interface LtiStore {
     contextRowId: AppId,
     resourceLinkId: string,
   ): Promise<LtiResourceLink | null>;
-  listUnmappedResourceLinksForCourse(
-    courseId: AppId,
-  ): Promise<LtiResourceLink[]>;
+  /** Every LMS activity that has launched into the course, oldest first. */
+  listResourceLinksForCourse(courseId: AppId): Promise<LtiResourceLink[]>;
   setResourceLinkAssignment(
     id: AppId,
     assignmentId: AppId | null,

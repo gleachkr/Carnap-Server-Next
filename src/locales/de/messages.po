@@ -844,8 +844,8 @@ msgid "Active courses"
 msgstr "Aktive Kurse"
 
 #: src/worker/web/courses.tsx
-msgid "Activities in your LMS that launched into this course but are not yet connected to an assignment. Link them so those launches land directly on the right assignment."
-msgstr "Aktivitäten in Ihrem LMS, die in diesen Kurs gestartet wurden, aber noch nicht mit einer Aufgabe verbunden sind. Verknüpfen Sie sie, damit solche Starts direkt bei der richtigen Aufgabe landen."
+msgid "Activities in your LMS that have launched into this course, and the assignment each one opens. A launch of an activity that is not linked lands on this page, and its scores are not sent to the LMS."
+msgstr "Aktivitäten in Ihrem LMS, die in diesen Kurs gestartet wurden, und die Aufgabe, die jede davon öffnet. Der Start einer nicht verknüpften Aktivität landet auf dieser Seite, und ihre Punktzahlen werden nicht an das LMS gesendet."
 
 #: src/worker/web/admin.tsx
 msgid "Actor"
@@ -1622,10 +1622,6 @@ msgstr "Wählen Sie für jeden Satzbuchstaben einen Wert und füllen Sie dann de
 #: src/worker/web/lti.tsx
 msgid "Choose an assignment"
 msgstr "Aufgabe auswählen"
-
-#: src/worker/web/courses.tsx
-msgid "Choose an assignment…"
-msgstr "Aufgabe auswählen…"
 
 #: src/worker/exercises/multiple-choice/types.ts
 msgid "Choose every correct answer."
@@ -3443,10 +3439,6 @@ msgstr "Zeile {line}"
 msgid "line {line}: {id} — {status}"
 msgstr "Zeile {line}: {id} — {status}"
 
-#: src/worker/web/courses.tsx
-msgid "Link"
-msgstr "Verknüpfen"
-
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr "{variable} verknüpfen"
@@ -3485,6 +3477,10 @@ msgstr "LMS"
 msgid "LMS (LTI)"
 msgstr "LMS (LTI)"
 
+#: src/worker/web/assignment-detail.tsx
+msgid "LMS activities"
+msgstr "LMS-Aktivitäten"
+
 #: src/worker/web/courses.tsx
 msgid "LMS activity"
 msgstr "LMS-Aktivität"
@@ -3500,6 +3496,10 @@ msgstr "LMS-Aktivität mit der Aufgabe verknüpft."
 #: src/worker/web/courses.tsx
 msgid "LMS activity links"
 msgstr "LMS-Aktivitätsverknüpfungen"
+
+#: src/worker/routes/courses.ts
+msgid "LMS activity unlinked."
+msgstr "Verknüpfung der LMS-Aktivität aufgehoben."
 
 #: src/worker/web/courses.tsx
 msgid "LMS grade sync problems"
@@ -4096,6 +4096,10 @@ msgstr "Nicht jeder Satz hat den verlangten Wert. Sehen Sie sich noch einmal an:
 #: src/worker/web/ui-strings.ts
 msgid "Not graded"
 msgstr "Nicht bewertet"
+
+#: src/worker/web/courses.tsx
+msgid "Not linked"
+msgstr "Nicht verknüpft"
 
 #: src/worker/web/profile-prompt.tsx
 msgid "Not now"

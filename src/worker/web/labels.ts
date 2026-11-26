@@ -18,7 +18,7 @@ import {
   MEMBERSHIP_STATUSES,
   type MembershipStatus,
 } from "../domain/courses";
-import type { LtiGradeFailureReason } from "../domain/lti";
+import type { LtiGradeFailureReason, LtiResourceLink } from "../domain/lti";
 import type { NativeRegistration } from "../domain/site-settings";
 import type { ExternalIdentityProvider } from "../domain/users";
 import type { Translator } from "../i18n/translator";
@@ -542,6 +542,14 @@ export function capabilityOptions(i18n: Translator): readonly SelectOption[] {
     label: capabilityLabel(i18n, capability),
     value: capability,
   }));
+}
+
+/**
+ * What an LMS activity is called on our pages: the title the LMS sent, or its
+ * resource-link ID when it sent none.
+ */
+export function ltiResourceLinkLabel(link: LtiResourceLink): string {
+  return link.title.length === 0 ? link.resourceLinkId : link.title;
 }
 
 /**

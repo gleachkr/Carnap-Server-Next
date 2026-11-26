@@ -1063,6 +1063,7 @@ export async function collectFixtures(
       "staffAdded",
       "assignmentDeleted",
       "ltiLinked",
+      "ltiUnlinked",
       "gradeSyncRetried",
     )}`,
     instructor,

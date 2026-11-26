@@ -9,6 +9,7 @@ import type { Assignment } from "../domain/assignments";
 import type { CourseRole } from "../domain/courses";
 import { createAppId } from "../domain/ids";
 import {
+  type LtiContext,
   type LtiPlatform,
   type LtiResourceLink,
   ltiProviderSubject,
@@ -863,18 +864,24 @@ export class LtiService {
   }
 
   /**
-   * LMS activities that launched into this course but are not yet attached
-   * to an assignment, for the instructor's association picker.
+   * Every LMS activity that has launched into this course, for the
+   * instructor's table of what each one opens. Those with no assignment come
+   * first, since they are the ones waiting on the instructor; each group
+   * keeps the order the activities were first seen in.
    */
-  async listUnmappedResourceLinks(
+  async listResourceLinks(
     actor: AuthenticatedActor,
     courseId: string,
   ): Promise<LtiResourceLink[]> {
     await requireInstructor(this.options.stores, actor, courseId);
 
-    return this.options.stores.lti.listUnmappedResourceLinksForCourse(
-      courseId,
-    );
+    const links =
+      await this.options.stores.lti.listResourceLinksForCourse(courseId);
+
+    return [
+      ...links.filter((link) => link.assignmentId === null),
+      ...links.filter((link) => link.assignmentId !== null),
+    ];
   }
 
   /**
@@ -887,26 +894,11 @@ export class LtiService {
     resourceLinkRowId: string,
     assignmentId: string,
   ): Promise<LtiResourceLink> {
-    await requireInstructor(this.options.stores, actor, courseId);
-
-    const link =
-      await this.options.stores.lti.getResourceLinkById(resourceLinkRowId);
-    const linkContext =
-      link === null
-        ? null
-        : await this.options.stores.lti.getContextById(link.contextId);
-
-    if (link === null || linkContext === null) {
-      throw badRequest(
-        "lti_resource_link_not_found",
-        deferred.i18n.t("The LMS activity link was not found."),
-      );
-    }
-
-    if (linkContext.courseId !== courseId) {
-      throw forbidden("lti_resource_link_not_in_course");
-    }
-
+    const { link, linkContext } = await this.requireCourseResourceLink(
+      actor,
+      courseId,
+      resourceLinkRowId,
+    );
     const assignment =
       await this.options.stores.assignments.getById(assignmentId);
 
@@ -915,6 +907,12 @@ export class LtiService {
         "invalid_assignment",
         deferred.i18n.t("The assignment was not found in this course."),
       );
+    }
+
+    // Saving the row unchanged: nothing to repoint, and a backfill would
+    // resend every score the column already has.
+    if (link.assignmentId === assignment.id) {
+      return link;
     }
 
     const nowDate = this.options.now?.() ?? new Date();
@@ -946,6 +944,66 @@ export class LtiService {
     );
 
     return updated;
+  }
+
+  /**
+   * Detach an LMS activity from its assignment, so its launches land on the
+   * course page again and its scores stop going to the LMS. Queued sends
+   * are dropped with it; grades the LMS already holds stay as they are.
+   * Returns whether there was a link to remove.
+   */
+  async unlinkResourceLink(
+    actor: AuthenticatedActor,
+    courseId: string,
+    resourceLinkRowId: string,
+  ): Promise<boolean> {
+    const { link } = await this.requireCourseResourceLink(
+      actor,
+      courseId,
+      resourceLinkRowId,
+    );
+
+    if (link.assignmentId === null) {
+      return false;
+    }
+
+    await this.options.stores.lti.deleteGradeJobsForResourceLink(link.id);
+    await this.options.stores.lti.setResourceLinkAssignment(
+      link.id,
+      null,
+      timestampNow(this.options.now?.() ?? new Date()),
+    );
+
+    return true;
+  }
+
+  /** The resource link and its context, provided the course is the actor's to manage. */
+  private async requireCourseResourceLink(
+    actor: AuthenticatedActor,
+    courseId: string,
+    resourceLinkRowId: string,
+  ): Promise<{ link: LtiResourceLink; linkContext: LtiContext }> {
+    await requireInstructor(this.options.stores, actor, courseId);
+
+    const link =
+      await this.options.stores.lti.getResourceLinkById(resourceLinkRowId);
+    const linkContext =
+      link === null
+        ? null
+        : await this.options.stores.lti.getContextById(link.contextId);
+
+    if (link === null || linkContext === null) {
+      throw badRequest(
+        "lti_resource_link_not_found",
+        deferred.i18n.t("The LMS activity link was not found."),
+      );
+    }
+
+    if (linkContext.courseId !== courseId) {
+      throw forbidden("lti_resource_link_not_in_course");
+    }
+
+    return { link, linkContext };
   }
 
   /**
@@ -2007,8 +2065,14 @@ export class LtiService {
 
     // An activity created through Deep Linking carries our custom parameter
     // naming the chosen assignment, so its first launch completes the
-    // association the instructor already made in the picker.
-    if (link.assignmentId === null && launch.customAssignmentId !== null) {
+    // association the instructor already made in the picker. Only the first:
+    // the parameter rides on every launch, and a later one finding no
+    // assignment means an instructor unlinked it.
+    if (
+      existing === null &&
+      link.assignmentId === null &&
+      launch.customAssignmentId !== null
+    ) {
       const assignment = await this.options.stores.assignments.getById(
         launch.customAssignmentId,
       );

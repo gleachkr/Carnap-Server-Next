@@ -1720,8 +1720,7 @@ describe("LTI 1.3 core launches", () => {
       // Unmapped: the launch lands on the course page and records the link.
       expect(redirectPath(setup.response)).toBe(`/courses/${courseId}`);
 
-      const unmapped =
-        await stores.lti.listUnmappedResourceLinksForCourse(courseId);
+      const unmapped = await stores.lti.listResourceLinksForCourse(courseId);
 
       expect(unmapped).toHaveLength(1);
       expect(unmapped[0]?.resourceLinkId).toBe("lms-activity-1");
@@ -1800,8 +1799,7 @@ describe("LTI 1.3 core launches", () => {
         resourceLink: { id: "lms-activity-ags" },
       });
       const courseId = courseIdFromLaunch(setup.response);
-      const links =
-        await stores.lti.listUnmappedResourceLinksForCourse(courseId);
+      const links = await stores.lti.listResourceLinksForCourse(courseId);
 
       expect(links[0]?.agsLineItemUrl).toBe(
         "https://lms.example.test/line-items/7",
@@ -1813,8 +1811,7 @@ describe("LTI 1.3 core launches", () => {
         resourceLink: { id: "lms-activity-ags" },
       });
 
-      const after =
-        await stores.lti.listUnmappedResourceLinksForCourse(courseId);
+      const after = await stores.lti.listResourceLinksForCourse(courseId);
 
       expect(after[0]?.agsLineItemUrl).toBe(
         "https://lms.example.test/line-items/7",
@@ -1839,8 +1836,7 @@ describe("LTI 1.3 core launches", () => {
         courseId,
         instructorId,
       );
-      const [link] =
-        await stores.lti.listUnmappedResourceLinksForCourse(courseId);
+      const [link] = await stores.lti.listResourceLinksForCourse(courseId);
 
       // A student with an LTI identity and a stable score on the books.
       await performLaunch(app, env, {
@@ -1932,8 +1928,7 @@ describe("LTI 1.3 core launches", () => {
         courseId,
         instructorId,
       );
-      const [link] =
-        await stores.lti.listUnmappedResourceLinksForCourse(courseId);
+      const [link] = await stores.lti.listResourceLinksForCourse(courseId);
       const associate = await app.request(
         `/lti/resource-links/${link?.id ?? ""}/assignment`,
         {
@@ -2844,6 +2839,139 @@ describe("LTI Deep Linking", () => {
       });
 
       expect(redirectPath(foreign.response)).toBe(`/courses/${courseId}`);
+    });
+  });
+
+  test("an instructor sees a linked activity, and an unlinked one stays unlinked", async () => {
+    await withLtiApp(async (app, env, stores, fixture) => {
+      const first = await instructorLaunch(app, env);
+      const courseId = courseIdFromLaunch(first.response);
+      const ownerId = await launchedUserId(
+        stores,
+        fixture,
+        "lms-instructor-1",
+      );
+      const assignmentId = await createPointedAssignment(
+        stores,
+        courseId,
+        ownerId,
+      );
+      const deepLinked = {
+        claims: {
+          [CLAIM_CUSTOM]: { carnap_assignment_id: assignmentId },
+          "https://purl.imsglobal.org/spec/lti-ags/claim/endpoint": {
+            lineitem: "https://lms.example.test/line-items/dl",
+            scope: [],
+          },
+        },
+        resourceLink: { id: "dl-activity-1", title: "Homework 1 (LMS)" },
+      };
+      const launch = await instructorLaunch(app, env, deepLinked);
+      const session = {
+        Cookie: launch.cookieHeader ?? "",
+        Accept: "text/html",
+      };
+      const [link] = await stores.lti.listResourceLinksForCourse(courseId);
+
+      expect(link?.assignmentId).toBe(assignmentId);
+
+      // The course page keeps a linked activity, its assignment chosen.
+      const coursePage = await (
+        await app.request(`/courses/${courseId}`, { headers: session }, env)
+      ).text();
+
+      expect(coursePage).toContain('id="lms-activities"');
+      expect(coursePage).toContain("Homework 1 (LMS)");
+      expect(coursePage).toContain(
+        `<option selected="" value="${assignmentId}">`,
+      );
+
+      // The assignment's record names it, linking to that table.
+      const assignmentPage = await (
+        await app.request(
+          `/courses/${courseId}/instructor/assignments/${assignmentId}`,
+          { headers: session },
+          env,
+        )
+      ).text();
+
+      expect(assignmentPage).toContain("LMS activities");
+      expect(assignmentPage).toContain(
+        `<a href="/courses/${courseId}#lms-activities">Homework 1 (LMS)</a>`,
+      );
+
+      // A queued send, which unlinking must drop.
+      await stores.scores.upsertAssignmentScoreWithGradeJobs(
+        {
+          assignmentId,
+          userId: ownerId,
+          score: 1,
+          maxScore: 1,
+          status: "complete",
+          calculatedAt: NOW,
+        },
+        [
+          {
+            id: "grade-job-unlink",
+            resourceLinkId: link?.id ?? "",
+            userId: ownerId,
+            score: 1,
+            maxScore: 1,
+            scoreTimestamp: NOW,
+            now: NOW,
+          },
+        ],
+      );
+      await expect(
+        stores.lti.getGradeJob(link?.id ?? "", ownerId),
+      ).resolves.not.toBeNull();
+
+      const choose = (choice: string) =>
+        app.request(
+          `/lti/resource-links/${link?.id ?? ""}/assignment`,
+          {
+            ...formRequest({
+              assignmentId: choice,
+              courseId,
+              csrfToken: launch.csrfToken ?? "",
+            }),
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+              Cookie: launch.cookieHeader ?? "",
+            },
+          },
+          env,
+        );
+      const unlink = await choose("");
+
+      expect(unlink.status).toBe(303);
+      expect(redirectPath(unlink)).toBe(`/courses/${courseId}?ltiUnlinked=1`);
+      await expect(
+        stores.lti.getResourceLinkById(link?.id ?? ""),
+      ).resolves.toMatchObject({ assignmentId: null });
+      await expect(
+        stores.lti.getGradeJob(link?.id ?? "", ownerId),
+      ).resolves.toBeNull();
+
+      // Unlinking what is not linked changes nothing and says nothing.
+      expect(redirectPath(await choose(""))).toBe(`/courses/${courseId}`);
+
+      // The activity still carries the custom parameter, but only its first
+      // launch reads it: this one lands on the course page.
+      const relaunch = await instructorLaunch(app, env, deepLinked);
+
+      expect(redirectPath(relaunch.response)).toBe(`/courses/${courseId}`);
+      await expect(
+        stores.lti.getResourceLinkById(link?.id ?? ""),
+      ).resolves.toMatchObject({ assignmentId: null });
+
+      // Linking it again from the table works as before.
+      const relink = await choose(assignmentId);
+
+      expect(redirectPath(relink)).toBe(`/courses/${courseId}?ltiLinked=1`);
+      await expect(
+        stores.lti.getResourceLinkById(link?.id ?? ""),
+      ).resolves.toMatchObject({ assignmentId });
     });
   });
 });

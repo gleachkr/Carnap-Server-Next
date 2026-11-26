@@ -567,12 +567,26 @@ ltiRoutes.post("/resource-links/:linkId/assignment", async (context) => {
   const form = await readForm(context);
   const courseId = fieldValue(form.get("courseId"));
   const assignmentId = fieldValue(form.get("assignmentId"));
+  const linkId = context.req.param("linkId");
 
   try {
+    // The picker's "Not linked" choice posts no assignment.
+    if (assignmentId.length === 0) {
+      const unlinked = await ltiServiceForContext(context).unlinkResourceLink(
+        actor,
+        courseId,
+        linkId,
+      );
+
+      return redirect(
+        `/courses/${courseId}${unlinked ? "?ltiUnlinked=1" : ""}`,
+      );
+    }
+
     await ltiServiceForContext(context).associateResourceLink(
       actor,
       courseId,
-      context.req.param("linkId"),
+      linkId,
       assignmentId,
     );
 
