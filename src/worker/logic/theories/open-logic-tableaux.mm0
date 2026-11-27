@@ -441,6 +441,17 @@ axiom f_congr (sq tq: seq): $ sq ≗ tq $ > $ f sq ≐ f tq $;
 axiom g_congr (sq tq: seq): $ sq ≗ tq $ > $ g sq ≐ g tq $;
 --| @congr
 axiom h_congr (sq tq: seq): $ sq ≗ tq $ > $ h sq ≐ h tq $;
+-- The substitutions need congruences too: normalizing one substitution nested
+-- inside another rewrites inside the outer one.
+--| @congr
+axiom sb_t_congr {x: var} (te ue: tm x) (se ve: tm x):
+  $ te ≐ ue $ > $ se ≐ ve $ > $ (tsub x / te se) ≐ (tsub x / ue ve) $;
+--| @congr
+axiom sb_s_congr {x: var} (te ue: tm x) (sq tq: seq x):
+  $ te ≐ ue $ > $ sq ≗ tq $ > $ (subst x / te sq) ≗ (subst x / ue tq) $;
+--| @congr
+axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
+  $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
 
 --| @alpha x y
 axiom all_alpha {x y: var} (ph: wff x y): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;

@@ -516,6 +516,18 @@ axiom p_congr (sq tq: seq): $ sq ≗ tq $ > $ p sq ≐ p tq $;
 axiom q_congr (sq tq: seq): $ sq ≗ tq $ > $ q sq ≐ q tq $;
 --| @congr
 axiom r_congr (sq tq: seq): $ sq ≗ tq $ > $ r sq ≐ r tq $;
+-- The substitutions need congruences too. Normalizing a binding written out by
+-- hand, such as `ph := $ {x / c1} P (x , y) $` on a nested ∀E, rewrites inside
+-- an outer substitution.
+--| @congr
+axiom sb_t_congr {x: var} (te ue: tm x) (se ve: tm x):
+  $ te ≐ ue $ > $ se ≐ ve $ > $ (tsub x / te se) ≐ (tsub x / ue ve) $;
+--| @congr
+axiom sb_s_congr {x: var} (te ue: tm x) (sq tq: seq x):
+  $ te ≐ ue $ > $ sq ≗ tq $ > $ (subst x / te sq) ≗ (subst x / ue tq) $;
+--| @congr
+axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
+  $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
 
 -- Alpha-renaming, for @freshen when a context already binds the variable a
 -- quantifier rule wants.
