@@ -842,6 +842,85 @@ describe("symbols of fixed arity", () => {
   });
 });
 
+describe("a postfix successor", () => {
+  /**
+   * Open Logic's arithmetic writes successor after its argument — `x'`,
+   * `0'''`, `(a + b)'` — through `@syntax postfix`, which MM0 itself cannot
+   * declare (gh #66). The model reads it as the function it is: a value
+   * table headed `_'`, keyed by name like any other.
+   */
+  const POSTFIX = fixedArityLanguage(
+    FIXED_ARITY_SPEC_SOURCE.replace(
+      "$ ( ) , + <",
+      () => "$ ( ) , ' + <",
+    ).replace(
+      "term succ (x: tm): tm;",
+      () => "--| @syntax postfix $'$ prec 1000\nterm succ (x: tm): tm;",
+    ),
+  );
+
+  function parsePostfix(source: string): Formula {
+    const result = parseFormula(source, POSTFIX);
+
+    if (!result.ok) {
+      throw new Error(
+        `Expected '${source}' to parse: ${result.errors[0]?.message}`,
+      );
+    }
+
+    return result.formula;
+  }
+
+  const SOURCES = ["a + b = c'", "a' < b''", "(a + b)' = c"];
+
+  test("its field is labelled through the notation", () => {
+    const signature = modelSignature(SOURCES.map(parsePostfix), POSTFIX);
+    const succ = signature.find((field) => field.symbol === "succ");
+
+    expect(succ?.label).toBe("_'");
+    expect(succ?.key).toBe("function succ/1");
+    expect(fieldForGiven("_'", POSTFIX)?.key).toBe("function succ/1");
+  });
+
+  test("it is evaluated through its table, beside + and <", () => {
+    const read = readModel(
+      modelSignature(SOURCES.map(parsePostfix), POSTFIX),
+      {
+        domain: "0,1",
+        fields: {
+          "constant a/0": "0",
+          "constant b/0": "1",
+          "constant c/0": "0",
+          "function plus/2": "[0,0;0],[0,1;1],[1,0;1],[1,1;0]",
+          "relation lt/2": "[0,1]",
+          "function succ/1": "[0;1],[1;0]",
+        },
+      },
+    );
+
+    if (!read.ok) {
+      throw new Error(`Expected the model to read: ${read.problem.kind}`);
+    }
+
+    const holds = (source: string) =>
+      satisfies(parsePostfix(source), read.model);
+
+    // 0 + 1 = 1 = 0'.
+    expect(holds("a + b = c'")).toBe(true);
+    // 0' = 1 and 1'' = 1, and 1 < 1 fails.
+    expect(holds("a' < b''")).toBe(false);
+    // The bracket decides the operand: (0 + 1)' = 0, but 0 + 1' = 0 + 0 = 0 ≠ 1.
+    expect(holds("(a + b)' = c")).toBe(true);
+    expect(holds("a + b' = b")).toBe(false);
+  });
+
+  test("it prints back as written", () => {
+    expect(formulaToString(parsePostfix("(a+b)' = c''"), POSTFIX)).toBe(
+      "(a+b)' = c''",
+    );
+  });
+});
+
 describe("free variables", () => {
   /**
    * A language without `closed-sentences` reads `Red(x)` with `x` free, and
