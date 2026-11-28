@@ -41,10 +41,10 @@
     "validate": "bun run build:client && bun test && bun run check && bun run lint:check"
   },
   "dependencies": {
-    "@aufbau/compiler": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
-    "@aufbau/lsp": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
-    "@aufbau/syntax": "0.0.6-canary.20261024T184311Z.30.ga241c8a9cf95",
-    "@aufbau/verifier": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
+    "@aufbau/compiler": "0.0.20",
+    "@aufbau/lsp": "0.0.20",
+    "@aufbau/syntax": "0.0.6-canary.20261128T160649Z.31.gb47c06b74493",
+    "@aufbau/verifier": "0.0.20",
     "@codemirror/commands": "^6.10.4",
     "@codemirror/language": "^6.12.4",
     "@codemirror/lint": "^6.9.7",

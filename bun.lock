@@ -5,10 +5,10 @@
     "": {
       "name": "aufbau-server",
       "dependencies": {
-        "@aufbau/compiler": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
-        "@aufbau/lsp": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
-        "@aufbau/syntax": "0.0.6-canary.20261024T184311Z.30.ga241c8a9cf95",
-        "@aufbau/verifier": "0.0.18-canary.20261020T233803Z.92.geb0b7920d37f",
+        "@aufbau/compiler": "0.0.20",
+        "@aufbau/lsp": "0.0.20",
+        "@aufbau/syntax": "0.0.6-canary.20261128T160649Z.31.gb47c06b74493",
+        "@aufbau/verifier": "0.0.20",
         "@codemirror/commands": "^6.10.4",
         "@codemirror/language": "^6.12.4",
         "@codemirror/lint": "^6.9.7",
@@ -67,13 +67,13 @@
 
     "@asamuzakjp/nwsapi": ["@asamuzakjp/nwsapi@2.3.9", "", {}, "sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q=="],
 
-    "@aufbau/compiler": ["@aufbau/compiler@0.0.18-canary.20261020T233803Z.92.geb0b7920d37f", "", {}, "sha512-LXSlUHq/S7ZgDc29eJI3RulFY9QiLeHsvUceKczZu4XujjEqjWrRmd/rbdZ5Oy63A4vCDklcbTzSCi/qTjZz/w=="],
+    "@aufbau/compiler": ["@aufbau/compiler@0.0.20", "", {}, "sha512-Qsqa++MyqIcHz3thExVLfShsAVBU9iCEiuiJnk5yXeSTvJ8ISAUoA3/iRiYRf3loMOne+0Gyi+t37On6Sy+SUQ=="],
 
-    "@aufbau/lsp": ["@aufbau/lsp@0.0.18-canary.20261020T233803Z.92.geb0b7920d37f", "", {}, "sha512-IaUPvALqE8QcSnfOJwwGsEuS3lf/WU9HfgaobiUtikVme2JK7V7Mpg0cG7YICp01ZcjHc1/di2/lk3OPJJQveg=="],
+    "@aufbau/lsp": ["@aufbau/lsp@0.0.20", "", {}, "sha512-2KH0d2eiHD/Lci8i+WMHEEbBNOp3zOrsHSYSAgxvZX9K9rwDAHvz6Jw+NE60PA9By25kRXnngY2GT4kNkxVLgA=="],
 
-    "@aufbau/syntax": ["@aufbau/syntax@0.0.6-canary.20261024T184311Z.30.ga241c8a9cf95", "", {}, "sha512-ge56kd/foYpseVet3SXRLKL1k4/NAiR7r6ZNq9FTZMSei4FGkjVKoiig+KTs+MQpWwzjvc+ruW6V1akibTn5Jg=="],
+    "@aufbau/syntax": ["@aufbau/syntax@0.0.6-canary.20261128T160649Z.31.gb47c06b74493", "", {}, "sha512-tNM8iiHLxKRNUmVxQw01cgq2phmmDHHW11u4st80+HSVKudpXB+E3sNO69ekgq9/hVAm7Nn96L5dpSInAMrLZA=="],
 
-    "@aufbau/verifier": ["@aufbau/verifier@0.0.18-canary.20261020T233803Z.92.geb0b7920d37f", "", {}, "sha512-UApojHe/trAHJMov62F9nGziuCZJY4C9gj1uAFZT64hpF+D8SjSN5QP4B0OrKJimr31a6Lra3CQXJlJTPo9k1Q=="],
+    "@aufbau/verifier": ["@aufbau/verifier@0.0.20", "", {}, "sha512-P4P4yKl2QoiYHw10qD4csonlcgs7F9g9U14zJ69+P13omVz43yObGXLPZmxBnr0g6CDFPUXKRGQa39xoYgqFig=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 

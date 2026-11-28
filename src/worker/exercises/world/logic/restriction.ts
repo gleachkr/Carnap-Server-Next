@@ -62,6 +62,10 @@ export function restrictionBreaches(
   const used = new Map<string, string>();
 
   walkTerm(parsed.term, (node) => {
+    if (node.kind === "hole") {
+      return;
+    }
+
     if (node.kind === "variable") {
       if (!lang.bindableSorts.has(node.sort) && !node.binder) {
         used.set(nameKey(node.name), node.name);

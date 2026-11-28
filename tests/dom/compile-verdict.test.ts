@@ -164,6 +164,31 @@ describe("readCompileResult", () => {
     ]);
   });
 
+  test("shows an open goal as its line's error", () => {
+    // Engine 0.0.20: `by ?` is a warning, the compile not ok, no MMB.
+    const verdict = readCompileResult({
+      diagnostics: [
+        {
+          error: "OpenGoal",
+          lineLabel: "l1",
+          message: "open goal: this step is still to be proved\ngoal: p",
+          severity: "warning",
+        },
+      ],
+      ok: false,
+    });
+
+    expect(verdict.certificate).toBeNull();
+    expect(verdict.problems).toEqual([
+      {
+        error: "OpenGoal",
+        lineLabel: "l1",
+        message: "open goal: this step is still to be proved",
+        severity: "error",
+      },
+    ]);
+  });
+
   test("keeps the engine's headline and drops the context it prints under it", () => {
     const verdict = readCompileResult({
       diagnostics: [

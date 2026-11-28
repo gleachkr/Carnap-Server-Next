@@ -235,7 +235,7 @@ function readNode(
 ): Formula {
   const { lang } = reading;
 
-  if (node.kind === "variable") {
+  if (node.kind !== "app") {
     throw malformed();
   }
 

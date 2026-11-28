@@ -153,6 +153,14 @@ export interface CompileReadOptions {
 const ADMITTED_LINE = "SorryLine";
 
 /**
+ * A step written `?` (engine 0.0.20): a goal still to be proved. The engine
+ * reports it as a warning and writes no MMB, so dropped like the others it
+ * would leave a failed compile with nothing to say why; it is shown as the
+ * line's error instead.
+ */
+const OPEN_GOAL = "OpenGoal";
+
+/**
  * The certificate as the answer carries it. The MMB is bytes; the answer is
  * JSON, and the worker's verifier decodes this before it verifies.
  */
@@ -297,7 +305,11 @@ export function readCompileResult(
       };
       const isAdmission = record.error === ADMITTED_LINE;
 
-      if (record.severity === "warning" && !isAdmission) {
+      if (
+        record.severity === "warning" &&
+        !isAdmission &&
+        record.error !== OPEN_GOAL
+      ) {
         continue;
       }
       let severity: CompileDiagnostic["severity"] = "error";

@@ -269,7 +269,12 @@ function readTerm(node: SurfaceTerm, lang: SurfaceLanguage): Term {
   // variable. forallx: Calgary draws the two from separate `@vars` pools —
   // `a`–`e` at `name`, `s`–`z` at `var` — because its proof system needs the
   // eigenvariable provisos to be MM0 dependency typing rather than a side
-  // condition, and a name is precisely what cannot be captured.
+  // condition, and a name is precisely what cannot be captured. A hole is
+  // neither: this module reads finished formulas, and never parses holes.
+  if (inner.kind === "hole") {
+    throw malformed();
+  }
+
   if (inner.kind === "variable") {
     return lang.bindableSorts.has(inner.sort)
       ? { name: inner.name, type: "variable" }
@@ -329,7 +334,7 @@ function operandTerm(
 function readFormula(node: SurfaceTerm, lang: SurfaceLanguage): Formula {
   const inner = lang.uncoerced(node);
 
-  if (inner.kind === "variable") {
+  if (inner.kind !== "app") {
     throw malformed();
   }
 
@@ -559,7 +564,7 @@ export function parseFormulaTree(
   const collect = (node: SurfaceTerm): FormulaNode[] => {
     const inner = lang.uncoerced(node);
 
-    if (inner.kind === "variable") {
+    if (inner.kind !== "app") {
       return [];
     }
 

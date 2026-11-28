@@ -157,8 +157,8 @@ function termPaths(
   }
 
   return term.args.flatMap((arg, at): NodePath[] => {
-    if (arg.kind === "variable") {
-      return arg.binder ? [] : [[at]];
+    if (arg.kind !== "app") {
+      return arg.kind === "variable" && arg.binder ? [] : [[at]];
     }
 
     return hidden(arg)

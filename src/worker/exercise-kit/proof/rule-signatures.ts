@@ -278,6 +278,11 @@ function collectAssumptions(
     );
   }
 
+  // A theory's own statements hold no holes.
+  if (term.kind === "hole") {
+    return false;
+  }
+
   if (term.kind === "variable") {
     if (term.sort !== reading.contextSort) {
       assume(term);

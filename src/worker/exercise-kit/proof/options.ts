@@ -8,7 +8,7 @@
  * Author toggles for the in-browser editor's assistance. Both default off so an
  * intro propositional-logic problem stays honest; an author teaching, say, ZFC
  * can switch them on.
- *   - `allowAuto`       expose the compiler's `auto?` / `apply?` proof search
+ *   - `allowAuto`       expose the compiler's `auto?` proof search
  *   - `allowCompletion` expose LSP rule-name completion
  */
 export interface AufbauProofOptions {

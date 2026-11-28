@@ -111,13 +111,18 @@ theorem exelim {x y: var} : $ ∃x F(x) ; ∀x (F(x) → G(x)) ⊢ ∃x G(x) $
       `${data.goalName}\n----\n`,
     );
 
-    // The one complaint left is the one an empty proof earns.
+    // The one error left is the one an empty proof earns. Since 0.0.20 the
+    // engine also warns that `y` is unused, which is true and no fault of
+    // the declaration.
     const diagnostics = result.diagnostics as readonly {
       readonly message?: unknown;
+      readonly severity?: unknown;
     }[];
 
     expect(
-      diagnostics.map((one) => String(one.message).split("\n")[0]),
+      diagnostics
+        .filter((one) => one.severity === "error")
+        .map((one) => String(one.message).split("\n")[0]),
     ).toEqual(["proof block is empty"]);
   });
 

@@ -763,7 +763,7 @@ function branchVariable(language: SurfaceLanguage, term: Term): Term | null {
   const walk = (node: Term): void => {
     if (node.kind === "variable") {
       found.push(node);
-    } else if (node.term === join) {
+    } else if (node.kind === "app" && node.term === join) {
       node.args.forEach(walk);
     }
   };

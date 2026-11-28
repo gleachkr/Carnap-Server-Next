@@ -283,7 +283,7 @@ export function computedTerm(
 ): string | null {
   const heads = rewriteHeads(language);
   const find = (node: Term): string | null => {
-    if (node.kind === "variable") {
+    if (node.kind !== "app") {
       return null;
     }
 
@@ -528,10 +528,13 @@ function* matchUnfolded(
     return;
   }
 
-  if (pattern.kind === "variable" || term.kind === "variable") {
+  // A leaf matches only the same leaf: a variable its namesake, a hole its
+  // own spelling (rows hold none, being finished sentences).
+  if (pattern.kind !== "app" || term.kind !== "app") {
     if (
-      pattern.kind === "variable" &&
-      term.kind === "variable" &&
+      pattern.kind !== "app" &&
+      term.kind !== "app" &&
+      pattern.kind === term.kind &&
       pattern.name === term.name
     ) {
       yield bindings;
@@ -729,6 +732,10 @@ export function closedSubterms(
 
 /** Whether no variable in `term` is one of `bound`. */
 function closed(term: Term, bound: ReadonlySet<string>): boolean {
+  if (term.kind === "hole") {
+    return true;
+  }
+
   if (term.kind === "variable") {
     return !bound.has(term.name);
   }
@@ -738,8 +745,8 @@ function closed(term: Term, bound: ReadonlySet<string>): boolean {
 
 /** The first occurrence of a variable in a term. */
 export function occurrence(term: Term, name: string): Term | null {
-  if (term.kind === "variable") {
-    return term.name === name ? term : null;
+  if (term.kind !== "app") {
+    return term.kind === "variable" && term.name === name ? term : null;
   }
 
   for (const argument of term.args) {
@@ -755,9 +762,9 @@ export function occurrence(term: Term, name: string): Term | null {
 
 /** Whether a term mentions a variable anywhere. */
 export function mentions(term: Term, name: string): boolean {
-  return term.kind === "variable"
-    ? term.name === name
-    : term.args.some((argument) => mentions(argument, name));
+  return term.kind === "app"
+    ? term.args.some((argument) => mentions(argument, name))
+    : term.kind === "variable" && term.name === name;
 }
 
 /** Patterns to match against rows: side rows, or a premise's rows. */

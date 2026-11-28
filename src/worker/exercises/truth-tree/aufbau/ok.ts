@@ -843,6 +843,10 @@ function renaming(
 
 /** A term with its variables renamed. */
 function renamed(term: Term, names: ReadonlyMap<string, string>): Term {
+  if (term.kind === "hole") {
+    return term;
+  }
+
   if (term.kind === "variable") {
     return { ...term, name: names.get(term.name) ?? term.name };
   }
@@ -891,7 +895,7 @@ function shapeOf(
   constructors: ReadonlyMap<string, readonly TermInfo[]>,
 ): Shape {
   if (
-    term.kind === "variable" ||
+    term.kind !== "app" ||
     !(constructors.get(term.sort) ?? []).some(
       (info) => info.name === term.term,
     )

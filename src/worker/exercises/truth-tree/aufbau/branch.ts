@@ -57,7 +57,7 @@ export function isLiteral(language: SurfaceLanguage, row: Term): boolean {
   const sort = sentenceSort(language);
   const atomic = (term: Term | undefined): boolean =>
     term !== undefined &&
-    (term.kind === "variable" || term.args.every((arg) => arg.sort !== sort));
+    (term.kind !== "app" || term.args.every((arg) => arg.sort !== sort));
   const sentence = sentenceIn(language, row);
 
   return (

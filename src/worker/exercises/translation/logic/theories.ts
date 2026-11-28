@@ -316,7 +316,6 @@ axiom rall (d: ctx) {x: obj} (p: form x): $ ⊢ p , d $ > $ ⊢ (∀ x p) , d $;
 --| @view {x: obj} (d: ctx x) (t: obj x) (p: form x) (q: form): $ ⊢ q , (∃ x p) , d $ > $ ⊢ (∃ x p) , d $
 --| @recover t q p x
 --| @freshen d x
---| @auto backward
 axiom rex (d: ctx) {x: obj} (p: form x) (t: obj):
   $ ⊢ [x/t] p , (∃ x p) , d $ > $ ⊢ (∃ x p) , d $;
 
