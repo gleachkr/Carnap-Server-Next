@@ -2572,7 +2572,7 @@ msgstr "Email address not changed"
 msgid "Email delivery is not configured for this environment."
 msgstr "Email delivery is not configured for this environment."
 
-#: src/worker/application/auth.ts
+#: src/worker/application/admin.ts
 msgid "Email sign-in cannot be removed from an account."
 msgstr "Email sign-in cannot be removed from an account."
 
@@ -3512,6 +3512,14 @@ msgstr "LMS activity unlinked."
 #: src/worker/web/courses.tsx
 msgid "LMS grade sync problems"
 msgstr "LMS grade sync problems"
+
+#: src/worker/routes/admin.ts
+msgid "LMS link not removed"
+msgstr "LMS link not removed"
+
+#: src/worker/web/labels.ts
+msgid "LMS link removed"
+msgstr "LMS link removed"
 
 #: src/worker/web/labels.ts
 msgid "LMS only"
@@ -4817,7 +4825,7 @@ msgid "Reload to show it"
 msgstr "Reload to show it"
 
 #: src/worker/web/admin-lti.tsx
-#: src/worker/web/profile.tsx
+#: src/worker/web/admin.tsx
 msgid "Remove"
 msgstr "Remove"
 
@@ -5722,6 +5730,10 @@ msgid "That content item is a theory, not a lesson. An assignment can only be se
 msgstr "That content item is a theory, not a lesson. An assignment can only be set on a lesson."
 
 #: src/worker/application/admin.ts
+msgid "That identity is not on this account."
+msgstr "That identity is not on this account."
+
+#: src/worker/application/admin.ts
 msgid "That is already the account's address."
 msgstr "That is already the account's address."
 
@@ -6124,7 +6136,6 @@ msgstr "The linked assignment is no longer graded."
 msgid "The linked assignment no longer exists."
 msgstr "The linked assignment no longer exists."
 
-#: src/worker/application/auth.ts
 #: src/worker/application/email-change.ts
 msgid "The linked identity was not found on your account."
 msgstr "The linked identity was not found on your account."
@@ -6156,10 +6167,6 @@ msgstr "The LMS declined the launch ({oidcError}). Try launching again from the 
 #: src/worker/application/lti.ts
 msgid "The LMS does not accept activity links from this selection, which is the only content Carnap provides."
 msgstr "The LMS does not accept activity links from this selection, which is the only content Carnap provides."
-
-#: src/worker/routes/web.ts
-msgid "The LMS link was removed."
-msgstr "The LMS link was removed."
 
 #: src/worker/web/labels.ts
 msgid "The LMS refused Carnap's request for an access token."

@@ -332,6 +332,8 @@ export function auditActionLabel(
       return i18n.t("Account reactivated");
     case "admin.change_user_email":
       return i18n.t("Email address changed");
+    case "admin.remove_lti_identity":
+      return i18n.t("LMS link removed");
     case "admin.lti_platform_registered":
       return i18n.t("LTI platform registered");
     case "admin.lti_platform_updated":

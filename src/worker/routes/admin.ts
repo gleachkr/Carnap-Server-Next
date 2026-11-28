@@ -635,6 +635,37 @@ adminRoutes.post("/users/:userId/email", async (context) => {
   }
 });
 
+adminRoutes.post(
+  "/users/:userId/identities/:identityId/remove",
+  async (context) => {
+    const actor = requireAuthenticated(context);
+    const userId = requiredParam(context, "userId");
+
+    try {
+      const identity = await adminService(context).removeLtiIdentity(
+        actor,
+        userId,
+        requiredParam(context, "identityId"),
+      );
+
+      if (isFormSubmission(context)) {
+        return redirect(`/admin/users/${userId}?saved=1`);
+      }
+
+      return context.json({ removed: { id: identity.id } });
+    } catch (error) {
+      const i18n = context.get("i18n");
+
+      return formErrorOrThrow(
+        context,
+        error,
+        ADMIN_CHROME,
+        i18n.t("LMS link not removed"),
+      );
+    }
+  },
+);
+
 adminRoutes.post("/memberships", async (context) => {
   const actor = requireAuthenticated(context);
 

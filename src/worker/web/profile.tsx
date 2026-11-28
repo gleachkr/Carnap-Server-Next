@@ -129,7 +129,7 @@ export function renderProfile(
     },
     <>
       {/* Above the sheet rather than in it: a notice can answer any of its
-          sections — a save, an address change, an unlinked LMS. */}
+          sections — a save, an address change, a calendar link. */}
       {options.notice === undefined ? null : (
         <Notice>{options.notice}</Notice>
       )}
@@ -194,9 +194,7 @@ export function renderProfile(
           />,
           // Null rather than an element that renders nothing: the sheet can
           // only skip a section it can see is empty.
-          lmsLinked ? (
-            <LtiIdentities context={context} identities={identities} />
-          ) : null,
+          lmsLinked ? <LtiIdentities identities={identities} /> : null,
         ]}
         summary={<SummaryStrip items={facts} />}
         title={i18n.t("Account")}
@@ -547,15 +545,14 @@ function EmailChangeDialog({
 }
 
 /**
- * The LMS identities attached to this account, each removable: if a launch
- * linked an LMS user the account owner does not recognize, this is where
- * they undo it. A relaunch from that LMS goes back through link approval.
+ * The LMS identities attached to this account, listed and not removable:
+ * the link is how the holder's launches reach the account and how its grades
+ * reach that LMS, so taking one off is a site administrator's repair, made
+ * from the user record (gh #67).
  */
 function LtiIdentities({
-  context,
   identities,
 }: {
-  readonly context: Context<AppBindings>;
   readonly identities: readonly ProfileIdentity[];
 }) {
   const i18n = useI18n();
@@ -575,7 +572,6 @@ function LtiIdentities({
           <tr>
             <th>{i18n.t("LMS")}</th>
             <th>{i18n.t("Linked")}</th>
-            <th />
           </tr>
         </thead>
         <tbody>
@@ -584,19 +580,6 @@ function LtiIdentities({
               <td>{identity.platformName ?? i18n.t("LMS (LTI)")}</td>
               <td>
                 <Time value={identity.createdAt} />
-              </td>
-              <td>
-                <form action="/profile/identities/remove" method="post">
-                  <CsrfInput context={context} />
-                  <input
-                    name="identityId"
-                    type="hidden"
-                    value={identity.id}
-                  />
-                  <button class="danger" type="submit">
-                    {i18n.t("Remove")}
-                  </button>
-                </form>
               </td>
             </tr>
           ))}

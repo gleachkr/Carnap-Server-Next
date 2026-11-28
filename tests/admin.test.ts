@@ -291,6 +291,106 @@ describe("platform administration", () => {
     });
   });
 
+  // gh #67: an LMS link is taken off by a site administrator, not by the
+  // account holder, and only an LMS link.
+  test("a site admin removes an LMS link, audited; nothing else can", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const admin = await login(env, "admin@example.test");
+      const support = await login(env, "support@example.test");
+      const target = await login(env, "student@example.test");
+      const other = await login(env, "other@example.test");
+
+      await bootstrapTestAdmin(env, admin);
+      await grantCapability(env, admin, support.actorId, "support_operator");
+      await stores.users.createExternalIdentity({
+        id: "identity-lti-target",
+        userId: target.actorId,
+        provider: "lti",
+        providerSubject: "platform-1:lms-user-1",
+        createdAt: "2026-11-28T00:00:00.000Z",
+      });
+      await stores.users.createExternalIdentity({
+        id: "identity-lti-other",
+        userId: other.actorId,
+        provider: "lti",
+        providerSubject: "platform-1:lms-user-2",
+        createdAt: "2026-11-28T00:00:00.000Z",
+      });
+
+      const native = (
+        await stores.users.listExternalIdentitiesForUser(target.actorId)
+      ).find((identity) => identity.provider === "native");
+
+      if (native === undefined) {
+        throw new Error("Expected a native identity after login.");
+      }
+
+      const remove = (actor: LoginResult, identityId: string) =>
+        appRequest(
+          createTestApp(),
+          `/admin/users/${target.actorId}/identities/${identityId}/remove`,
+          jsonRequest({}, actor, ACCEPT_JSON),
+          env,
+        );
+
+      // The record offers the control on the LMS row alone.
+      const record = await (
+        await appRequest(
+          createTestApp(),
+          `/admin/users/${target.actorId}`,
+          { headers: { ...authHeaders(admin), Accept: "text/html" } },
+          env,
+        )
+      ).text();
+
+      expect(record).toContain(
+        `/admin/users/${target.actorId}/identities/identity-lti-target/remove`,
+      );
+      expect(record).not.toContain(`/identities/${native.id}/remove`);
+
+      const bySupport = await remove(support, "identity-lti-target");
+      const nativeRefused = await remove(admin, native.id);
+      // Named under the wrong account, an identity is not found there.
+      const elsewhere = await remove(admin, "identity-lti-other");
+      const removed = await remove(admin, "identity-lti-target");
+
+      expect(bySupport.status).toBe(403);
+      expect(nativeRefused.status).toBe(400);
+      expect(((await nativeRefused.json()) as ErrorResponse).error.code).toBe(
+        "identity_not_removable",
+      );
+      expect(elsewhere.status).toBe(404);
+      expect(removed.status).toBe(200);
+      await expect(
+        stores.users.getExternalIdentity("lti", "platform-1:lms-user-1"),
+      ).resolves.toBeNull();
+      await expect(
+        stores.users.getExternalIdentity("lti", "platform-1:lms-user-2"),
+      ).resolves.not.toBeNull();
+      await expect(
+        stores.users.getExternalIdentity("native", "student@example.test"),
+      ).resolves.not.toBeNull();
+
+      const audit = (await (
+        await appRequest(
+          createTestApp(),
+          "/admin/audit",
+          { headers: adminHeaders(admin) },
+          env,
+        )
+      ).json()) as AuditResponse;
+
+      expect(
+        audit.events.filter(
+          (event) =>
+            event.action === "admin.remove_lti_identity" &&
+            event.targetUserId === target.actorId &&
+            event.actorUserId === admin.actorId,
+        ),
+      ).toHaveLength(1);
+    });
+  });
+
   test("support membership changes are audited", async () => {
     await withStorage(async (_storage, env) => {
       const admin = await login(env, "admin@example.test");

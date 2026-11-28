@@ -2572,7 +2572,7 @@ msgstr "E-Mail-Adresse nicht geändert"
 msgid "Email delivery is not configured for this environment."
 msgstr "Der E-Mail-Versand ist für diese Umgebung nicht eingerichtet."
 
-#: src/worker/application/auth.ts
+#: src/worker/application/admin.ts
 msgid "Email sign-in cannot be removed from an account."
 msgstr "Die Anmeldung per E-Mail kann nicht von einem Konto entfernt werden."
 
@@ -3512,6 +3512,14 @@ msgstr "Verknüpfung der LMS-Aktivität aufgehoben."
 #: src/worker/web/courses.tsx
 msgid "LMS grade sync problems"
 msgstr "Probleme beim Notenabgleich mit dem LMS"
+
+#: src/worker/routes/admin.ts
+msgid "LMS link not removed"
+msgstr "LMS-Verknüpfung nicht entfernt"
+
+#: src/worker/web/labels.ts
+msgid "LMS link removed"
+msgstr "LMS-Verknüpfung entfernt"
 
 #: src/worker/web/labels.ts
 msgid "LMS only"
@@ -4817,7 +4825,7 @@ msgid "Reload to show it"
 msgstr "Zum Anzeigen neu laden"
 
 #: src/worker/web/admin-lti.tsx
-#: src/worker/web/profile.tsx
+#: src/worker/web/admin.tsx
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -5722,6 +5730,10 @@ msgid "That content item is a theory, not a lesson. An assignment can only be se
 msgstr "Dieses Inhaltsobjekt ist eine Theorie, keine Lektion. Aufgaben lassen sich nur aus Lektionen erstellen."
 
 #: src/worker/application/admin.ts
+msgid "That identity is not on this account."
+msgstr "Diese Identität gehört nicht zu diesem Konto."
+
+#: src/worker/application/admin.ts
 msgid "That is already the account's address."
 msgstr "Das ist bereits die Adresse dieses Kontos."
 
@@ -6124,7 +6136,6 @@ msgstr "Die verknüpfte Aufgabe wird nicht mehr bewertet."
 msgid "The linked assignment no longer exists."
 msgstr "Die verknüpfte Aufgabe existiert nicht mehr."
 
-#: src/worker/application/auth.ts
 #: src/worker/application/email-change.ts
 msgid "The linked identity was not found on your account."
 msgstr "Die verknüpfte Identität wurde in Ihrem Konto nicht gefunden."
@@ -6156,10 +6167,6 @@ msgstr "Das LMS hat den Start abgelehnt ({oidcError}). Versuchen Sie, erneut aus
 #: src/worker/application/lti.ts
 msgid "The LMS does not accept activity links from this selection, which is the only content Carnap provides."
 msgstr "Das LMS akzeptiert bei dieser Auswahl keine Aktivitätsverknüpfungen; Carnap stellt aber nur solche Inhalte bereit."
-
-#: src/worker/routes/web.ts
-msgid "The LMS link was removed."
-msgstr "Die LMS-Verknüpfung wurde entfernt."
 
 #: src/worker/web/labels.ts
 msgid "The LMS refused Carnap's request for an access token."

@@ -602,41 +602,6 @@ export class AuthService {
   }
 
   /**
-   * Detach an LMS identity from the actor's own account — the remedy when a
-   * launch linked an LMS user the account owner does not recognize. Only LTI
-   * identities can go: removing the native identity would orphan the
-   * account's email sign-in. The next launch from that LMS re-runs the
-   * link-approval flow rather than silently re-attaching.
-   */
-  async removeOwnIdentity(
-    actor: AuthenticatedActor,
-    identityId: string,
-  ): Promise<void> {
-    const identities =
-      await this.options.stores.users.listExternalIdentitiesForUser(
-        actor.user.id,
-      );
-    const identity = identities.find((entry) => entry.id === identityId);
-
-    if (identity === undefined) {
-      throw new AppHttpError(
-        404,
-        "identity_not_found",
-        deferred.i18n.t("The linked identity was not found on your account."),
-      );
-    }
-
-    if (identity.provider !== "lti") {
-      throw badRequest(
-        "identity_not_removable",
-        deferred.i18n.t("Email sign-in cannot be removed from an account."),
-      );
-    }
-
-    await this.options.stores.users.deleteExternalIdentity(identity.id);
-  }
-
-  /**
    * Apply the actor's own editable profile fields — everything the profile form
    * carries, saved together. No capability check: an actor may always edit
    * their own profile.

@@ -299,9 +299,14 @@ const AdminEmailBar: FC<{
   );
 };
 
-const IdentitiesTable: FC<{ readonly profile: AdminUserProfile }> = ({
-  profile,
-}) => {
+/**
+ * The account's sign-ins. An LMS link can be removed here and only here
+ * (gh #67); the email sign-in is the address itself and has no control.
+ */
+const IdentitiesTable: FC<{
+  readonly context: Context<AppBindings>;
+  readonly profile: AdminUserProfile;
+}> = ({ context, profile }) => {
   const i18n = useI18n();
 
   if (profile.identities.length === 0) {
@@ -315,6 +320,7 @@ const IdentitiesTable: FC<{ readonly profile: AdminUserProfile }> = ({
           <th>{i18n.t("Provider")}</th>
           <th>{i18n.t("Subject")}</th>
           <th>{i18n.t("Address it last sent")}</th>
+          <th>{i18n.t("Actions")}</th>
         </tr>
       </thead>
       <tbody>
@@ -326,6 +332,19 @@ const IdentitiesTable: FC<{ readonly profile: AdminUserProfile }> = ({
                 the account's address, this is the column that shows why. A
                 native identity's subject already is its address. */}
             <td>{identity.assertedEmail ?? ""}</td>
+            <td>
+              {identity.provider === "lti" ? (
+                <form
+                  action={`/admin/users/${profile.user.id}/identities/${identity.id}/remove`}
+                  method="post"
+                >
+                  <CsrfInput context={context} />
+                  <button class="danger" type="submit">
+                    {i18n.t("Remove")}
+                  </button>
+                </form>
+              ) : null}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -888,7 +907,7 @@ export function renderAdminUserProfile(
         footer={<AdminEmailBar context={context} userId={profile.user.id} />}
         title={i18n.t("Identities")}
       >
-        <IdentitiesTable profile={profile} />
+        <IdentitiesTable context={context} profile={profile} />
       </Sheet>
       <Sheet
         footer={

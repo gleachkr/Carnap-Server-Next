@@ -2572,7 +2572,7 @@ msgstr ""
 msgid "Email delivery is not configured for this environment."
 msgstr ""
 
-#: src/worker/application/auth.ts
+#: src/worker/application/admin.ts
 msgid "Email sign-in cannot be removed from an account."
 msgstr ""
 
@@ -3511,6 +3511,14 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "LMS grade sync problems"
+msgstr ""
+
+#: src/worker/routes/admin.ts
+msgid "LMS link not removed"
+msgstr ""
+
+#: src/worker/web/labels.ts
+msgid "LMS link removed"
 msgstr ""
 
 #: src/worker/web/labels.ts
@@ -4817,7 +4825,7 @@ msgid "Reload to show it"
 msgstr ""
 
 #: src/worker/web/admin-lti.tsx
-#: src/worker/web/profile.tsx
+#: src/worker/web/admin.tsx
 msgid "Remove"
 msgstr ""
 
@@ -5722,6 +5730,10 @@ msgid "That content item is a theory, not a lesson. An assignment can only be se
 msgstr ""
 
 #: src/worker/application/admin.ts
+msgid "That identity is not on this account."
+msgstr ""
+
+#: src/worker/application/admin.ts
 msgid "That is already the account's address."
 msgstr ""
 
@@ -6124,7 +6136,6 @@ msgstr ""
 msgid "The linked assignment no longer exists."
 msgstr ""
 
-#: src/worker/application/auth.ts
 #: src/worker/application/email-change.ts
 msgid "The linked identity was not found on your account."
 msgstr ""
@@ -6155,10 +6166,6 @@ msgstr ""
 
 #: src/worker/application/lti.ts
 msgid "The LMS does not accept activity links from this selection, which is the only content Carnap provides."
-msgstr ""
-
-#: src/worker/routes/web.ts
-msgid "The LMS link was removed."
 msgstr ""
 
 #: src/worker/web/labels.ts

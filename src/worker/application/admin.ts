@@ -13,7 +13,7 @@ import {
   isNativeRegistration,
   type SiteSettings,
 } from "../domain/site-settings";
-import type { User } from "../domain/users";
+import type { ExternalIdentity, User } from "../domain/users";
 import { deferred } from "../i18n/deferred";
 import type { EventLog } from "../log";
 import { ABOUT_PAGE_MAX_LENGTH } from "./about";
@@ -514,6 +514,61 @@ export class AdminService {
     );
 
     return changed;
+  }
+
+  /**
+   * Take an LMS link off an account: the repair for a link made by mistake
+   * (an instructor's test student approved onto the instructor's own
+   * account), or for an LMS user that is no longer the account holder's.
+   * An administrator's act and not the holder's (gh #67): the link is how
+   * their launches reach the account and how its grades reach that LMS, so
+   * removing it by accident is easy to do and hard to understand.
+   *
+   * Work stays on the account. The LMS user's next launch asks the
+   * account's mailbox to approve a new link if the address it sends matches,
+   * and makes a fresh account if it does not.
+   */
+  async removeLtiIdentity(
+    actor: AuthenticatedActor,
+    userId: AppId,
+    identityId: string,
+  ): Promise<ExternalIdentity> {
+    requirePlatformCapability(actor, ["site_admin"]);
+
+    const identities =
+      await this.options.stores.users.listExternalIdentitiesForUser(userId);
+    const identity = identities.find((entry) => entry.id === identityId);
+
+    if (identity === undefined) {
+      throw new AppHttpError(
+        404,
+        "identity_not_found",
+        deferred.i18n.t("That identity is not on this account."),
+      );
+    }
+
+    // The email sign-in is the address itself, and the next login link would
+    // only write it again.
+    if (identity.provider !== "lti") {
+      throw badRequest(
+        "identity_not_removable",
+        deferred.i18n.t("Email sign-in cannot be removed from an account."),
+      );
+    }
+
+    const now = auditMoment(this.options.now);
+
+    await this.options.stores.users.deleteExternalIdentity(identity.id);
+    await appendAdminAudit(this.options, {
+      action: "admin.remove_lti_identity",
+      actorUserId: actor.user.id,
+      metadata: { providerSubject: identity.providerSubject },
+      targetCourseId: null,
+      targetUserId: userId,
+      timestamp: now.timestamp,
+    });
+
+    return identity;
   }
 
   async changeMembership(

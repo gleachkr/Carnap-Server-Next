@@ -316,19 +316,17 @@ webRoutes.get("/profile", async (context) => {
   const i18n = context.get("i18n");
   const notice = url.searchParams.has("saved")
     ? i18n.t("Your profile has been saved.")
-    : url.searchParams.has("unlinked")
-      ? i18n.t("The LMS link was removed.")
-      : url.searchParams.has("email")
-        ? i18n.t("Your email address has been changed.")
-        : url.searchParams.has("sent")
-          ? emailSentNotice(i18n)
-          : url.searchParams.has("restored")
-            ? i18n.t(
-                "Your old email address is back, and every other session on your account has been signed out.",
-              )
-            : url.searchParams.has("calendarOff")
-              ? i18n.t("Your calendar link was turned off.")
-              : undefined;
+    : url.searchParams.has("email")
+      ? i18n.t("Your email address has been changed.")
+      : url.searchParams.has("sent")
+        ? emailSentNotice(i18n)
+        : url.searchParams.has("restored")
+          ? i18n.t(
+              "Your old email address is back, and every other session on your account has been signed out.",
+            )
+          : url.searchParams.has("calendarOff")
+            ? i18n.t("Your calendar link was turned off.")
+            : undefined;
 
   return renderProfile(
     context,
@@ -467,20 +465,6 @@ webRoutes.post("/profile/prompt/dismiss", async (context) => {
   // `context.redirect`, not the `redirect` helper, which would build a fresh
   // Response and drop the cookie staged above with it.
   return context.redirect(next ?? "/courses", 303);
-});
-
-webRoutes.post("/profile/identities/remove", async (context) => {
-  const actor = requireAuthenticated(context);
-  const form = await readForm(context);
-  const identityId = fieldValue(form.get("identityId"));
-
-  try {
-    await authServiceForContext(context).removeOwnIdentity(actor, identityId);
-
-    return redirect("/profile?unlinked=1", 303);
-  } catch (error) {
-    return profileErrorOrThrow(context, actor, error);
-  }
 });
 
 /**

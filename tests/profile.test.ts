@@ -83,27 +83,6 @@ function useLmsEmail(
   );
 }
 
-function removeIdentity(
-  env: Env,
-  session: LoginResult,
-  identityId: string,
-): Promise<Response> {
-  return appRequest(
-    createTestApp(),
-    "/profile/identities/remove",
-    {
-      body: new URLSearchParams({ identityId }),
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Cookie: session.cookieHeader,
-        "X-CSRF-Token": session.csrfToken,
-      },
-      method: "POST",
-    },
-    env,
-  );
-}
-
 function saveProfile(
   env: Env,
   session: LoginResult,
@@ -357,7 +336,9 @@ describe("profile page", () => {
     });
   });
 
-  test("lists linked LMS access by platform name and removes it", async () => {
+  // Listed, not removable (gh #67): the link carries launches and grades,
+  // so taking one off is a site administrator's repair.
+  test("lists linked LMS access by platform name, with no way to remove it", async () => {
     await withStorage(async ({ stores }, env) => {
       const session = await login(env);
       const platform = await stores.lti.createPlatform({
@@ -389,13 +370,27 @@ describe("profile page", () => {
 
       expect(html).toContain("Linked LMS access");
       expect(html).toContain("Campus Moodle");
+      expect(html).not.toContain("/profile/identities/remove");
 
-      const removed = await removeIdentity(env, session, "identity-lti-1");
+      const removed = await appRequest(
+        createTestApp(),
+        "/profile/identities/remove",
+        {
+          body: new URLSearchParams({ identityId: "identity-lti-1" }),
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Cookie: session.cookieHeader,
+            "X-CSRF-Token": session.csrfToken,
+          },
+          method: "POST",
+        },
+        env,
+      );
 
-      expect(removed.status).toBe(303);
+      expect(removed.status).toBe(404);
       await expect(
         stores.users.getExternalIdentity("lti", `${platform.id}:lms-user-9`),
-      ).resolves.toBeNull();
+      ).resolves.not.toBeNull();
     });
   });
 
@@ -522,60 +517,6 @@ describe("profile page", () => {
       expect(html).toContain("Your LMS hasn&#39;t shared one with Carnap.");
       expect(html).not.toContain("lti.invalid");
       expect(html).not.toContain("Not yet verified");
-    });
-  });
-
-  test("the native email identity cannot be removed", async () => {
-    await withStorage(async ({ stores }, env) => {
-      const session = await login(env);
-      const identities = await stores.users.listExternalIdentitiesForUser(
-        session.actorId,
-      );
-      const native = identities.find(
-        (identity) => identity.provider === "native",
-      );
-
-      if (native === undefined) {
-        throw new Error("Expected a native identity after login.");
-      }
-
-      const response = await removeIdentity(env, session, native.id);
-
-      expect(await response.text()).toContain(
-        "Email sign-in cannot be removed",
-      );
-      await expect(
-        stores.users.getExternalIdentity("native", "ada@example.test"),
-      ).resolves.not.toBeNull();
-    });
-  });
-
-  test("only the account owner's identities can be removed", async () => {
-    await withStorage(async ({ stores }, env) => {
-      const session = await login(env);
-      const other = await stores.users.create({
-        id: "user-other",
-        email: "other@example.test",
-        name: null,
-        createdAt: NOW,
-      });
-
-      await stores.users.createExternalIdentity({
-        id: "identity-other",
-        userId: other.id,
-        provider: "lti",
-        providerSubject: "platform-x:lms-user-x",
-        createdAt: NOW,
-      });
-
-      const response = await removeIdentity(env, session, "identity-other");
-
-      expect(await response.text()).toContain(
-        "The linked identity was not found on your account.",
-      );
-      await expect(
-        stores.users.getExternalIdentity("lti", "platform-x:lms-user-x"),
-      ).resolves.not.toBeNull();
     });
   });
 });
