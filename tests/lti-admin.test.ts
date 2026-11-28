@@ -522,7 +522,7 @@ describe("LTI platform administration", () => {
     });
   });
 
-  test("editing and checking a platform require the site_admin capability", async () => {
+  test("an outsider can neither edit nor check a platform", async () => {
     await withStorage(async (_storage, env) => {
       const admin = await siteAdmin(env);
       const { platform } = (await (
@@ -542,6 +542,80 @@ describe("LTI platform administration", () => {
       ]) {
         expect(response.status).toBe(403);
       }
+    });
+  });
+  // gh #65: the IT tier sees a platform whole and may run the check, which
+  // only reads; configuring it, and every control that would, is a site
+  // administrator's.
+  test("a support operator may check a platform, and is offered nothing else", async () => {
+    await withStorage(async (_storage, env) => {
+      const admin = await siteAdmin(env);
+      const support = await login(env, "support@example.test");
+
+      expect(
+        (
+          await adminRequest(
+            env,
+            admin,
+            `/admin/users/${support.actorId}/capabilities`,
+            { capability: "support_operator" },
+          )
+        ).status,
+      ).toBe(201);
+
+      const { platform } = (await (
+        await adminRequest(
+          env,
+          admin,
+          "/admin/lti/platforms",
+          PLATFORM_FIELDS,
+        )
+      ).json()) as PlatformResponse;
+      const path = `/admin/lti/platforms/${platform.id}`;
+
+      await adminRequest(env, admin, `${path}/deployments`, {
+        deploymentId: TEST_DEPLOYMENT_ID,
+      });
+
+      const page = async (viewer: LoginResult) =>
+        (
+          await appRequest(
+            createTestApp(),
+            "/admin/lti",
+            { headers: { Accept: "text/html", Cookie: viewer.cookieHeader } },
+            env,
+          )
+        ).text();
+      const CONFIGURING = [
+        "Edit platform",
+        "Disable platform",
+        "Add deployment",
+        "Register a platform",
+        `${path}/deployments/`,
+      ];
+      const asAdmin = await page(admin);
+      const asSupport = await page(support);
+
+      for (const control of [...CONFIGURING, "Check grade access"]) {
+        expect(asAdmin).toContain(control);
+      }
+
+      for (const control of CONFIGURING) {
+        expect(asSupport).not.toContain(control);
+      }
+
+      expect(asSupport).toContain("Check grade access");
+      expect(asSupport).toContain(TEST_DEPLOYMENT_ID);
+
+      expect(
+        (await adminRequest(env, support, `${path}/check`, {})).status,
+      ).toBe(200);
+      expect(
+        (await adminRequest(env, support, path, PLATFORM_FIELDS)).status,
+      ).toBe(403);
+      expect(
+        (await adminRequest(env, support, `${path}/disable`, {})).status,
+      ).toBe(403);
     });
   });
 });

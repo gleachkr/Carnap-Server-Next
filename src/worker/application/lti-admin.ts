@@ -7,8 +7,8 @@ import type {
 import { deferred } from "../i18n/deferred";
 import type { TranslatableMessage } from "../i18n/translator";
 import { appendAdminAudit, auditMoment } from "./admin-audit";
+import { requireAdminPermission } from "./admin-permissions";
 import type { AuthenticatedActor } from "./auth";
-import { requirePlatformCapability } from "./authorization";
 import { AppHttpError, badRequest } from "./errors";
 import { type LtiScoreAccess, ScoreDeliveryError } from "./grade-passback";
 import type { AppStores } from "./stores";
@@ -182,7 +182,7 @@ export class LtiAdminService {
   async listPlatforms(
     actor: AuthenticatedActor,
   ): Promise<LtiPlatformOverview[]> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     const platforms = await this.options.stores.lti.listPlatforms();
 
@@ -200,7 +200,7 @@ export class LtiAdminService {
     actor: AuthenticatedActor,
     command: RegisterLtiPlatformCommand,
   ): Promise<LtiPlatform> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "configureLti");
 
     const settings = platformSettings(command);
     const issuer = requiredText(
@@ -262,7 +262,7 @@ export class LtiAdminService {
     platformId: string,
     command: LtiPlatformSettings,
   ): Promise<LtiPlatform> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "configureLti");
 
     const settings = platformSettings(command);
     const before = await this.requirePlatform(platformId);
@@ -308,7 +308,7 @@ export class LtiAdminService {
     platformId: string,
     access: LtiScoreAccess | null,
   ): Promise<LtiGradeAccessCheck> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "checkGradeAccess");
 
     const platform = await this.requirePlatform(platformId);
 
@@ -338,7 +338,7 @@ export class LtiAdminService {
     platformId: string,
     disabled: boolean,
   ): Promise<LtiPlatform> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "configureLti");
 
     const now = auditMoment(this.options.now);
     const platform = await this.options.stores.lti.setPlatformDisabled(
@@ -372,7 +372,7 @@ export class LtiAdminService {
     platformId: string,
     command: AddLtiDeploymentCommand,
   ): Promise<LtiDeployment> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "configureLti");
 
     const deploymentId = requiredText(
       command.deploymentId,
@@ -423,7 +423,7 @@ export class LtiAdminService {
     platformId: string,
     deploymentRowId: string,
   ): Promise<void> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "configureLti");
 
     const platform = await this.requirePlatform(platformId);
 

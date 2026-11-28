@@ -158,6 +158,27 @@ counts as none), and refused again once any active site administrator exists,
 whatever the token. Remove the secret after setup and use the administration
 interface for later capability grants.
 
+## Administrative capabilities
+
+A site administrator can grant two administrative capabilities from a
+user's record in `/admin/users`:
+
+- **Site administrator** (`site_admin`) has every admin power: granting
+  capabilities, suspending accounts, changing an account's address, removing
+  an LMS link, configuring LTI platforms and deployments, and the
+  registration setting and About page.
+- **Support operator** (`support_operator`) is for IT staff or a teaching
+  assistant who helps run the instance. A support operator sees everything in
+  the admin area, including user records, the audit log, courses and LTI
+  platforms. They can add people to courses, change their course role or
+  status, and run a platform's **Check grade access**, which only asks the
+  LMS for a token. They cannot change accounts, capabilities or the LTI
+  configuration, and those controls are hidden from them.
+
+Changing someone's course membership is a broad power: a support operator
+can make anyone an instructor of any course, themselves included. Each
+change is recorded as `admin.change_course_membership`.
+
 ## Account registration
 
 The admin page's **Account registration** setting decides who can create an

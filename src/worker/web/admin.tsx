@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { FC } from "hono/jsx";
 import { bootstrapConfigured } from "../application/admin";
+import type { AdminPermissions } from "../application/admin-permissions";
 import type { UserDirectory } from "../application/users";
 import type {
   AdminAuditEvent,
@@ -36,8 +37,10 @@ import {
   auditActionLabel,
   capabilityLabel,
   capabilityOptions,
+  courseRoleLabel,
   courseRoleOptions,
   identityProviderLabel,
+  membershipStatusLabel,
   membershipStatusOptions,
   nativeRegistrationHint,
   nativeRegistrationLabel,
@@ -182,9 +185,10 @@ const CapabilityGrantBar: FC<{
 };
 
 const CapabilitiesTable: FC<{
+  readonly canRevoke: boolean;
   readonly context: Context<AppBindings>;
   readonly grants: readonly PlatformCapabilityGrant[];
-}> = ({ context, grants }) => {
+}> = ({ canRevoke, context, grants }) => {
   const i18n = useI18n();
 
   if (grants.length === 0) {
@@ -199,7 +203,7 @@ const CapabilitiesTable: FC<{
         <tr>
           <th>{i18n.t("Capability")}</th>
           <th>{i18n.t("Granted")}</th>
-          <th>{i18n.t("Actions")}</th>
+          {canRevoke ? <th>{i18n.t("Actions")}</th> : null}
         </tr>
       </thead>
       <tbody>
@@ -209,22 +213,24 @@ const CapabilitiesTable: FC<{
             <td>
               <Time value={grant.grantedAt} />
             </td>
-            <td>
-              <form
-                action={`/admin/users/${grant.userId}/capabilities/revoke`}
-                method="post"
-              >
-                <CsrfInput context={context} />
-                <input
-                  name="capability"
-                  type="hidden"
-                  value={grant.capability}
-                />
-                <button class="danger" type="submit">
-                  {i18n.t("Revoke")}
-                </button>
-              </form>
-            </td>
+            {canRevoke ? (
+              <td>
+                <form
+                  action={`/admin/users/${grant.userId}/capabilities/revoke`}
+                  method="post"
+                >
+                  <CsrfInput context={context} />
+                  <input
+                    name="capability"
+                    type="hidden"
+                    value={grant.capability}
+                  />
+                  <button class="danger" type="submit">
+                    {i18n.t("Revoke")}
+                  </button>
+                </form>
+              </td>
+            ) : null}
           </tr>
         ))}
       </tbody>
@@ -238,9 +244,10 @@ const CapabilitiesTable: FC<{
  * sheet's header, which no other sheet gives a button.
  */
 const AccountSection: FC<{
+  readonly canChange: boolean;
   readonly context: Context<AppBindings>;
   readonly profile: AdminUserProfile;
-}> = ({ context, profile }) => {
+}> = ({ canChange, context, profile }) => {
   const i18n = useI18n();
   const suspending = profile.user.disabledAt === null;
 
@@ -249,17 +256,21 @@ const AccountSection: FC<{
       <h3 id="record-account-heading">{i18n.t("Account")}</h3>
       <div class="record-line">
         <p>{suspending ? i18n.t("Active") : i18n.t("Suspended")}</p>
-        <form
-          action={`/admin/users/${profile.user.id}/${
-            suspending ? "suspend" : "reactivate"
-          }`}
-          method="post"
-        >
-          <CsrfInput context={context} />
-          <button class={suspending ? "danger" : "secondary"} type="submit">
-            {suspending ? i18n.t("Suspend user") : i18n.t("Reactivate user")}
-          </button>
-        </form>
+        {canChange ? (
+          <form
+            action={`/admin/users/${profile.user.id}/${
+              suspending ? "suspend" : "reactivate"
+            }`}
+            method="post"
+          >
+            <CsrfInput context={context} />
+            <button class={suspending ? "danger" : "secondary"} type="submit">
+              {suspending
+                ? i18n.t("Suspend user")
+                : i18n.t("Reactivate user")}
+            </button>
+          </form>
+        ) : null}
       </div>
     </section>
   );
@@ -304,9 +315,10 @@ const AdminEmailBar: FC<{
  * (gh #67); the email sign-in is the address itself and has no control.
  */
 const IdentitiesTable: FC<{
+  readonly canRemove: boolean;
   readonly context: Context<AppBindings>;
   readonly profile: AdminUserProfile;
-}> = ({ context, profile }) => {
+}> = ({ canRemove, context, profile }) => {
   const i18n = useI18n();
 
   if (profile.identities.length === 0) {
@@ -320,7 +332,7 @@ const IdentitiesTable: FC<{
           <th>{i18n.t("Provider")}</th>
           <th>{i18n.t("Subject")}</th>
           <th>{i18n.t("Address it last sent")}</th>
-          <th>{i18n.t("Actions")}</th>
+          {canRemove ? <th>{i18n.t("Actions")}</th> : null}
         </tr>
       </thead>
       <tbody>
@@ -332,19 +344,21 @@ const IdentitiesTable: FC<{
                 the account's address, this is the column that shows why. A
                 native identity's subject already is its address. */}
             <td>{identity.assertedEmail ?? ""}</td>
-            <td>
-              {identity.provider === "lti" ? (
-                <form
-                  action={`/admin/users/${profile.user.id}/identities/${identity.id}/remove`}
-                  method="post"
-                >
-                  <CsrfInput context={context} />
-                  <button class="danger" type="submit">
-                    {i18n.t("Remove")}
-                  </button>
-                </form>
-              ) : null}
-            </td>
+            {canRemove ? (
+              <td>
+                {identity.provider === "lti" ? (
+                  <form
+                    action={`/admin/users/${profile.user.id}/identities/${identity.id}/remove`}
+                    method="post"
+                  >
+                    <CsrfInput context={context} />
+                    <button class="danger" type="submit">
+                      {i18n.t("Remove")}
+                    </button>
+                  </form>
+                ) : null}
+              </td>
+            ) : null}
           </tr>
         ))}
       </tbody>
@@ -414,9 +428,10 @@ const MembershipRepairForm: FC<{
 };
 
 const ProfileCoursesTable: FC<{
+  readonly canChange: boolean;
   readonly context: Context<AppBindings>;
   readonly profile: AdminUserProfile;
-}> = ({ context, profile }) => {
+}> = ({ canChange, context, profile }) => {
   const i18n = useI18n();
 
   if (profile.courses.length === 0) {
@@ -438,11 +453,18 @@ const ProfileCoursesTable: FC<{
               <a href={`/courses/${entry.course.id}`}>{entry.course.title}</a>
             </td>
             <td>
-              <MembershipRepairForm
-                context={context}
-                entry={entry}
-                userId={profile.user.id}
-              />
+              {canChange ? (
+                <MembershipRepairForm
+                  context={context}
+                  entry={entry}
+                  userId={profile.user.id}
+                />
+              ) : (
+                <>
+                  {courseRoleLabel(i18n, entry.membership.role)} ·{" "}
+                  {membershipStatusLabel(i18n, entry.membership.status)}
+                </>
+              )}
             </td>
           </tr>
         ))}
@@ -731,7 +753,8 @@ export function renderAdminDashboard(
   context: Context<AppBindings>,
   model: {
     readonly auditEvents: readonly AdminAuditEvent[];
-    readonly canChangeSettings: boolean;
+    /** What the viewer may change: a control they cannot use is not drawn. */
+    readonly can: AdminPermissions;
     readonly directory: AuditDirectory;
     readonly saved: boolean;
     readonly settings: SiteSettings;
@@ -766,7 +789,7 @@ export function renderAdminDashboard(
               href: "/admin/audit",
               label: i18n.t("Audit log"),
             },
-            ...(model.canChangeSettings
+            ...(model.can.changeSettings
               ? [
                   {
                     hint: i18n.t(
@@ -789,7 +812,7 @@ export function renderAdminDashboard(
         <SearchForm />
       </Sheet>
       <RegistrationSheet
-        canChange={model.canChangeSettings}
+        canChange={model.can.changeSettings}
         context={context}
         settings={model.settings}
       />
@@ -828,13 +851,15 @@ export function renderAdminUsers(
 export function renderAdminUserProfile(
   context: Context<AppBindings>,
   model: {
+    /** What the viewer may change: a control they cannot use is not drawn. */
+    readonly can: AdminPermissions;
     readonly courses: readonly Course[];
     readonly profile: AdminUserProfile;
     readonly saved: boolean;
   },
 ): Response {
   const i18n = context.get("i18n");
-  const { profile } = model;
+  const { can, profile } = model;
 
   return renderShell(
     context,
@@ -853,7 +878,9 @@ export function renderAdminUserProfile(
           wide screen. */}
       <Sheet
         footer={
-          <CapabilityGrantBar context={context} userId={profile.user.id} />
+          can.grantCapabilities ? (
+            <CapabilityGrantBar context={context} userId={profile.user.id} />
+          ) : undefined
         }
         sections={[
           // The short facts share a row where there is room for one, as the
@@ -889,11 +916,16 @@ export function renderAdminUserProfile(
                 <p>{profile.user.studentId}</p>
               </section>
             )}
-            <AccountSection context={context} profile={profile} />
+            <AccountSection
+              canChange={can.manageAccounts}
+              context={context}
+              profile={profile}
+            />
           </div>,
           <>
             <h3>{i18n.t("Platform capabilities")}</h3>
             <CapabilitiesTable
+              canRevoke={can.grantCapabilities}
               context={context}
               grants={profile.capabilities}
             />
@@ -904,22 +936,36 @@ export function renderAdminUserProfile(
       {/* The address change sits with the sign-ins, which it changes: the
           native one keyed on the old address goes with it. */}
       <Sheet
-        footer={<AdminEmailBar context={context} userId={profile.user.id} />}
+        footer={
+          can.manageAccounts ? (
+            <AdminEmailBar context={context} userId={profile.user.id} />
+          ) : undefined
+        }
         title={i18n.t("Identities")}
       >
-        <IdentitiesTable context={context} profile={profile} />
+        <IdentitiesTable
+          canRemove={can.manageAccounts}
+          context={context}
+          profile={profile}
+        />
       </Sheet>
       <Sheet
         footer={
-          <MembershipCreateBar
-            context={context}
-            courses={model.courses}
-            userId={profile.user.id}
-          />
+          can.changeMemberships ? (
+            <MembershipCreateBar
+              context={context}
+              courses={model.courses}
+              userId={profile.user.id}
+            />
+          ) : undefined
         }
         title={i18n.t("Course memberships")}
       >
-        <ProfileCoursesTable context={context} profile={profile} />
+        <ProfileCoursesTable
+          canChange={can.changeMemberships}
+          context={context}
+          profile={profile}
+        />
       </Sheet>
     </>,
   );

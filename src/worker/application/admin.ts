@@ -18,8 +18,8 @@ import { deferred } from "../i18n/deferred";
 import type { EventLog } from "../log";
 import { ABOUT_PAGE_MAX_LENGTH } from "./about";
 import { appendAdminAudit, auditMoment } from "./admin-audit";
+import { requireAdminPermission } from "./admin-permissions";
 import { type AuthenticatedActor, assertEmail, normalizeEmail } from "./auth";
-import { requirePlatformCapability } from "./authorization";
 import { compileProse, type ProseCompileResult } from "./content/prose";
 import { assertCourseRole, assertMembershipStatus } from "./courses";
 import { emailChangeRefusal, loadEmailAuthority } from "./email-authority";
@@ -156,7 +156,7 @@ export class AdminService {
     readonly settings: SiteSettings;
     readonly stats: AdminGlobalStats;
   }> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     const [stats, auditEvents, settings] = await Promise.all([
       this.options.stores.adminStats.getGlobalStats(),
@@ -176,7 +176,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     value: string,
   ): Promise<SiteSettings> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "changeSettings");
 
     if (!isNativeRegistration(value)) {
       throw badRequest(
@@ -210,7 +210,7 @@ export class AdminService {
 
   /** The About page as it stands, for its editor. Site administrators only. */
   async getAboutPage(actor: AuthenticatedActor): Promise<AboutPage | null> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "changeSettings");
 
     return (await this.options.stores.siteSettings.read()).about;
   }
@@ -225,7 +225,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     source: string,
   ): Promise<ProseCompileResult> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "changeSettings");
 
     if (source.length > ABOUT_PAGE_MAX_LENGTH) {
       throw badRequest(
@@ -269,7 +269,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     limit = 50,
   ): Promise<AdminAuditEvent[]> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     return this.options.stores.adminAudit.listRecent(limit);
   }
@@ -278,7 +278,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     command: UserSearchCommand = {},
   ): Promise<User[]> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     return this.options.stores.users.search({
       limit: command.limit ?? 20,
@@ -287,7 +287,7 @@ export class AdminService {
   }
 
   async listAllCourses(actor: AuthenticatedActor) {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     return this.options.stores.courses.listAll();
   }
@@ -296,7 +296,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     userId: AppId,
   ): Promise<AdminUserProfile> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "view");
 
     const user = await this.options.stores.users.getById(userId);
 
@@ -324,7 +324,7 @@ export class AdminService {
     userId: AppId,
     command: PlatformCapabilityCommand,
   ): Promise<PlatformCapabilityGrant> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "grantCapabilities");
     assertCapability(command.capability);
 
     return this.grantCapabilityWithoutPermissionCheck(
@@ -340,7 +340,7 @@ export class AdminService {
     userId: AppId,
     command: PlatformCapabilityCommand,
   ): Promise<PlatformCapabilityGrant> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "grantCapabilities");
     assertCapability(command.capability);
 
     const now = auditMoment(this.options.now);
@@ -371,7 +371,7 @@ export class AdminService {
   }
 
   async suspendUser(actor: AuthenticatedActor, userId: AppId): Promise<User> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "manageAccounts");
 
     if (userId === actor.user.id) {
       throw badRequest(
@@ -408,7 +408,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     userId: AppId,
   ): Promise<User> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "manageAccounts");
 
     const now = auditMoment(this.options.now);
     const user = await this.options.stores.users.enable(
@@ -448,7 +448,7 @@ export class AdminService {
     userId: AppId,
     command: ChangeUserEmailCommand,
   ): Promise<User> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "manageAccounts");
 
     const email = normalizeEmail(command.email);
 
@@ -533,7 +533,7 @@ export class AdminService {
     userId: AppId,
     identityId: string,
   ): Promise<ExternalIdentity> {
-    requirePlatformCapability(actor, ["site_admin"]);
+    requireAdminPermission(actor, "manageAccounts");
 
     const identities =
       await this.options.stores.users.listExternalIdentitiesForUser(userId);
@@ -575,7 +575,7 @@ export class AdminService {
     actor: AuthenticatedActor,
     command: SupportMembershipCommand,
   ): Promise<CourseMembership> {
-    requirePlatformCapability(actor, ["site_admin", "support_operator"]);
+    requireAdminPermission(actor, "changeMemberships");
     assertCourseRole(command.role);
     assertMembershipStatus(command.status);
 

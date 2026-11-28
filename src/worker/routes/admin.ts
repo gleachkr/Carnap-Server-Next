@@ -5,7 +5,7 @@ import {
   type PlatformCapabilityCommand,
   type SupportMembershipCommand,
 } from "../application/admin";
-import { hasPlatformCapability } from "../application/authorization";
+import { adminPermissions } from "../application/admin-permissions";
 import { AppHttpError, badRequest } from "../application/errors";
 import { resolveUsers } from "../application/users";
 import type {
@@ -244,7 +244,7 @@ async function dashboardPage(
 
   return renderAdminDashboard(context, {
     auditEvents: dashboard.auditEvents,
-    canChangeSettings: hasPlatformCapability(actor, "site_admin"),
+    can: adminPermissions(actor),
     directory: await auditDirectory(context, dashboard.auditEvents),
     saved: url.searchParams.has("saved"),
     settings: dashboard.settings,
@@ -285,6 +285,7 @@ async function userProfilePage(
   ]);
 
   return renderAdminUserProfile(context, {
+    can: adminPermissions(actor),
     courses,
     profile,
     saved: url.searchParams.has("saved"),

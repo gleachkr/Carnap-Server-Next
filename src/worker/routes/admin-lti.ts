@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 
+import { adminPermissions } from "../application/admin-permissions";
 import { badRequest } from "../application/errors";
 import {
   LtiAdminService,
@@ -159,16 +160,16 @@ async function renderPlatforms(
   check: LtiGradeAccessCheck | null,
 ): Promise<Response> {
   const { searchParams } = new URL(context.req.url);
+  const actor = requireAuthenticated(context);
 
   return renderAdminLtiPlatforms(context, {
+    can: adminPermissions(actor),
     check,
     notices: platformNotices(context.get("i18n"))
       .filter((entry) => searchParams.has(entry.param))
       .map((entry) => entry.message),
     origin: publicOrigin(context),
-    overviews: await ltiAdminService(context).listPlatforms(
-      requireAuthenticated(context),
-    ),
+    overviews: await ltiAdminService(context).listPlatforms(actor),
   });
 }
 

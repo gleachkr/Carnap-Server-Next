@@ -391,6 +391,89 @@ describe("platform administration", () => {
     });
   });
 
+  // gh #65: a support operator reads the whole record and may fix the
+  // rosters; the account and capability controls are a site administrator's,
+  // and are not drawn for anyone who would be refused them.
+  test("a user record offers each viewer only what they may change", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const admin = await login(env, "admin@example.test");
+      const support = await login(env, "support@example.test");
+      const target = await login(env, "student@example.test");
+
+      await bootstrapTestAdmin(env, admin);
+      await grantCapability(env, admin, support.actorId, "support_operator");
+      await grantCapability(env, admin, target.actorId, "content_author");
+      await stores.users.createExternalIdentity({
+        id: "identity-lti-target",
+        userId: target.actorId,
+        provider: "lti",
+        providerSubject: "platform-1:lms-user-1",
+        createdAt: "2026-11-28T00:00:00.000Z",
+      });
+      // A course to offer the membership form for.
+      expect(
+        (
+          await appRequest(
+            createTestApp(),
+            "/courses",
+            jsonRequest(
+              { title: "Logic", timezone: "UTC" },
+              admin,
+              ACCEPT_JSON,
+            ),
+            env,
+          )
+        ).status,
+      ).toBe(201);
+
+      const record = async (viewer: LoginResult) =>
+        (
+          await appRequest(
+            createTestApp(),
+            `/admin/users/${target.actorId}`,
+            { headers: { ...authHeaders(viewer), Accept: "text/html" } },
+            env,
+          )
+        ).text();
+      const ACCOUNT_CONTROLS = [
+        "Grant capability",
+        `/admin/users/${target.actorId}/capabilities/revoke`,
+        "Suspend user",
+        "Change email address",
+        "/identities/identity-lti-target/remove",
+      ];
+      const asAdmin = await record(admin);
+      const asSupport = await record(support);
+
+      for (const control of ACCOUNT_CONTROLS) {
+        expect(asAdmin).toContain(control);
+        expect(asSupport).not.toContain(control);
+      }
+
+      // What the controls would change is still there to read.
+      expect(asSupport).toContain("Content author");
+      expect(asSupport).toContain("platform-1:lms-user-1");
+      expect(asSupport).toContain("Active");
+      // And the rosters, which a support operator may fix, keep their form.
+      expect(asSupport).toContain('action="/admin/memberships"');
+
+      // The dashboard's settings stay a site administrator's too.
+      const dashboard = await (
+        await appRequest(
+          createTestApp(),
+          "/admin",
+          { headers: { ...authHeaders(support), Accept: "text/html" } },
+          env,
+        )
+      ).text();
+
+      expect(dashboard).not.toContain(
+        'action="/admin/settings/registration"',
+      );
+      expect(dashboard).not.toContain('href="/admin/about"');
+    });
+  });
+
   test("support membership changes are audited", async () => {
     await withStorage(async (_storage, env) => {
       const admin = await login(env, "admin@example.test");

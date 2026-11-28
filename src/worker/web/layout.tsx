@@ -1,7 +1,11 @@
 import type { Context } from "hono";
 import { raw } from "hono/html";
 import type { Child, FC } from "hono/jsx";
-import { canAuthorContent } from "../application/authorization";
+import { ADMIN_PERMISSIONS } from "../application/admin-permissions";
+import {
+  canAuthorContent,
+  hasAnyPlatformCapability,
+} from "../application/authorization";
 import type { AppErrorStatus } from "../application/errors";
 import { singleKeyShortcutsStamp } from "../exercise-kit/shortcut-keys";
 import type { AppBindings } from "../http";
@@ -67,11 +71,7 @@ export interface ShellOptions {
 }
 
 function canUseAdmin(actor: Actor): boolean {
-  return actor.capabilities.some(
-    (grant) =>
-      grant.capability === "site_admin" ||
-      grant.capability === "support_operator",
-  );
+  return hasAnyPlatformCapability(actor, ADMIN_PERMISSIONS.view);
 }
 
 /**

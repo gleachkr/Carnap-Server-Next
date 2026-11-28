@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { FC } from "hono/jsx";
 
+import type { AdminPermissions } from "../application/admin-permissions";
 import type {
   LtiGradeAccessCheck,
   LtiPlatformOverview,
@@ -239,10 +240,16 @@ const GradeAccessOutcome: FC<{ readonly check: LtiGradeAccessCheck }> = ({
   }
 };
 
+/**
+ * One platform. A support operator sees it whole and may run the grade
+ * check, which only reads; configuring it is a site administrator's
+ * (`ADMIN_PERMISSIONS`).
+ */
 const PlatformSheet: FC<{
+  readonly can: AdminPermissions;
   readonly context: Context<AppBindings>;
   readonly overview: LtiPlatformOverview;
-}> = ({ context, overview }) => {
+}> = ({ can, context, overview }) => {
   const i18n = useI18n();
   const { deployments, platform } = overview;
   const editDialogId = `edit-platform-${platform.id}`;
@@ -269,33 +276,39 @@ const PlatformSheet: FC<{
       }
       footer={
         <div class="sheet-actions">
-          <button
-            class="secondary"
-            data-dialog-target={editDialogId}
-            type="button"
-          >
-            {i18n.t("Edit platform")}
-          </button>
-          <form
-            action={`/admin/lti/platforms/${platform.id}/check`}
-            method="post"
-          >
-            <CsrfInput context={context} />
-            <button class="secondary" type="submit">
-              {i18n.t("Check grade access")}
+          {can.configureLti ? (
+            <button
+              class="secondary"
+              data-dialog-target={editDialogId}
+              type="button"
+            >
+              {i18n.t("Edit platform")}
             </button>
-          </form>
-          <form
-            action={`/admin/lti/platforms/${platform.id}/${disabled ? "enable" : "disable"}`}
-            method="post"
-          >
-            <CsrfInput context={context} />
-            <button class={disabled ? "secondary" : "danger"} type="submit">
-              {disabled
-                ? i18n.t("Enable platform")
-                : i18n.t("Disable platform")}
-            </button>
-          </form>
+          ) : null}
+          {can.checkGradeAccess ? (
+            <form
+              action={`/admin/lti/platforms/${platform.id}/check`}
+              method="post"
+            >
+              <CsrfInput context={context} />
+              <button class="secondary" type="submit">
+                {i18n.t("Check grade access")}
+              </button>
+            </form>
+          ) : null}
+          {can.configureLti ? (
+            <form
+              action={`/admin/lti/platforms/${platform.id}/${disabled ? "enable" : "disable"}`}
+              method="post"
+            >
+              <CsrfInput context={context} />
+              <button class={disabled ? "secondary" : "danger"} type="submit">
+                {disabled
+                  ? i18n.t("Enable platform")
+                  : i18n.t("Disable platform")}
+              </button>
+            </form>
+          ) : null}
         </div>
       }
       sections={[
@@ -313,7 +326,7 @@ const PlatformSheet: FC<{
                   <th>{i18n.t("Deployment ID")}</th>
                   <th>{i18n.t("Name")}</th>
                   <th>{i18n.t("Added")}</th>
-                  <th />
+                  {can.configureLti ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -324,38 +337,42 @@ const PlatformSheet: FC<{
                     <td>
                       <Time value={deployment.createdAt} />
                     </td>
-                    <td>
-                      <form
-                        action={`/admin/lti/platforms/${platform.id}/deployments/${deployment.id}/remove`}
-                        method="post"
-                      >
-                        <CsrfInput context={context} />
-                        <button class="danger" type="submit">
-                          {i18n.t("Remove")}
-                        </button>
-                      </form>
-                    </td>
+                    {can.configureLti ? (
+                      <td>
+                        <form
+                          action={`/admin/lti/platforms/${platform.id}/deployments/${deployment.id}/remove`}
+                          method="post"
+                        >
+                          <CsrfInput context={context} />
+                          <button class="danger" type="submit">
+                            {i18n.t("Remove")}
+                          </button>
+                        </form>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
             </TableScroll>
           )}
-          <CreateBar
-            action={`/admin/lti/platforms/${platform.id}/deployments`}
-            context={context}
-            submitLabel={i18n.t("Add deployment")}
-          >
-            <BarField label={i18n.t("Deployment ID")}>
-              <input
-                name="deploymentId"
-                placeholder={i18n.t("From the LMS")}
-                required
-              />
-            </BarField>
-            <BarField label={i18n.t("Deployment name")}>
-              <input name="name" placeholder={i18n.t("Optional")} />
-            </BarField>
-          </CreateBar>
+          {can.configureLti ? (
+            <CreateBar
+              action={`/admin/lti/platforms/${platform.id}/deployments`}
+              context={context}
+              submitLabel={i18n.t("Add deployment")}
+            >
+              <BarField label={i18n.t("Deployment ID")}>
+                <input
+                  name="deploymentId"
+                  placeholder={i18n.t("From the LMS")}
+                  required
+                />
+              </BarField>
+              <BarField label={i18n.t("Deployment name")}>
+                <input name="name" placeholder={i18n.t("Optional")} />
+              </BarField>
+            </CreateBar>
+          ) : null}
         </>,
       ]}
       title={platform.name}
@@ -382,11 +399,13 @@ const PlatformSheet: FC<{
           )}
         </tbody>
       </TableScroll>
-      <EditPlatformDialog
-        context={context}
-        id={editDialogId}
-        platform={platform}
-      />
+      {can.configureLti ? (
+        <EditPlatformDialog
+          context={context}
+          id={editDialogId}
+          platform={platform}
+        />
+      ) : null}
     </Sheet>
   );
 };
@@ -394,6 +413,8 @@ const PlatformSheet: FC<{
 export function renderAdminLtiPlatforms(
   context: Context<AppBindings>,
   model: {
+    /** What the viewer may do: a control they cannot use is not drawn. */
+    readonly can: AdminPermissions;
     readonly check: LtiGradeAccessCheck | null;
     readonly notices: readonly string[];
     readonly origin: string;
@@ -421,16 +442,22 @@ export function renderAdminLtiPlatforms(
         <ToolEndpoints origin={model.origin} />
       </Sheet>
       {model.overviews.map((overview) => (
-        <PlatformSheet context={context} overview={overview} />
+        <PlatformSheet
+          can={model.can}
+          context={context}
+          overview={overview}
+        />
       ))}
-      <Sheet
-        description={i18n.t(
-          "Copy these values from the LMS after it issues a client ID for the tool. Launches also require registering the LMS deployment ID on the platform.",
-        )}
-        title={i18n.t("Register a platform")}
-      >
-        <RegisterPlatformForm context={context} />
-      </Sheet>
+      {model.can.configureLti ? (
+        <Sheet
+          description={i18n.t(
+            "Copy these values from the LMS after it issues a client ID for the tool. Launches also require registering the LMS deployment ID on the platform.",
+          )}
+          title={i18n.t("Register a platform")}
+        >
+          <RegisterPlatformForm context={context} />
+        </Sheet>
+      ) : null}
     </>,
   );
 }
