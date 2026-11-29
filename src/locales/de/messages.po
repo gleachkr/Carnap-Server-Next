@@ -2263,6 +2263,10 @@ msgstr "CSV der Noten des gesamten Kurses"
 msgid "Delete"
 msgstr "Löschen"
 
+#: src/worker/web/content.tsx
+msgid "Delete “{name}”? A deleted revision cannot be recovered."
+msgstr "„{name}“ löschen? Eine gelöschte Revision lässt sich nicht wiederherstellen."
+
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Delete (Del)"
@@ -2275,9 +2279,17 @@ msgstr "Löschen (Entf)"
 msgid "Delete (proof line)"
 msgstr "Löschen"
 
+#: src/worker/web/content.tsx
+msgid "Delete {name}"
+msgstr "{name} löschen"
+
 #: src/worker/web/assignment-detail.tsx
 msgid "Delete draft"
 msgstr "Entwurf löschen"
+
+#: src/worker/web/content.tsx
+msgid "Delete revision"
+msgstr "Revision löschen"
 
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Delete the line and everything above it"
@@ -4970,6 +4982,10 @@ msgstr "Abgaben prüfen"
 msgid "Revision created."
 msgstr "Revision angelegt."
 
+#: src/worker/routes/content.ts
+msgid "Revision deleted."
+msgstr "Revision gelöscht."
+
 #: src/worker/web/content.tsx
 msgid "Revision details"
 msgstr "Details der Revision"
@@ -5557,6 +5573,10 @@ msgstr "Zustand"
 #: src/worker/web/student-course.tsx
 msgid "Status"
 msgstr "Status"
+
+#: src/worker/application/content.ts
+msgid "Stop sharing this revision before you delete it."
+msgstr "Heben Sie die Freigabe dieser Revision auf, bevor Sie sie löschen."
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/courses.tsx
@@ -6771,6 +6791,10 @@ msgstr "Dies ist kein vollständiger Satz, sondern: {kind}."
 msgid "This is not the sentence the exercise gives."
 msgstr "Das ist nicht der Satz, den die Aufgabe vorgibt."
 
+#: src/worker/application/content.ts
+msgid "This is the item's only revision, so it cannot be deleted. Archive the item instead."
+msgstr "Dies ist die einzige Revision des Inhaltsobjekts und kann daher nicht gelöscht werden. Archivieren Sie stattdessen das Inhaltsobjekt."
+
 #: src/worker/application/submissions.ts
 msgid "This item does not record work."
 msgstr "Dieses Element erfasst keine Bearbeitungen."
@@ -6858,6 +6882,10 @@ msgstr "Dieses Modell erfüllt alles, was die Aufgabe verlangt."
 #: src/worker/exercises/model/strings.ts
 msgid "This model gives {symbol} no meaning, so a sentence cannot use it."
 msgstr "Dieses Modell gibt {symbol} keine Bedeutung, daher kann ein Satz es nicht verwenden."
+
+#: src/worker/application/content.ts
+msgid "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted."
+msgstr "Diese Revision wird von einer Aufgabe, einer Abgabe oder einer Lektion verwendet und kann daher nicht gelöscht werden."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "This row begins a step, so it needs “by”, with the step's rule and the rows it develops."

@@ -56,6 +56,7 @@ import type {
   CreateNativeLoginChallengeInput,
   CreateUserInput,
   DeleteAssignmentInput,
+  DeleteUnusedRevisionInput,
   EmailChange,
   EmailChangeStore,
   EnqueueLtiGradeJobInput,
@@ -1976,6 +1977,102 @@ class SqliteContentStore implements ContentStore {
           .returning(),
       ),
     );
+  }
+
+  async listReferencedRevisionIds(
+    revisionIds: readonly AppId[],
+  ): Promise<AppId[]> {
+    // One statement per slice, and per revision three `exists` probes that
+    // each stop at the first index entry they find: the item page asks this
+    // for every revision it lists, and a lesson with thousands of
+    // submissions should cost the same one read as a lesson with one.
+    const referenced = await overSlices(unique(revisionIds), (slice) =>
+      this.db
+        .select({ id: contentRevisions.id })
+        .from(contentRevisions)
+        .where(
+          and(
+            inArray(contentRevisions.id, [...slice]),
+            or(
+              exists(
+                this.db
+                  .select({ id: assignments.id })
+                  .from(assignments)
+                  .where(
+                    eq(assignments.contentRevisionId, contentRevisions.id),
+                  ),
+              ),
+              exists(
+                this.db
+                  .select({ id: assignmentContentVersions.id })
+                  .from(assignmentContentVersions)
+                  .where(
+                    eq(
+                      assignmentContentVersions.contentRevisionId,
+                      contentRevisions.id,
+                    ),
+                  ),
+              ),
+              exists(
+                this.db
+                  .select({ id: submissions.id })
+                  .from(submissions)
+                  .where(
+                    eq(submissions.contentRevisionId, contentRevisions.id),
+                  ),
+              ),
+            ),
+          ),
+        ),
+    );
+
+    return referenced.map((row) => row.id);
+  }
+
+  async deleteUnusedRevision(
+    input: DeleteUnusedRevisionInput,
+  ): Promise<boolean> {
+    const conditions = [
+      eq(contentRevisions.id, input.id),
+      eq(contentRevisions.sharing, "private"),
+      sql`exists (select 1 from ${contentRevisions} as other where other.item_id = ${contentRevisions.itemId} and other.id <> ${contentRevisions.id})`,
+      notExists(
+        this.db
+          .select({ id: assignments.id })
+          .from(assignments)
+          .where(eq(assignments.contentRevisionId, input.id)),
+      ),
+      notExists(
+        this.db
+          .select({ id: assignmentContentVersions.id })
+          .from(assignmentContentVersions)
+          .where(eq(assignmentContentVersions.contentRevisionId, input.id)),
+      ),
+      notExists(
+        this.db
+          .select({ id: submissions.id })
+          .from(submissions)
+          .where(eq(submissions.contentRevisionId, input.id)),
+      ),
+    ];
+
+    if (input.hostedAt !== null) {
+      // A lesson names a theory by its address, and keeps the address among
+      // its origins; `instr` rather than `like`, so nothing in the address is
+      // read as a wildcard. Only the owner's lessons are read: the revision
+      // must be private to be deleted, and a lesson of anyone else's that
+      // froze it while it was shared has its own copy of the text.
+      conditions.push(
+        sql`not exists (select 1 from ${contentRevisions} as pin join ${contentItems} as pin_item on pin_item.id = pin.item_id where pin_item.owner_user_id = ${input.hostedAt.ownerUserId} and instr(pin.system_origins_json, ${input.hostedAt.path}) > 0)`,
+      );
+    }
+
+    const deleted = await this.db
+      .delete(contentRevisions)
+      .where(and(...conditions))
+      .returning({ id: contentRevisions.id });
+
+    return deleted.length > 0;
   }
 
   async listRevisionsForItem(

@@ -51,7 +51,13 @@ import {
 } from "./components";
 import type { ContentDocumentModel } from "./content-document";
 import { renderContentDocument } from "./content-document";
-import { DownloadIcon, PenIcon, PeopleIcon, WarningIcon } from "./icons";
+import {
+  DownloadIcon,
+  PenIcon,
+  PeopleIcon,
+  TrashIcon,
+  WarningIcon,
+} from "./icons";
 import { type PageStatus, renderShell, useI18n } from "./layout";
 import { outdatedTheoryText, revisionDetailsText } from "./revisions";
 import { SortHeader } from "./table-sort";
@@ -968,6 +974,54 @@ const RevisionDetailsEdit: FC<{
   );
 };
 
+/**
+ * The control that deletes a revision nothing depends on (gh #22): the icon
+ * in the row's actions, and a confirmation, since nothing brings it back.
+ * Drawn only on a row the delete would take — private, not the item's only
+ * revision, and placed by no assignment or submission — so it reads as the
+ * undo for an upload that went wrong rather than a way to rewrite history.
+ */
+const RevisionDelete: FC<{
+  readonly context: Context<AppBindings>;
+  readonly revision: ContentRevisionSummary;
+}> = ({ context, revision }) => {
+  const i18n = useI18n();
+  const dialogId = `delete-${revision.id}`;
+  const name = revisionDetailsText(i18n, revision.details);
+  const label = i18n.t("Delete {name}", { name });
+
+  return (
+    <>
+      <button
+        aria-label={label}
+        class="icon-button"
+        data-dialog-target={dialogId}
+        title={label}
+        type="button"
+      >
+        <TrashIcon />
+      </button>
+      <ModalDialog id={dialogId} title={i18n.t("Delete revision")}>
+        <form
+          action={`/content/revisions/${revision.id}/delete`}
+          method="post"
+        >
+          <CsrfInput context={context} />
+          <p>
+            {i18n.t(
+              "Delete “{name}”? A deleted revision cannot be recovered.",
+              { name },
+            )}
+          </p>
+          <button class="danger" type="submit">
+            {i18n.t("Delete revision")}
+          </button>
+        </form>
+      </ModalDialog>
+    </>
+  );
+};
+
 const RevisionsTable: FC<{
   /** Whether to draw the per-row details and sharing controls: this is the
    * owner's page, but saving either needs the content-author permission the
@@ -975,8 +1029,10 @@ const RevisionsTable: FC<{
    * the dialogs. */
   readonly canAuthor: boolean;
   readonly context: Context<AppBindings>;
+  /** The rows that get a delete control; see `RevisionDelete`. */
+  readonly deletableRevisionIds: ReadonlySet<string>;
   readonly revisions: readonly ContentRevisionSummary[];
-}> = ({ canAuthor, context, revisions }) => {
+}> = ({ canAuthor, context, deletableRevisionIds, revisions }) => {
   const i18n = useI18n();
 
   if (revisions.length === 0) {
@@ -1040,6 +1096,9 @@ const RevisionsTable: FC<{
                   />
                   <RevisionSharing context={context} revision={revision} />
                 </>
+              ) : null}
+              {canAuthor && deletableRevisionIds.has(revision.id) ? (
+                <RevisionDelete context={context} revision={revision} />
               ) : null}
               <SourceDownload
                 href={`/content/revisions/${revision.id}/source`}
@@ -1161,6 +1220,11 @@ export function renderContentItem(
   context: Context<AppBindings>,
   model: {
     readonly canAuthor: boolean;
+    readonly deletableRevisionIds: ReadonlySet<string>;
+    /** A form on this page that was refused, and why. */
+    readonly failure?:
+      | { readonly message: string; readonly status: PageStatus }
+      | undefined;
     readonly item: ContentItem;
     readonly notices: readonly string[];
     readonly outdatedTheories: readonly OutdatedTheory[];
@@ -1175,8 +1239,17 @@ export function renderContentItem(
   // are on its library row, one page up.
   return renderShell(
     context,
-    { breadcrumb: [contentCrumb(i18n)], title: model.item.title },
+    {
+      breadcrumb: [contentCrumb(i18n)],
+      ...(model.failure === undefined
+        ? {}
+        : { status: model.failure.status }),
+      title: model.item.title,
+    },
     <>
+      {model.failure === undefined ? null : (
+        <ErrorSummary>{model.failure.message}</ErrorSummary>
+      )}
       {model.notices.map((message) => (
         <Notice>{message}</Notice>
       ))}
@@ -1201,6 +1274,7 @@ export function renderContentItem(
         <RevisionsTable
           canAuthor={model.canAuthor}
           context={context}
+          deletableRevisionIds={model.deletableRevisionIds}
           revisions={model.revisions}
         />
       </Sheet>

@@ -2263,6 +2263,10 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: src/worker/web/content.tsx
+msgid "Delete “{name}”? A deleted revision cannot be recovered."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Delete (Del)"
@@ -2275,8 +2279,16 @@ msgstr ""
 msgid "Delete (proof line)"
 msgstr ""
 
+#: src/worker/web/content.tsx
+msgid "Delete {name}"
+msgstr ""
+
 #: src/worker/web/assignment-detail.tsx
 msgid "Delete draft"
+msgstr ""
+
+#: src/worker/web/content.tsx
+msgid "Delete revision"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
@@ -4970,6 +4982,10 @@ msgstr ""
 msgid "Revision created."
 msgstr ""
 
+#: src/worker/routes/content.ts
+msgid "Revision deleted."
+msgstr ""
+
 #: src/worker/web/content.tsx
 msgid "Revision details"
 msgstr ""
@@ -5556,6 +5572,10 @@ msgstr ""
 #: src/worker/web/lti.tsx
 #: src/worker/web/student-course.tsx
 msgid "Status"
+msgstr ""
+
+#: src/worker/application/content.ts
+msgid "Stop sharing this revision before you delete it."
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
@@ -6771,6 +6791,10 @@ msgstr ""
 msgid "This is not the sentence the exercise gives."
 msgstr ""
 
+#: src/worker/application/content.ts
+msgid "This is the item's only revision, so it cannot be deleted. Archive the item instead."
+msgstr ""
+
 #: src/worker/application/submissions.ts
 msgid "This item does not record work."
 msgstr ""
@@ -6857,6 +6881,10 @@ msgstr ""
 
 #: src/worker/exercises/model/strings.ts
 msgid "This model gives {symbol} no meaning, so a sentence cannot use it."
+msgstr ""
+
+#: src/worker/application/content.ts
+msgid "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts

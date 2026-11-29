@@ -1623,6 +1623,186 @@ export function describeStorageContract(
       });
     });
 
+    test("a revision is deleted only when nothing depends on it", async () => {
+      await withStorage(async ({ stores }) => {
+        // `content-revision-1` is placed by `assignment-1`.
+        const { attempt, student } = await createAttemptSlice(stores);
+        const [placed] = await stores.content.listRevisionSummaries([
+          "content-revision-1",
+        ]);
+        const lessonRevision = async (
+          id: string,
+          revisionNumber: number,
+          systemOrigins: Record<string, { hash: string; src: string }> = {},
+          itemId = "content-item-1",
+        ) =>
+          stores.content.createRevision({
+            id,
+            itemId,
+            revisionNumber,
+            details: "",
+            sourceFormat: "markdown",
+            sourceText: `# ${id}`,
+            contentHash: `sha256:${id}`,
+            compiled: { exercises: [] },
+            systemOrigins,
+            createdById: "instructor-1",
+            createdAt: NOW,
+          });
+        const submittedAgainst = await lessonRevision("rev-submitted", 2);
+        const unused = await lessonRevision("rev-unused", 3);
+        const shared = await lessonRevision("rev-shared", 4);
+
+        // A submission made against a revision no assignment places any
+        // more — a draft repointed after somebody tried it.
+        await stores.assessment.appendSubmission({
+          id: "submission-1",
+          attemptId: attempt.id,
+          userId: student.id,
+          contentRevisionId: submittedAgainst.id,
+          exerciseId: "cp",
+          idempotencyKey: null,
+          answer: answer(["P"]),
+          submittedAt: NOW,
+        });
+        await stores.content.updateRevisionSharing({
+          id: shared.id,
+          sharing: "public",
+          shareSource: false,
+        });
+
+        expect(placed?.id).toBe("content-revision-1");
+        expect(
+          [
+            ...(await stores.content.listReferencedRevisionIds([
+              "content-revision-1",
+              submittedAgainst.id,
+              unused.id,
+              shared.id,
+            ])),
+          ].sort(),
+        ).toEqual(["content-revision-1", submittedAgainst.id].sort());
+        await expect(
+          stores.content.listReferencedRevisionIds([]),
+        ).resolves.toEqual([]);
+
+        const remove = (id: string) =>
+          stores.content.deleteUnusedRevision({ hostedAt: null, id });
+
+        await expect(remove("content-revision-1")).resolves.toBe(false);
+        await expect(remove(submittedAgainst.id)).resolves.toBe(false);
+        await expect(remove(shared.id)).resolves.toBe(false);
+        await expect(remove("content-revision-nobody-made")).resolves.toBe(
+          false,
+        );
+        await expect(remove(unused.id)).resolves.toBe(true);
+        await expect(
+          stores.content.getRevision(unused.id),
+        ).resolves.toBeNull();
+        // Its hash goes with it, so the same source can be saved again.
+        await expect(
+          stores.content.nextRevisionSlot(
+            "content-item-1",
+            unused.contentHash,
+          ),
+        ).resolves.toEqual({ revisionNumber: 5, sourceAlreadySaved: false });
+
+        // An item's only revision stays, used or not.
+        await stores.content.createItem({
+          id: "content-item-alone",
+          ownerUserId: "instructor-1",
+          sourceFormat: "markdown",
+          title: "Alone",
+          createdAt: NOW,
+        });
+        await lessonRevision("rev-alone", 1, {}, "content-item-alone");
+        await expect(remove("rev-alone")).resolves.toBe(false);
+      });
+    });
+
+    test("a theory revision stays while one of its owner's lessons froze it", async () => {
+      await withStorage(async ({ stores }) => {
+        const { instructor } = await createCourseSlice(stores);
+        const stranger = await createUser(stores, "author-2");
+        const theoryRevision = async (id: string, revisionNumber: number) =>
+          stores.content.createRevision({
+            id,
+            itemId: "theory-item",
+            revisionNumber,
+            details: "",
+            sourceFormat: "mm0",
+            sourceText: `sort ${id.replaceAll("-", "_")};`,
+            contentHash: `sha256:${id}`,
+            compiled: { exercises: [] },
+            systemOrigins: {},
+            createdById: instructor.id,
+            createdAt: NOW,
+          });
+        const lessonNaming = async (
+          id: string,
+          owner: string,
+          pinned: string,
+        ) => {
+          await stores.content.createItem({
+            id: `${id}-item`,
+            ownerUserId: owner,
+            sourceFormat: "markdown",
+            title: id,
+            createdAt: NOW,
+          });
+          await stores.content.createRevision({
+            id,
+            itemId: `${id}-item`,
+            revisionNumber: 1,
+            details: "",
+            sourceFormat: "markdown",
+            sourceText: `# ${id}`,
+            contentHash: `sha256:${id}`,
+            compiled: { exercises: [] },
+            systemOrigins: {
+              hosted: {
+                hash: "sha256:x",
+                src: `/content/revisions/${pinned}/theory.mm0`,
+              },
+            },
+            createdById: owner,
+            createdAt: NOW,
+          });
+        };
+
+        await stores.content.createItem({
+          id: "theory-item",
+          ownerUserId: instructor.id,
+          sourceFormat: "mm0",
+          title: "Course logic",
+          createdAt: NOW,
+        });
+        await theoryRevision("theory-1", 1);
+        await theoryRevision("theory-2", 2);
+        await theoryRevision("theory-3", 3);
+        // The owner's lesson froze theory-2. A stranger's froze theory-3
+        // while it was shared: they keep their own copy of the text.
+        await lessonNaming("own-lesson", instructor.id, "theory-2");
+        await lessonNaming("their-lesson", stranger.id, "theory-3");
+
+        const remove = (id: string) =>
+          stores.content.deleteUnusedRevision({
+            hostedAt: {
+              ownerUserId: instructor.id,
+              path: `/content/revisions/${id}/theory.mm0`,
+            },
+            id,
+          });
+
+        await expect(remove("theory-2")).resolves.toBe(false);
+        await expect(remove("theory-3")).resolves.toBe(true);
+        await expect(remove("theory-1")).resolves.toBe(true);
+        await expect(
+          stores.content.getRevision("theory-2"),
+        ).resolves.not.toBeNull();
+      });
+    });
+
     test("assignments can be published by content revision ID", async () => {
       await withStorage(async ({ stores }) => {
         const { assignment, instructor } =

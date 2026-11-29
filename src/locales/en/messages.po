@@ -2263,6 +2263,10 @@ msgstr "CSV of the whole course's grades"
 msgid "Delete"
 msgstr "Delete"
 
+#: src/worker/web/content.tsx
+msgid "Delete “{name}”? A deleted revision cannot be recovered."
+msgstr "Delete “{name}”? A deleted revision cannot be recovered."
+
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Delete (Del)"
@@ -2275,9 +2279,17 @@ msgstr "Delete (Del)"
 msgid "Delete (proof line)"
 msgstr "Delete"
 
+#: src/worker/web/content.tsx
+msgid "Delete {name}"
+msgstr "Delete {name}"
+
 #: src/worker/web/assignment-detail.tsx
 msgid "Delete draft"
 msgstr "Delete draft"
+
+#: src/worker/web/content.tsx
+msgid "Delete revision"
+msgstr "Delete revision"
 
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Delete the line and everything above it"
@@ -4970,6 +4982,10 @@ msgstr "Reviewing submissions"
 msgid "Revision created."
 msgstr "Revision created."
 
+#: src/worker/routes/content.ts
+msgid "Revision deleted."
+msgstr "Revision deleted."
+
 #: src/worker/web/content.tsx
 msgid "Revision details"
 msgstr "Revision details"
@@ -5557,6 +5573,10 @@ msgstr "State"
 #: src/worker/web/student-course.tsx
 msgid "Status"
 msgstr "Status"
+
+#: src/worker/application/content.ts
+msgid "Stop sharing this revision before you delete it."
+msgstr "Stop sharing this revision before you delete it."
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/courses.tsx
@@ -6771,6 +6791,10 @@ msgstr "This is a {kind}, not a complete sentence."
 msgid "This is not the sentence the exercise gives."
 msgstr "This is not the sentence the exercise gives."
 
+#: src/worker/application/content.ts
+msgid "This is the item's only revision, so it cannot be deleted. Archive the item instead."
+msgstr "This is the item's only revision, so it cannot be deleted. Archive the item instead."
+
 #: src/worker/application/submissions.ts
 msgid "This item does not record work."
 msgstr "This item does not record work."
@@ -6858,6 +6882,10 @@ msgstr "This model does everything the exercise asks."
 #: src/worker/exercises/model/strings.ts
 msgid "This model gives {symbol} no meaning, so a sentence cannot use it."
 msgstr "This model gives {symbol} no meaning, so a sentence cannot use it."
+
+#: src/worker/application/content.ts
+msgid "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted."
+msgstr "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "This row begins a step, so it needs “by”, with the step's rule and the rows it develops."

@@ -1111,6 +1111,45 @@ export async function collectFixtures(
     )}`,
     instructor,
   );
+  // An item with an upload nothing uses yet, so its row draws the delete
+  // control and its confirmation; and the same delete refused, for an item's
+  // only revision, which comes back as the item page with the reason on it.
+  const deletableItem = await appRequest(
+    createTestApp(),
+    "/content",
+    jsonRequest({ title: "Week two" }, instructor),
+    env,
+  );
+  const deletableItemId = (
+    (await deletableItem.json()) as { item: { id: string } }
+  ).item.id;
+  const deletableRevisions: string[] = [];
+
+  for (const sourceText of ["# Week two", "# Somebody else's notes"]) {
+    const saved = await appRequest(
+      createTestApp(),
+      `/content/${deletableItemId}/revisions`,
+      jsonRequest({ sourceText }, instructor),
+      env,
+    );
+
+    deletableRevisions.push(
+      ((await saved.json()) as { revision: { id: string } }).revision.id,
+    );
+  }
+
+  await add(
+    "content-item-deletable",
+    `/content/${deletableItemId}${noticeQuery("revisionDeleted")}`,
+    instructor,
+  );
+  await addPost(
+    "content-item-delete-refused",
+    `/content/revisions/${revisionId}/delete`,
+    {},
+    instructor,
+    400,
+  );
   await add(
     "content-revision",
     `/content/revisions/${revisionId}`,

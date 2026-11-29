@@ -14,6 +14,11 @@ first, then the proposed course-organization model.
 - A **content item** is a reusable library entry.
 - A **content revision** contains saved source and its compiled artifact.
   Revisions are immutable. A revision note describes the change to readers.
+  A revision nothing depends on can be deleted from the item page, as the
+  undo for a wrong upload. It must be private and must not be the item's
+  only revision. No assignment may place it, no correction-ledger entry may
+  record it, and no submission may have been made against it. A theory also
+  stays while any of its owner's lessons froze it.
 - An **assignment** places one revision in a course. Several assignments can
   use the same revision with different assessment settings.
 

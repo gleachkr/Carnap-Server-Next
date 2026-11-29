@@ -583,6 +583,7 @@ export const submissions = sqliteTable(
   },
   (table) => [
     index("submissions_attempt_id_idx").on(table.attemptId),
+    index("submissions_content_revision_id_idx").on(table.contentRevisionId),
     uniqueIndex("submissions_attempt_idempotency_unique").on(
       table.attemptId,
       table.idempotencyKey,

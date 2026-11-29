@@ -606,6 +606,20 @@ export interface UpdateContentRevisionDetailsInput {
   readonly details: string;
 }
 
+export interface DeleteUnusedRevisionInput {
+  readonly id: AppId;
+  /**
+   * For a theory: the address it is hosted at, and the owner whose lessons
+   * may have frozen it. The delete is then refused while any of that owner's
+   * revisions records the address among its system origins. Null for a
+   * lesson, which nothing can name by address.
+   */
+  readonly hostedAt: {
+    readonly ownerUserId: AppId;
+    readonly path: string;
+  } | null;
+}
+
 /**
  * Where an item's next revision goes: the number it takes, and whether the
  * source about to be saved is already there under this item.
@@ -716,6 +730,24 @@ export interface ContentStore {
   updateRevisionDetails(
     input: UpdateContentRevisionDetailsInput,
   ): Promise<ContentRevision>;
+  /**
+   * Which of these revisions something refers to: an assignment that places
+   * it, a correction-ledger entry that once did, or a submission made against
+   * it. A revision absent from the answer is one those three cannot stop
+   * being deleted. Theory pins (see {@link DeleteUnusedRevisionInput}) are
+   * not asked about here: answering for them reads every lesson's artifact
+   * row, which a page load should not do.
+   */
+  listReferencedRevisionIds(revisionIds: readonly AppId[]): Promise<AppId[]>;
+  /**
+   * Delete a revision that nothing depends on, as one statement: it must be
+   * private, must not be its item's only revision, and must be named by no
+   * assignment, ledger entry or submission — nor, for a theory, by the
+   * system origins of any of its owner's revisions. True when it was
+   * deleted; false when it is not there or any of that holds, so a
+   * reference made after the caller looked still wins.
+   */
+  deleteUnusedRevision(input: DeleteUnusedRevisionInput): Promise<boolean>;
   /**
    * Newest first. A revision list is a history, and the revision anyone is
    * looking for is nearly always the last one saved — so it reads the way a

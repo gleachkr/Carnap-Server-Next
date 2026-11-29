@@ -64,6 +64,14 @@ export interface SetRevisionSharingCommand {
   readonly shareSource: boolean;
 }
 
+/** What became of a request to delete a revision. */
+export interface DeleteRevisionOutcome {
+  /** The item the revision belongs, or belonged, to. */
+  readonly itemId: AppId;
+  /** Why the revision was kept, or null when it was deleted. */
+  readonly refusal: AppHttpError | null;
+}
+
 export interface CreateContentRevisionCommand {
   /**
    * Why this revision exists, in the author's words. Optional because a note
@@ -467,6 +475,114 @@ export class ContentService {
       details: trimmed,
       id: revision.id,
     });
+  }
+
+  /**
+   * Delete a revision nothing depends on: undo for an upload that went wrong
+   * (gh #22). A revision is otherwise immutable, and every reason this
+   * refuses is something that relies on it staying as it is:
+   *
+   * - it is shared, so somebody else may be reading it;
+   * - it is the item's only revision, which leaves archiving as the way to put
+   *   the item away;
+   * - an assignment places it, a correction-ledger entry recorded it, or a
+   *   submission was made against it; or, for a theory, one of the owner's
+   *   lessons froze it and names its address as where the text came from.
+   *
+   * The first two are told apart here, from what this has already read; the
+   * last is the store's single statement, which also refuses a reference made
+   * after this looked. A refusal comes back rather than being thrown, with the
+   * item, so a form can show the item page again with the reason on it; a
+   * stranger's revision still answers as `readRevision` does.
+   */
+  async deleteRevision(
+    actor: AuthenticatedActor,
+    revisionId: AppId,
+  ): Promise<DeleteRevisionOutcome> {
+    const revision = await this.ownRevision(actor, revisionId);
+    const refused = (refusal: AppHttpError): DeleteRevisionOutcome => ({
+      itemId: revision.itemId,
+      refusal,
+    });
+
+    if (revision.sharing !== "private") {
+      return refused(
+        new AppHttpError(
+          400,
+          "content_revision_shared",
+          deferred.i18n.t("Stop sharing this revision before you delete it."),
+        ),
+      );
+    }
+
+    const store = this.options.stores.content;
+    const siblings = await store.listRevisionsForItem(revision.itemId);
+
+    if (siblings.length <= 1) {
+      return refused(
+        new AppHttpError(
+          400,
+          "content_revision_only",
+          deferred.i18n.t(
+            "This is the item's only revision, so it cannot be deleted. Archive the item instead.",
+          ),
+        ),
+      );
+    }
+
+    const deleted = await store.deleteUnusedRevision({
+      hostedAt:
+        revision.sourceFormat === "mm0"
+          ? {
+              ownerUserId: actor.user.id,
+              path: hostedTheoryPath(revision.id),
+            }
+          : null,
+      id: revision.id,
+    });
+
+    if (!deleted) {
+      return refused(
+        new AppHttpError(
+          400,
+          "content_revision_in_use",
+          deferred.i18n.t(
+            "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted.",
+          ),
+        ),
+      );
+    }
+
+    return { itemId: revision.itemId, refusal: null };
+  }
+
+  /**
+   * Which of these revisions of one item {@link deleteRevision} would delete,
+   * so the item page offers the control only where it works. A theory's pins
+   * are left to the delete to find: answering for them here would read every
+   * lesson the owner has saved on each page load.
+   */
+  async deletableRevisionIds(
+    revisions: readonly ContentRevisionSummary[],
+  ): Promise<ReadonlySet<AppId>> {
+    if (revisions.length <= 1) {
+      return new Set();
+    }
+
+    const referenced = new Set(
+      await this.options.stores.content.listReferencedRevisionIds(
+        revisions.map((revision) => revision.id),
+      ),
+    );
+
+    return new Set(
+      revisions
+        .filter(
+          (revision) =>
+            revision.sharing === "private" && !referenced.has(revision.id),
+        )
+        .map((revision) => revision.id),
+    );
   }
 
   /**

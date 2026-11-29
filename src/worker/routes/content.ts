@@ -26,6 +26,7 @@ import type {
   ContentSourceFormat,
 } from "../domain/content";
 import { CONTENT_TITLE_MAX_LENGTH } from "../domain/content";
+import type { AppId } from "../domain/ids";
 import { type AppBindings, requireAuthenticated } from "../http";
 import { deferred } from "../i18n/deferred";
 import type { Translator } from "../i18n/translator";
@@ -232,6 +233,7 @@ function itemNotices(
       message: i18n.t("Revision details updated."),
       param: "detailsUpdated",
     },
+    { message: i18n.t("Revision deleted."), param: "revisionDeleted" },
   ];
 }
 
@@ -409,31 +411,50 @@ async function itemPage(context: Context<AppBindings>): Promise<Response> {
     return loginRedirect;
   }
 
-  const actor = requireAuthenticated(context);
-  const service = contentService(context);
-  const itemId = requiredParam(context, "itemId");
-  const url = new URL(context.req.url);
-
   try {
-    const item = await service.getItem(actor, itemId);
-    const revisions = await service.listRevisions(actor, itemId);
-    // The latest revision is the one a new save replaces, so it is the one
-    // whose theories saving again would bring up to date.
-    const latest = revisions[0];
-
-    return renderContentItem(context, {
-      canAuthor: canAuthorContent(actor),
-      item,
-      notices: collectNotices(itemNotices(context.get("i18n")), url),
-      outdatedTheories:
-        latest === undefined
-          ? []
-          : await service.outdatedTheories(actor, latest.systemOrigins),
-      revisions,
-    });
+    return await renderItemPage(context, requiredParam(context, "itemId"));
   } catch (error) {
     return contentReadFailure(context, error);
   }
+}
+
+/**
+ * The item page itself, for `itemPage` and for a form on it that was refused
+ * and comes back with the reason: the same page, with the error above it.
+ */
+async function renderItemPage(
+  context: Context<AppBindings>,
+  itemId: AppId,
+  failure?: AppHttpError,
+): Promise<Response> {
+  const actor = requireAuthenticated(context);
+  const service = contentService(context);
+  const url = new URL(context.req.url);
+  const i18n = context.get("i18n");
+  const item = await service.getItem(actor, itemId);
+  const revisions = await service.listRevisions(actor, itemId);
+  const canAuthor = canAuthorContent(actor);
+  // The latest revision is the one a new save replaces, so it is the one
+  // whose theories saving again would bring up to date.
+  const latest = revisions[0];
+
+  return renderContentItem(context, {
+    canAuthor,
+    deletableRevisionIds: canAuthor
+      ? await service.deletableRevisionIds(revisions)
+      : new Set(),
+    failure:
+      failure === undefined
+        ? undefined
+        : { message: failure.localize(i18n), status: failure.status },
+    item,
+    notices: collectNotices(itemNotices(i18n), url),
+    outdatedTheories:
+      latest === undefined
+        ? []
+        : await service.outdatedTheories(actor, latest.systemOrigins),
+    revisions,
+  });
 }
 
 /**
@@ -532,6 +553,30 @@ async function setDetailsFromForm(
     );
 
     return redirect(`/content/${revision.itemId}?detailsUpdated=1`);
+  } catch (error) {
+    return contentReadFailure(context, error);
+  }
+}
+
+/**
+ * Delete, from the confirmation on the revision's row. Back to the item page
+ * either way: with a notice when the revision is gone, and with the reason in
+ * place of the notice when it was kept.
+ */
+async function deleteRevisionFromForm(
+  context: Context<AppBindings>,
+): Promise<Response> {
+  const actor = requireAuthenticated(context);
+
+  try {
+    const outcome = await contentService(context).deleteRevision(
+      actor,
+      requiredParam(context, "revisionId"),
+    );
+
+    return outcome.refusal === null
+      ? redirect(`/content/${outcome.itemId}?revisionDeleted=1`)
+      : await renderItemPage(context, outcome.itemId, outcome.refusal);
   } catch (error) {
     return contentReadFailure(context, error);
   }
@@ -1031,6 +1076,27 @@ contentRoutes.post("/revisions/:revisionId/details", async (context) => {
   );
 
   return context.json({ revision: publicRevision(revision) });
+});
+
+contentRoutes.post("/revisions/:revisionId/delete", async (context) => {
+  if (isFormSubmission(context)) {
+    return deleteRevisionFromForm(context);
+  }
+
+  const actor = requireAuthenticated(context);
+  const revisionId = requiredParam(context, "revisionId");
+  const outcome = await contentService(context).deleteRevision(
+    actor,
+    revisionId,
+  );
+
+  if (outcome.refusal !== null) {
+    throw outcome.refusal;
+  }
+
+  return context.json({
+    deleted: { id: revisionId, itemId: outcome.itemId },
+  });
 });
 
 contentRoutes.get("/revisions/:revisionId/document", (context) =>
