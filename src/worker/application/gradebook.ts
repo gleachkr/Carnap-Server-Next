@@ -24,7 +24,7 @@ import { requireCourseRole, requireCourseStaff } from "./authorization";
 import { type ManifestPoints, parseManifestPoints } from "./content/artifact";
 import { AppHttpError, contentRevisionNotFound } from "./errors";
 import { planGradeJobForSubject } from "./grade-passback";
-import { effectivePolicyAssignment } from "./policies";
+import { effectivePolicyAssignment, isActiveAttempt } from "./policies";
 import type {
   AppStores,
   AssignmentScoreLedgerWrite,
@@ -91,6 +91,12 @@ export interface StudentScorecardEntry {
 export interface StudentAssignmentProgress {
   readonly answered: number;
   readonly assignmentId: AppId;
+  /**
+   * Whether that latest attempt is still open. A student who has begun and
+   * answered nothing yet has started all the same, and on a timed attempt
+   * the clock is running: "Not started" would be wrong just when it matters.
+   */
+  readonly attemptOpen: boolean;
   readonly questions: number;
 }
 
@@ -796,6 +802,7 @@ function assignmentProgress(
   assignment: Assignment,
   userId: AppId,
   inputs: ScoringInputs,
+  now: Timestamp,
 ): StudentAssignmentProgress {
   const exercises = exercisesFor(inputs, assignment);
   const counted = new Set(exercises.map((exercise) => exercise.id));
@@ -809,6 +816,7 @@ function assignmentProgress(
   return {
     answered: answered.size,
     assignmentId: assignment.id,
+    attemptOpen: latest !== undefined && isActiveAttempt(latest, now),
     questions: exercises.length,
   };
 }
@@ -1420,7 +1428,7 @@ export class GradebookService {
       progress: assignments
         .filter((assignment) => assignment.assessmentMode !== "none")
         .map((assignment) =>
-          assignmentProgress(assignment, actor.user.id, inputs),
+          assignmentProgress(assignment, actor.user.id, inputs, now),
         ),
     };
   }

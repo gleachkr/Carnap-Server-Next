@@ -198,6 +198,13 @@ describe("the student course page", () => {
         revisionId,
         { dueAt: at(4), title: "All answered" },
       );
+      const opened = await publishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+        { dueAt: at(5), title: "Opened only" },
+      );
 
       await publishedAssignment(env, instructor, courseId, revisionId, {
         dueAt: at(-3),
@@ -233,6 +240,8 @@ describe("the student course page", () => {
 
       await answer(env, student, courseId, done, doneAttempt, "q1");
       await answer(env, student, courseId, done, doneAttempt, "q2");
+      // Begun, nothing answered yet: started all the same.
+      await startAttempt(env, student, courseId, opened);
 
       const { html, status } = await page(
         env,
@@ -264,6 +273,7 @@ describe("the student course page", () => {
       );
 
       expect(row(html, "Due later")).toContain("Not started");
+      expect(row(html, "Opened only")).toContain("In progress · 0 of 2");
       expect(row(html, "All answered")).toContain("Completed");
       expect(row(html, "Missed one")).toContain(
         '<span class="work-status-danger">Nothing submitted</span>',

@@ -59,7 +59,7 @@ function workStatus(
     assignment.dueAt !== null &&
     assignment.dueAt <= now;
 
-  if (progress.answered === 0) {
+  if (progress.answered === 0 && (overdue || !progress.attemptOpen)) {
     return { kind: overdue ? "not-submitted" : "not-started" };
   }
 
