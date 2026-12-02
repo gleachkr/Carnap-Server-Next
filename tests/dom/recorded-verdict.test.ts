@@ -6,7 +6,11 @@ import {
   CORRECTNESS_MARK_GLYPHS,
 } from "../../src/worker/exercise-kit/correctness-mark";
 import { EXERCISE_RUNTIME_SCRIPT } from "../../src/worker/web/assignment-scripts";
-import { LOCAL_TIMESTAMP_FIELDS } from "../../src/worker/web/timestamp-formats";
+import {
+  LOCAL_TIMESTAMP_FIELDS,
+  THIS_YEAR_TIMESTAMP_FIELDS,
+  TODAY_TIMESTAMP_FIELDS,
+} from "../../src/worker/web/timestamp-formats";
 
 /**
  * The correctness mark for work the server already holds.
@@ -18,10 +22,13 @@ import { LOCAL_TIMESTAMP_FIELDS } from "../../src/worker/web/timestamp-formats";
  * not, so it reads the verdict the server sends instead, and a mark that went
  * permanently idle would otherwise be invisible until someone looked at a page.
  */
+const SUBMITTED_AT = "2025-08-07T12:00:00.000Z";
+
 function pageWith(
   evaluation: unknown,
   strings: object = {},
   points?: number,
+  submittedAt = SUBMITTED_AT,
 ): string {
   // `undefined` is no submission at all, as the server sends it: no entry.
   const state = {
@@ -33,7 +40,7 @@ function pageWith(
               evaluation,
               submission: {
                 exerciseId: "q1",
-                submittedAt: "2026-08-07T12:00:00.000Z",
+                submittedAt,
               },
             },
           },
@@ -78,9 +85,11 @@ function pageWith(
 /**
  * The submission time as the runtime writes it: the reader's own clock, in the
  * page's language (the test process's zone and, with no payload, its locale).
+ * From a year that is over, so written in full; the shorter forms are pinned
+ * below.
  */
 const AT = new Intl.DateTimeFormat(undefined, LOCAL_TIMESTAMP_FIELDS).format(
-  new Date("2026-08-07T12:00:00.000Z"),
+  new Date(SUBMITTED_AT),
 );
 
 const recorded = (fields: Record<string, unknown>) => ({
@@ -166,7 +175,7 @@ describe("the points on the status line", () => {
 describe("the submission time", () => {
   test("is written in the reader's clock and the page's language, not as ISO", () => {
     const at = new Intl.DateTimeFormat("de", LOCAL_TIMESTAMP_FIELDS).format(
-      new Date("2026-08-07T12:00:00.000Z"),
+      new Date(SUBMITTED_AT),
     );
 
     expect(
@@ -175,5 +184,42 @@ describe("the submission time", () => {
         submittedAt: "Abgegeben am {when}.",
       }),
     ).toBe(`${CORRECTNESS_MARK_GLYPHS.idle}|Abgegeben am ${at}.`);
+  });
+});
+
+describe("the submission time on the status line", () => {
+  const line = (submittedAt: Date) =>
+    pageWith(
+      recorded({ verdict: "correct" }),
+      {},
+      0,
+      submittedAt.toISOString(),
+    );
+  const written = (fields: Intl.DateTimeFormatOptions, date: Date) =>
+    `Submitted at ${new Intl.DateTimeFormat(undefined, fields).format(date)}.`;
+
+  test("drops the date for work in today", () => {
+    const now = new Date();
+
+    expect(line(now)).toEndWith(written(TODAY_TIMESTAMP_FIELDS, now));
+  });
+
+  test("drops the year for work in this year", () => {
+    const now = new Date();
+    // Another day of this year: New Year's Day, unless that is today.
+    const day =
+      now.getMonth() === 0 && now.getDate() === 1
+        ? new Date(now.getFullYear(), 11, 31, 12)
+        : new Date(now.getFullYear(), 0, 1, 12);
+
+    expect(line(day)).toEndWith(written(THIS_YEAR_TIMESTAMP_FIELDS, day));
+    expect(line(day)).not.toContain(String(now.getFullYear()));
+  });
+
+  test("keeps the year for work in another", () => {
+    const day = new Date(new Date().getFullYear() - 1, 5, 1, 12);
+
+    expect(line(day)).toEndWith(written(LOCAL_TIMESTAMP_FIELDS, day));
+    expect(line(day)).toContain(String(day.getFullYear()));
   });
 });

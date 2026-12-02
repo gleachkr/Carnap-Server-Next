@@ -10,11 +10,30 @@
 /**
  * The reader's own clock: "Jul 6, 2026, 3:19 PM". What the shell writes into
  * every `<time>` element, and what the exercise status line writes in a
- * content document, which has no shell script to lean on.
+ * content document, which has no shell script to lean on, for work from
+ * another year.
  */
 export const LOCAL_TIMESTAMP_FIELDS = {
   dateStyle: "medium",
   timeStyle: "short",
+} as const satisfies Intl.DateTimeFormatOptions;
+
+/**
+ * The exercise status line's forms short of what the reader already knows:
+ * "3:19 PM" for work in today, "Nov 28, 3:19 PM" for work in this year, and
+ * `LOCAL_TIMESTAMP_FIELDS` for any other. The line says when the reader's own
+ * work went in, so the year, and usually the date, are noise. The month goes
+ * only with the day: a bare day of the month reads as nothing.
+ */
+export const TODAY_TIMESTAMP_FIELDS = {
+  timeStyle: "short",
+} as const satisfies Intl.DateTimeFormatOptions;
+
+export const THIS_YEAR_TIMESTAMP_FIELDS = {
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  month: "short",
 } as const satisfies Intl.DateTimeFormatOptions;
 
 /**

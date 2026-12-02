@@ -7,7 +7,11 @@ import {
   CORRECTNESS_MARK_GLYPHS,
   CORRECTNESS_MARK_LABEL_ATTRIBUTES,
 } from "../exercise-kit/correctness-mark";
-import { LOCAL_TIMESTAMP_FIELDS } from "./timestamp-formats";
+import {
+  LOCAL_TIMESTAMP_FIELDS,
+  THIS_YEAR_TIMESTAMP_FIELDS,
+  TODAY_TIMESTAMP_FIELDS,
+} from "./timestamp-formats";
 import {
   ATTEMPT_TIMER_UI_STRINGS_ATTRIBUTE,
   EXERCISE_UI_STRINGS_ATTRIBUTE,
@@ -112,20 +116,43 @@ ${readStringsPrelude(EXERCISE_UI_STRINGS_ATTRIBUTE)}
     );
   }
 
-  // The reader's own clock, in the page's language, and the same form the
-  // shell gives every <time> element — the server's first paint of this line
-  // is in UTC, since it cannot know the zone.
-  const submittedFormat = new Intl.DateTimeFormat(
-    S.locale || undefined,
-    ${JSON.stringify(LOCAL_TIMESTAMP_FIELDS)},
-  );
+  // The reader's own clock, in the page's language — the server's first paint
+  // of this line is in UTC, since it cannot know the zone — and short of what
+  // the reader already knows: no date for work in today, no year for work in
+  // this one.
+  const submittedLocale = S.locale || undefined;
+  const submittedFormats = {
+    today: new Intl.DateTimeFormat(
+      submittedLocale,
+      ${JSON.stringify(TODAY_TIMESTAMP_FIELDS)},
+    ),
+    thisYear: new Intl.DateTimeFormat(
+      submittedLocale,
+      ${JSON.stringify(THIS_YEAR_TIMESTAMP_FIELDS)},
+    ),
+    full: new Intl.DateTimeFormat(
+      submittedLocale,
+      ${JSON.stringify(LOCAL_TIMESTAMP_FIELDS)},
+    ),
+  };
 
   function submittedText(timestamp) {
     const date = new Date(timestamp);
 
-    return Number.isNaN(date.getTime())
-      ? String(timestamp)
-      : submittedFormat.format(date);
+    if (Number.isNaN(date.getTime())) {
+      return String(timestamp);
+    }
+
+    const now = new Date();
+
+    if (date.getFullYear() !== now.getFullYear()) {
+      return submittedFormats.full.format(date);
+    }
+
+    return date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate()
+      ? submittedFormats.today.format(date)
+      : submittedFormats.thisYear.format(date);
   }
 
   // \`points\` is the exercise's declared value, from the form's data-points:
