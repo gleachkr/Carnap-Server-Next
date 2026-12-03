@@ -93,9 +93,9 @@ export type EvaluationForScoring = Pick<
  * equals. Voided evaluations are skipped. Null when nothing is left.
  *
  * One answer for the gradebook's totals, the student's results page, and the
- * approve-the-autograde action, which is what makes the three agree: a score
- * a student reads is the score that was recorded, and approving what they
- * see records what they see.
+ * review queue, which is what makes the three agree: a score a student reads
+ * is the score that was recorded, and the queue's grading field starts from
+ * it, so approving what a grader sees records what the student sees.
  */
 export function effectiveEvaluation<E extends EvaluationForScoring>(
   evaluations: readonly E[],

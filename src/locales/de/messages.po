@@ -187,6 +187,10 @@ msgstr "{count, plural, one {# Versuch} other {# Versuche}}"
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr "{count, plural, one {# studierende Person hat einen Versuch zu dieser Aufgabe.} other {# Studierende haben Versuche zu dieser Aufgabe.}} Wenn Sie die Veröffentlichung zurücknehmen, werden alle zurückgesetzt: Die Arbeit der Studierenden bleibt gespeichert, zählt aber nicht mehr für eine Note."
 
+#: src/worker/web/assignment-detail.tsx
+msgid "{count} unreviewed"
+msgstr "{count} ungeprüft"
+
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
 msgstr "{date}: {details}"
@@ -367,6 +371,10 @@ msgstr "{penalty} Arbeiten, die bis zu {minutes} Minuten nach dem Fälligkeitsze
 #: src/worker/web/profile.tsx
 msgid "{platform} has a different address for you: {address}"
 msgstr "{platform} hat eine andere Adresse für Sie: {address}"
+
+#: src/worker/web/assignment-detail.tsx
+msgid "{points, plural, one {# point} other {# points}}"
+msgstr "{points, plural, one {# Punkt} other {# Punkte}}"
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
@@ -629,8 +637,8 @@ msgid "A submission cannot be accepted for this attempt."
 msgstr "Für diesen Versuch kann keine Abgabe akzeptiert werden."
 
 #: src/worker/web/assignment-detail.tsx
-msgid "A submission waiting for a grade opens with its grading form. Going to the next submission opens its form and puts you in its score."
-msgstr "Eine Abgabe, die auf eine Bewertung wartet, öffnet sich mit ihrem Bewertungsformular. Beim Wechsel zur nächsten Abgabe öffnet sich deren Formular, und Sie stehen in ihrem Punktefeld."
+msgid "A submission waiting for a grade opens with its grading form, its score filled in where the checker gave one. Approve records the score in the field, as it is or as you change it. Going to the next submission opens its form and puts you in its score."
+msgstr "Eine Abgabe, die auf eine Bewertung wartet, öffnet sich mit ihrem Bewertungsformular; die Punktzahl ist bereits eingetragen, wenn die automatische Prüfung eine vergeben hat. „Bestätigen“ übernimmt die Punktzahl im Feld, unverändert oder so, wie Sie sie ändern. Beim Wechsel zur nächsten Abgabe öffnet sich deren Formular, und der Cursor steht in ihrem Punktefeld."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A syntax tree exercise needs a sentence to decompose, written as a list item: “- P ∧ Q”."
@@ -863,10 +871,6 @@ msgstr "Hier einen Block hinzufügen"
 msgid "Add a hypothesis above the line"
 msgstr "Fügt eine Hypothese über der Zeile hinzu"
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Add a manual evaluation"
-msgstr "Manuelle Bewertung hinzufügen"
-
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Add a premise above the line"
 msgstr "Fügt eine Prämisse über der Zeile hinzu"
@@ -910,10 +914,6 @@ msgstr "Hypothese hinzufügen"
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Add hypothesis (h)"
 msgstr "Hypothese hinzufügen (h)"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Add manual evaluation"
-msgstr "Manuelle Bewertung speichern"
 
 #: src/worker/web/admin.tsx
 msgid "Add membership"
@@ -1111,17 +1111,26 @@ msgstr "Regel darunter anwenden"
 msgid "Apply rule below (b)"
 msgstr "Regel darunter anwenden (b)"
 
+#. The button on a review queue row that records the score in the field, filled in with the automatic score or typed by the grader, as the grade.
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve score"
-msgstr "Punktzahl bestätigen"
+msgid "Approve (grade)"
+msgstr "Bestätigen"
+
+#: src/worker/web/ui-strings.ts
+msgid "Approve all ({count})"
+msgstr "Alle bestätigen ({count})"
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve the autograded score as final"
-msgstr "Die automatisch ermittelte Punktzahl als endgültig bestätigen"
+msgid "Approve the score (from the score field)"
+msgstr "Die Punktzahl bestätigen (aus dem Punktefeld)"
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve the autograded score, then go to the next submission"
-msgstr "Die automatisch ermittelte Punktzahl bestätigen und zur nächsten Abgabe wechseln"
+msgid "Approve the score, then go to the next submission"
+msgstr "Die Punktzahl bestätigen und zur nächsten Abgabe wechseln"
+
+#: src/worker/web/ui-strings.ts
+msgid "Approving…"
+msgstr "Wird bestätigt…"
 
 #: src/worker/web/components.tsx
 msgid "Archive {name}"
@@ -1326,10 +1335,6 @@ msgstr "URL für Authentifizierungsanfragen"
 #: src/worker/web/labels.ts
 msgid "Auto-graded"
 msgstr "Automatisch bewertet"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Autograded score approved."
-msgstr "Automatisch ermittelte Punktzahl bestätigt."
 
 #. Lowercase, mid-line: the tail of a line like 12/15 · automatic. The score came from the autograder.
 #: src/worker/web/labels.ts
@@ -1552,6 +1557,10 @@ msgstr "Adresse ändern"
 #: src/worker/web/profile.tsx
 msgid "Change email address"
 msgstr "E-Mail-Adresse ändern"
+
+#: src/worker/web/assignment-detail.tsx
+msgid "Change grade"
+msgstr "Bewertung ändern"
 
 #: src/worker/web/about.tsx
 #: src/worker/web/admin.tsx
@@ -2768,6 +2777,10 @@ msgstr "Übungs-IDs müssen zwischen 1 und 200 Zeichen lang sein."
 #: src/worker/application/content/registry.ts
 msgid "Exercise kind {kind} is not supported."
 msgstr "Die Übungsart {kind} wird nicht unterstützt."
+
+#: src/worker/web/assignment-detail.tsx
+msgid "Exercise not recorded"
+msgstr "Übung nicht erfasst"
 
 #: src/worker/routes/assignments.ts
 msgid "Exercise not reinstated"
@@ -4134,10 +4147,6 @@ msgid "Not now"
 msgstr "Jetzt nicht"
 
 #: src/worker/web/assignment-detail.tsx
-msgid "not recorded"
-msgstr "nicht erfasst"
-
-#: src/worker/web/assignment-detail.tsx
 msgid "Not set"
 msgstr "Nicht gesetzt"
 
@@ -5136,6 +5145,7 @@ msgstr "Die Zeilen {first} und {second} schließen diesen Ast, er kann also nich
 msgid "Rows {rows} close this branch, so it cannot be marked open."
 msgstr "Die Zeilen {rows} schließen diesen Ast, er kann also nicht als offen markiert werden."
 
+#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/components.tsx
 msgid "Rubric"
 msgstr "Bewertungsraster"
@@ -5198,14 +5208,6 @@ msgstr "Einstellungen speichern"
 #: src/worker/web/content.tsx
 msgid "Save sharing"
 msgstr "Freigabe speichern"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Save the grade (from the score field)"
-msgstr "Bewertung speichern (im Punktefeld)"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Save the grade, then go to the next submission"
-msgstr "Bewertung speichern und zur nächsten Abgabe wechseln"
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Say which row this row comes from: type that row's number in the margin."
@@ -5611,10 +5613,6 @@ msgstr "Während diese Aufgabe veröffentlicht war, haben Studierende Versuche u
 msgid "Subject"
 msgstr "Subjekt"
 
-#: src/worker/routes/assignments.ts
-msgid "Submission not approved"
-msgstr "Abgabe nicht bestätigt"
-
 #: src/worker/web/admin.tsx
 #: src/worker/web/assignments.tsx
 #: src/worker/web/gradebook.tsx
@@ -5632,10 +5630,6 @@ msgstr "Abgeben"
 #: src/worker/web/labels.ts
 msgid "Submitted"
 msgstr "Abgegeben"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Submitted {when}"
-msgstr "Abgegeben {when}"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/ui-strings.ts
@@ -6560,10 +6554,6 @@ msgstr "Für diese E-Mail-Adresse gibt es kein Konto. Konten auf dieser Website 
 #: src/worker/application/auth.ts
 msgid "There is no account for this email address. To create one, open the enrollment link your instructor gave you and sign in from there."
 msgstr "Für diese E-Mail-Adresse gibt es kein Konto. Um eines anzulegen, öffnen Sie den Einschreibelink, den Sie von Ihrer Lehrperson erhalten haben, und melden Sie sich von dort aus an."
-
-#: src/worker/application/manual-grading.ts
-msgid "There is no autograded score to approve on this submission."
-msgstr "Für diese Abgabe gibt es keine automatisch ermittelte Punktzahl, die bestätigt werden könnte."
 
 #: src/worker/exercises/world/strings.ts
 msgid "There is no block for me to choose for {variable}, so you win."

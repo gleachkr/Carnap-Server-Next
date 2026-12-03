@@ -126,11 +126,13 @@ export const StatusBadge: FC<{
  * A submitted answer as the grader or student sees it: labeled values when
  * the exercise type provides structured details (selected options, response
  * text), otherwise the one-line summary. The rubric rides along for manual
- * graders.
+ * graders, unless `rubric` is false: the review queue says it once for every
+ * answer to the exercise.
  */
-export const AnswerReview: FC<{ readonly review: ExerciseAnswerReview }> = ({
-  review,
-}) => {
+export const AnswerReview: FC<{
+  readonly review: ExerciseAnswerReview;
+  readonly rubric?: boolean;
+}> = ({ review, rubric = true }) => {
   const i18n = useI18n();
 
   return (
@@ -149,7 +151,7 @@ export const AnswerReview: FC<{ readonly review: ExerciseAnswerReview }> = ({
           ))}
         </dl>
       )}
-      {review.rubricHtml === undefined ? null : (
+      {!rubric || review.rubricHtml === undefined ? null : (
         <section class="exercise-rubric">
           <h4>{i18n.t("Rubric")}</h4>
           <div>{raw(review.rubricHtml)}</div>

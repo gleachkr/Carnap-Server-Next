@@ -262,6 +262,11 @@ function countOccurrences(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
 
+/** The review queue's first score field, as the server drew it. */
+function scoreFieldOf(html: string): string {
+  return /<input[^>]*name="score"[^>]*>/.exec(html)?.[0] ?? "";
+}
+
 describe("multiple-choice submissions", () => {
   test("an active attempt renders only inline assignment content", async () => {
     await withStorage(async (_storage, env) => {
@@ -1635,7 +1640,7 @@ Fill it in.
     ).toBe(false);
   });
 
-  test("approving an autograded score clears it from the review queue", async () => {
+  test("the grading field starts from the autograded score, and approving it clears the row", async () => {
     await withStorage(async ({ db }, env) => {
       const instructor = await login(env, "approve-teacher@example.test");
       const student = await login(env, "approve-student@example.test");
@@ -1694,11 +1699,26 @@ Choose yes.
         "automatic",
       );
       const submissionId = before.submissions[0]?.submission.id ?? "";
+      const html = await (
+        await appRequest(
+          createTestApp(),
+          listPath,
+          {
+            headers: { Accept: "text/html", Cookie: instructor.cookieHeader },
+          },
+          env,
+        )
+      ).text();
+
+      // The row's one button approves the field, and the field holds the
+      // checker's score until the grader changes it.
+      expect(scoreFieldOf(html)).toContain('value="0"');
+      expect(html).toContain(">Approve</button>");
 
       const approveResponse = await appRequest(
         createTestApp(),
-        `${listPath}/${submissionId}/approve`,
-        jsonRequest({}, instructor),
+        `${listPath}/${submissionId}/evaluations`,
+        jsonRequest({ score: 0 }, instructor),
         env,
       );
 
@@ -1713,8 +1733,8 @@ Choose yes.
         )
       ).json()) as InstructorReviewSubmissionsResponse;
 
-      // Approval records a manual evaluation copying the autograded score, so
-      // the submission now reads as reviewed and leaves the queue.
+      // Approval records the field's score as the grader's, so the
+      // submission now reads as reviewed and leaves the queue.
       expect(after.submissions[0]?.needsReview).toBe(false);
       expect(after.submissions[0]?.evaluation?.evaluatorKind).toBe("manual");
       expect(after.submissions[0]?.evaluation?.score).toBe(0);
@@ -1726,25 +1746,23 @@ Choose yes.
 
       expect(evaluationCount?.count).toBe(2);
 
-      // Approving again is a no-op: the existing sign-off stands, unduplicated.
-      const reapprove = await appRequest(
-        createTestApp(),
-        `${listPath}/${submissionId}/approve`,
-        jsonRequest({}, instructor),
-        env,
-      );
+      // Once graded, the field starts from that grade.
+      const graded = await (
+        await appRequest(
+          createTestApp(),
+          `${listPath}?review=all`,
+          {
+            headers: { Accept: "text/html", Cookie: instructor.cookieHeader },
+          },
+          env,
+        )
+      ).text();
 
-      expect(reapprove.status).toBe(201);
-
-      const evaluationCountAfter = await db
-        .prepare("SELECT COUNT(1) AS count FROM evaluations")
-        .first<{ count: number }>();
-
-      expect(evaluationCountAfter?.count).toBe(2);
+      expect(scoreFieldOf(graded)).toContain('value="0"');
     });
   });
 
-  test("a free response has no autograded score to approve", async () => {
+  test("a free response's grading field starts empty, with no score to approve", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(
         env,
@@ -1797,16 +1815,19 @@ Explain the proof.
       ).json()) as InstructorReviewSubmissionsResponse;
 
       expect(list.submissions[0]?.needsReview).toBe(true);
-      const submissionId = list.submissions[0]?.submission.id ?? "";
 
-      const approveResponse = await appRequest(
-        createTestApp(),
-        `${listPath}/${submissionId}/approve`,
-        jsonRequest({}, instructor),
-        env,
-      );
+      const html = await (
+        await appRequest(
+          createTestApp(),
+          listPath,
+          {
+            headers: { Accept: "text/html", Cookie: instructor.cookieHeader },
+          },
+          env,
+        )
+      ).text();
 
-      expect(approveResponse.status).toBe(400);
+      expect(scoreFieldOf(html)).not.toContain("value=");
     });
   });
 
@@ -1991,11 +2012,11 @@ Choose yes.
       ).text();
 
       // The default view leads with the needs-review filter and offers the
-      // one-click approval on the waiting submission.
+      // waiting submission's automatic score to approve.
       expect(defaultView).toContain("Unreviewed (");
       expect(defaultView).toContain('class="review-count-needs">1</span>');
       expect(defaultView).toContain("All (1)");
-      expect(defaultView).toContain('class="approve-score"');
+      expect(scoreFieldOf(defaultView)).toContain('value="0"');
       // The review actions are enhanced to submit without a full reload; the
       // hooks the script reconciles against ride along with the page, and the
       // script itself is linked.
@@ -2003,7 +2024,6 @@ Choose yes.
         'class="segmented review-filter" data-filter=',
       );
       expect(defaultView).toContain(REVIEW_SCRIPT_ASSET.href);
-      expect(REVIEW_SCRIPT).toContain("form.approve-score-form");
       expect(REVIEW_SCRIPT).toContain("form.manual-evaluation-form");
       // The review state travels as a value, not as the displayed word: the
       // server's reply to a grade names each try's state as a value, the script
@@ -2685,23 +2705,18 @@ Explain the rule.
         list.submissions.filter((entry) => entry.needsReview),
       ).toHaveLength(1);
 
-      // Nor will the server take a grade for it, by either route.
-      for (const [path, body] of [
-        ["evaluations", { score: 4 }],
-        ["approve", {}],
-      ] as const) {
-        const refused = await appRequest(
-          createTestApp(),
-          `${base}/submissions/${voided?.submission.id}/${path}`,
-          jsonRequest(body, instructor),
-          env,
-        );
+      // Nor will the server take a grade for it.
+      const refused = await appRequest(
+        createTestApp(),
+        `${base}/submissions/${voided?.submission.id}/evaluations`,
+        jsonRequest({ score: 4 }, instructor),
+        env,
+      );
 
-        expect(refused.status).toBe(400);
-        expect(
-          ((await refused.json()) as { error: { code: string } }).error.code,
-        ).toBe("attempt_voided");
-      }
+      expect(refused.status).toBe(400);
+      expect(
+        ((await refused.json()) as { error: { code: string } }).error.code,
+      ).toBe("attempt_voided");
     });
   });
 });
@@ -2797,18 +2812,15 @@ Continue.
       expect(cards.every((index) => index !== -1)).toBe(true);
       expect([...cards].sort((left, right) => left - right)).toEqual(cards);
 
-      // Each card names its exercise the same way: the title, else the id.
-      const metaLines = [
+      // One sheet per exercise, in the same order, each named the same way:
+      // the title, else the id.
+      const groupTitles = [
         ...new JSDOM(queue).window.document.querySelectorAll(
-          ".submission-review-meta",
+          ".review-group .sheet-header h2",
         ),
-      ].map((meta) => meta.textContent?.split(" · ")[0]);
+      ].map((heading) => heading.textContent);
 
-      expect(metaLines).toEqual([
-        "Opening question",
-        "Opening question",
-        "Exercise alpha",
-      ]);
+      expect(groupTitles).toEqual(["Opening question", "Exercise alpha"]);
 
       // The form offers each exercise by its title where it has one, and
       // each student by name, both in queue order.
@@ -3003,14 +3015,14 @@ Choose yes.
       ).toBe(1);
 
       // The wrong tries are on file under All, said not to count, with no
-      // one-click approval of a score that decides nothing.
+      // grading form held open for a score that decides nothing.
       const all = await page("?review=all");
 
       expect(countOccurrences(all, 'data-review-state="not-counted"')).toBe(
         2,
       );
       expect(all).toContain(">Does not count</span>");
-      expect(all).not.toContain('class="approve-score-form"');
+      expect(all).not.toContain('<details class="manual-evaluation" open');
     });
   });
 
@@ -3246,7 +3258,7 @@ describe("grading in place on the review queue", () => {
       },
       grade: async (text, score) => {
         const card = [
-          ...window.document.querySelectorAll(".submission-review-card"),
+          ...window.document.querySelectorAll(".review-row"),
         ].find((candidate) => candidate.textContent?.includes(text));
         const form = card?.querySelector(
           "form.manual-evaluation-form",
@@ -3335,7 +3347,7 @@ Explain the rule.
       const document = page.window.document;
       const read = () => ({
         active: document.querySelector(".review-count-active")?.textContent,
-        cards: [...document.querySelectorAll(".submission-review-card")].map(
+        cards: [...document.querySelectorAll(".review-row")].map(
           (card) =>
             `${card.querySelector(".answer-review")?.textContent?.replace("Response", "")}: ${card.querySelector(".review-state-label")?.textContent}`,
         ),
@@ -3359,7 +3371,7 @@ Explain the rule.
 
       // Ctrl+Enter in the feedback saves the grade with it and moves on: the
       // next card's form opens, with its score field focused.
-      const cards = [...document.querySelectorAll(".submission-review-card")];
+      const cards = [...document.querySelectorAll(".review-row")];
       const firstForm = cards[0]?.querySelector(
         "form.manual-evaluation-form",
       ) as HTMLFormElement;
@@ -3424,7 +3436,7 @@ Explain the rule.
     });
   });
 
-  test("names its keys in a (?) panel, and approves and moves on with Ctrl+Shift+Enter", async () => {
+  test("names its keys in a (?) panel, and approves and moves on with Ctrl+Enter", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "approve-teacher@example.test");
       const student = await login(env, "approve-student@example.test");
@@ -3495,10 +3507,9 @@ Choose yes again.
       ).toEqual([
         ["Enter", null],
         ["Ctrl-Enter", "Cmd-Enter"],
-        ["Ctrl-Shift-Enter", "Cmd-Shift-Enter"],
       ]);
 
-      const cards = [...document.querySelectorAll(".submission-review-card")];
+      const cards = [...document.querySelectorAll(".review-row")];
       const firstScore = cards[0]?.querySelector(
         "[name=score]",
       ) as HTMLInputElement;
@@ -3506,15 +3517,14 @@ Choose yes again.
         "[name=score]",
       ) as HTMLInputElement;
 
-      // From the empty score field: the approval needs no score, and the
-      // grading form is not asked to validate.
+      // From the score field, which holds the automatic score.
+      expect(firstScore.value).toBe("0");
       firstScore.dispatchEvent(
         new page.window.KeyboardEvent("keydown", {
           bubbles: true,
           cancelable: true,
           ctrlKey: true,
           key: "Enter",
-          shiftKey: true,
         }),
       );
       await page.settle();
@@ -3526,6 +3536,144 @@ Choose yes again.
         "1",
       );
       expect(document.activeElement).toBe(nextScore);
+    });
+  });
+
+  test("groups the queue by exercise, and approves a group's scores from its foot", async () => {
+    await withStorage(async (_storage, env) => {
+      const instructor = await login(env, "group-teacher@example.test");
+      const students = [
+        await login(env, "group-student-1@example.test"),
+        await login(env, "group-student-2@example.test"),
+      ];
+      const courseId = await createCourse(env, instructor);
+      const revisionId = await createRevision(
+        env,
+        instructor,
+        `# Lesson
+
+::::multiple-choice{#q1 title="First" points="2" exam}
+Choose yes.
+
+- [x] yes | Yes
+- [ ] no | No
+::::
+
+::::multiple-choice{#q2 title="Second" points="1" exam}
+Choose yes again.
+
+- [x] yes | Yes
+- [ ] no | No
+::::`,
+      );
+
+      for (const student of students) {
+        await enrollStudent(env, instructor, student, courseId);
+      }
+
+      const assignment = await createPublishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+      );
+
+      // Both students wrong on q1, the first also on q2: three tries wait
+      // for a grader, two of them at one exercise.
+      for (const [index, student] of students.entries()) {
+        const attemptId = await beginAttempt(
+          env,
+          student,
+          courseId,
+          assignment.id,
+        );
+
+        for (const exerciseId of index === 0 ? ["q1", "q2"] : ["q1"]) {
+          await submitAnswer(
+            env,
+            student,
+            courseId,
+            assignment.id,
+            attemptId,
+            {
+              ...answer(["no"]),
+              exerciseId,
+            },
+          );
+        }
+      }
+
+      const page = await reviewPage(
+        env,
+        instructor,
+        `/courses/${courseId}/instructor/assignments/${assignment.id}/submissions`,
+      );
+      const document = page.window.document;
+      const groups = () =>
+        [...document.querySelectorAll(".review-group")].map((group) => ({
+          needs: group.querySelector(".review-group-needs")?.textContent,
+          rows: group.querySelectorAll(".review-row").length,
+          title: group.querySelector(".sheet-header h2")?.textContent,
+        }));
+
+      // One sheet per exercise, its header words only: the title and a line
+      // of facts, with no control in it.
+      expect(groups()).toEqual([
+        { needs: "2", rows: 2, title: "First" },
+        { needs: "1", rows: 1, title: "Second" },
+      ]);
+      expect(
+        document.querySelector(".review-group .sheet-header")?.textContent,
+      ).toBe("First2 points · 2 unreviewed");
+      expect(
+        document.querySelector(
+          ".review-group .sheet-header :is(button, a, input, form)",
+        ),
+      ).toBeNull();
+
+      // The script puts the bulk approval at the foot of the sheet that has
+      // two scores to approve, and not of the one with one.
+      const footers = [
+        ...document.querySelectorAll(".review-group-actions button"),
+      ];
+
+      expect(footers.map((button) => button.textContent)).toEqual([
+        "Approve all (2)",
+      ]);
+
+      // A row whose field is emptied has nothing to approve: with one left,
+      // the bulk button goes, and filling the field brings it back.
+      const firstScore = document.querySelector(
+        ".review-group [name=score]",
+      ) as HTMLInputElement;
+
+      firstScore.value = "";
+      firstScore.dispatchEvent(
+        new page.window.Event("input", { bubbles: true }),
+      );
+      expect(document.querySelector(".review-group-actions")).toBeNull();
+      firstScore.value = "0";
+      firstScore.dispatchEvent(
+        new page.window.Event("input", { bubbles: true }),
+      );
+
+      const footer = document.querySelector(
+        ".review-group-actions button",
+      ) as HTMLButtonElement;
+
+      expect(footer.textContent).toBe("Approve all (2)");
+      footer.click();
+
+      // One request after another; each is waited out in turn.
+      for (let round = 0; round < 10 && groups().length > 1; round += 1) {
+        await page.settle();
+      }
+
+      // Both approved: they leave Unreviewed and their sheet goes with them.
+      expect(groups()).toEqual([{ needs: "1", rows: 1, title: "Second" }]);
+      expect(document.querySelector(".review-count-needs")?.textContent).toBe(
+        "1",
+      );
     });
   });
 });

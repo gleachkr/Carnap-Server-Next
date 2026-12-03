@@ -2403,6 +2403,12 @@ const ManualEvaluationForm: FC<{
   readonly context: Context<AppBindings>;
   readonly courseId: string;
   readonly maxScore: number | null;
+  /**
+   * The score the try has now, which the field starts from: the checker's,
+   * waiting to be approved, or a grade already given, waiting to be changed.
+   * Null leaves the field empty, where there is no score to start from.
+   */
+  readonly score: number | null;
   readonly submissionId: string;
   /** The queue's view, which a grade posted without script returns to. */
   readonly viewQuery: string;
@@ -2411,11 +2417,19 @@ const ManualEvaluationForm: FC<{
   context,
   courseId,
   maxScore,
+  score,
   submissionId,
   viewQuery,
 }) => {
   const i18n = useI18n();
 
+  // One line: the score, what it is out of, and Approve. The label is for a
+  // screen reader; the eye reads the field from its row and the "out of" after
+  // it. Feedback is the exception, so it waits behind its own disclosure.
+  //
+  // There is one way to a grade. Approving the checker's score is approving
+  // the field as it was filled in; changing it first is grading by hand. Both
+  // record what the field says, as the grader's.
   return (
     <form
       action={`/courses/${courseId}/instructor/assignments/${assignmentId}/submissions/${submissionId}/evaluations${viewQuery}`}
@@ -2423,19 +2437,45 @@ const ManualEvaluationForm: FC<{
       method="post"
     >
       <CsrfInput context={context} />
-      <label>
-        {maxScore === null
-          ? i18n.t("Score")
-          : i18n.t("Score out of {maxScore}", { maxScore })}
-        <br />
-        <input min="0" name="score" required step="0.01" type="number" />
-      </label>
-      <label>
-        {i18n.t("Feedback")}
-        <br />
-        <textarea name="feedback" rows={2} />
-      </label>
-      <button type="submit">{i18n.t("Add manual evaluation")}</button>
+      <div class="review-score-line">
+        <label>
+          <span class="visually-hidden">
+            {maxScore === null
+              ? i18n.t("Score")
+              : i18n.t("Score out of {maxScore}", { maxScore })}
+          </span>
+          <input
+            inputmode="decimal"
+            min="0"
+            name="score"
+            required
+            step="0.01"
+            type="number"
+            value={score === null ? undefined : String(score)}
+          />
+        </label>
+        {/* Notation, as the score line above it writes "0/2"; the label
+            says it in words. */}
+        {maxScore === null ? null : (
+          <span aria-hidden="true" class="review-score-max">
+            /&nbsp;{maxScore}
+          </span>
+        )}
+        <button class="review-action" type="submit">
+          {i18n.t("Approve (grade)", undefined, {
+            comment:
+              "The button on a review queue row that records the score in the field, filled in with the automatic score or typed by the grader, as the grade.",
+            message: "Approve",
+          })}
+        </button>
+      </div>
+      <details class="review-feedback">
+        <summary>{i18n.t("Feedback")}</summary>
+        <label>
+          <span class="visually-hidden">{i18n.t("Feedback")}</span>
+          <textarea name="feedback" rows={3} />
+        </label>
+      </details>
     </form>
   );
 };
@@ -2509,155 +2549,119 @@ function evaluationText(
   });
 }
 
-const ApproveScoreForm: FC<{
-  readonly assignmentId: string;
-  readonly context: Context<AppBindings>;
-  readonly courseId: string;
-  readonly submissionId: string;
-  readonly viewQuery: string;
-}> = ({ assignmentId, context, courseId, submissionId, viewQuery }) => {
-  const i18n = useI18n();
-
-  return (
-    <form
-      action={`/courses/${courseId}/instructor/assignments/${assignmentId}/submissions/${submissionId}/approve${viewQuery}`}
-      class="approve-score-form"
-      method="post"
-    >
-      <CsrfInput context={context} />
-      <button
-        class="approve-score"
-        title={i18n.t("Approve the autograded score as final")}
-        type="submit"
-      >
-        <span aria-hidden="true">✓</span> {i18n.t("Approve score")}
-      </button>
-    </form>
-  );
-};
-
-const SubmissionReviewCard: FC<{
+/**
+ * One student's try at the exercise its group is about: who and when on the
+ * left, the answer in the middle, the grade on the right. The exercise, its
+ * prompt and its rubric are the group's, said once above the rows, so a row
+ * holds only what differs from one student to the next.
+ */
+const SubmissionReviewRow: FC<{
   readonly assignmentId: string;
   readonly context: Context<AppBindings>;
   readonly courseId: string;
   readonly entry: InstructorSubmissionReviewEntry;
+  /** The student's name, as the queue worked it out once for every row. */
+  readonly name: string;
+  /** Two students share the name, so the row adds their email or id. */
+  readonly nameShared: boolean;
   /**
    * How the student's live tries at this exercise stand, as rendered. Absent
-   * on a reset attempt's card, which is not one of them and offers no grade.
+   * on a reset attempt's row, which is not one of them and offers no grade.
    */
   readonly tries?: TriesAtExercise | undefined;
   readonly viewQuery: string;
-}> = ({ assignmentId, context, courseId, entry, tries, viewQuery }) => {
+}> = ({
+  assignmentId,
+  context,
+  courseId,
+  entry,
+  name,
+  nameShared,
+  tries,
+  viewQuery,
+}) => {
   const i18n = useI18n();
   const submission = entry.submission;
   const state = reviewStateOf(entry);
-  // A one-click approval only makes sense when there is an autograded score to
-  // stand behind; a free-response awaiting its first grade has nothing to
-  // approve, so it falls through to the manual form. Nor does it for a try
-  // that does not count: approving it would record a grade for nothing. A
-  // hand grade still can, since one above the counting try's makes it count.
-  const canApprove =
-    state === "needs-review" &&
-    entry.evaluation?.evaluatorKind === "automatic";
-  // Three independent facts on one meta line, not one sentence: each keeps its
-  // own word order around the element that carries its value.
-  const [exerciseIdBefore, exerciseIdAfter] = splitAtValue(
-    i18n.t("Exercise {id}", { id: VALUE }),
-  );
-  const [submittedBefore, submittedAfter] = splitAtValue(
-    i18n.t("Submitted {when}", { when: VALUE }),
-  );
-  const userMeta = userDisplayMeta(i18n, entry.user, submission.userId);
-  // Drift is a warning about grades that count.
-  const drift = entry.counts
-    ? storedPointsDrift(entry.evaluation, entry.nominalPoints)
+  const userMeta = nameShared
+    ? userDisplayMeta(i18n, entry.user, submission.userId)
     : null;
+  const pointsDrift = storedPointsDrift(
+    entry.evaluation,
+    entry.nominalPoints,
+  );
+  // Drift is a warning about grades that count.
+  const drift = entry.counts ? pointsDrift : null;
+  // The data attribute is for the review script, which re-derives the drift
+  // after grading in place: a fresh grade is stamped with the current points,
+  // so its rewrite clears the mark.
+  const status = (
+    <p
+      class={
+        drift === null
+          ? "submission-review-status"
+          : "submission-review-status points-drift"
+      }
+      data-nominal-points={entry.nominalPoints ?? ""}
+    >
+      {evaluationText(i18n, entry.evaluation)}
+      {drift === null ? null : <PointsDriftNote drift={drift} />}
+    </p>
+  );
 
   return (
-    <Sheet className="submission-review-card">
-      <header class="submission-review-header">
-        <div>
-          <h2>{userDisplayName(i18n, entry.user, submission.userId)}</h2>
-          {userMeta === null ? null : <p class="small">{userMeta}</p>}
-        </div>
-        {/* The data attribute is for the review script, which re-derives the
-            drift after grading in place: a fresh manual grade is stamped with
-            the current points, so its rewrite clears the mark, while an
-            approval copies the old figure and keeps it. */}
-        <span
-          class={
-            drift === null
-              ? "submission-review-status"
-              : "submission-review-status points-drift"
-          }
-          data-nominal-points={entry.nominalPoints ?? ""}
-        >
-          {evaluationText(i18n, entry.evaluation)}
-          {drift === null ? null : <PointsDriftNote drift={drift} />}
-        </span>
-      </header>
-      <p class="submission-review-meta">
-        {/* By its title where the author gave one, as the narrowing form and
-            the student's results page name it (#358); the id where not. */}
-        {entry.exerciseTitle ?? (
-          <>
-            {exerciseIdBefore}
-            <code>{submission.exerciseId ?? i18n.t("not recorded")}</code>
-            {exerciseIdAfter}
-          </>
+    <li class="review-row">
+      <div class="review-row-who">
+        <h3>{name}</h3>
+        {userMeta === null ? null : <p class="small">{userMeta}</p>}
+        <p class="review-row-meta">
+          {/* Beside the state, so a reset row reads "Attempt 1 · Reset";
+              the time has a line to itself, where it does not wrap. */}
+          {i18n.t("Attempt {ordinal}", { ordinal: entry.attemptOrdinal })}
+          {" · "}
+          <span
+            class="review-state-label"
+            data-review-state={state}
+            data-submission-id={submission.id}
+          >
+            {reviewStateLabel(i18n, state)}
+          </span>
+        </p>
+        <p class="review-row-meta">
+          <Time value={submission.submittedAt} />
+        </p>
+      </div>
+      <div class="review-row-answer">
+        {entry.answerReview === null ? (
+          <p class="empty-state">
+            {i18n.t("No answer review is available.")}
+          </p>
+        ) : (
+          <AnswerReview review={entry.answerReview} rubric={false} />
         )}
-        {" · "}
-        {submittedBefore}
-        <Time value={submission.submittedAt} />
-        {submittedAfter}
-        {" · "}
-        {/* Beside the state, so a reset card reads "Attempt 1 · Reset". */}
-        {i18n.t("Attempt {ordinal}", { ordinal: entry.attemptOrdinal })}
-        {" · "}
-        <span
-          class="review-state-label"
-          data-review-state={state}
-          data-submission-id={submission.id}
-        >
-          {reviewStateLabel(i18n, state)}
-        </span>
-      </p>
-      {/* The question, behind a disclosure: a queue is many answers to the
-          same few exercises, and the grader wrote them, so it is there to
-          check rather than to read on every card. Compiled and sanitized at
-          save time, as it is in the lesson. */}
-      {entry.exercisePromptHtml === null ? null : (
-        <details class="submission-review-prompt">
-          <summary>{i18n.t("Prompt")}</summary>
-          <div class="result-exercise-prompt">
-            {raw(entry.exercisePromptHtml)}
-          </div>
-        </details>
-      )}
-      {entry.answerReview === null ? (
-        <EmptyState>{i18n.t("No answer review is available.")}</EmptyState>
-      ) : (
-        <AnswerReview review={entry.answerReview} />
-      )}
+      </div>
       {/* A reset attempt's work counts toward nothing, and the server refuses
-          a grade for it, so its card has no tries to stand among and offers
+          a grade for it, so its row has no tries to stand among and offers
           no grade. */}
-      {tries === undefined ? null : (
+      {tries === undefined ? (
+        <div class="review-row-grade">{status}</div>
+      ) : (
         // A grade from here can move which of the student's tries counts.
         // The reply names each try's new state; these say how the tries stood
         // before, so the script can keep the tab counts right — some of the
         // tries may be on other tabs.
         <div
-          class="submission-review-footer"
+          class="review-row-grade submission-review-footer"
           data-group-counting={tries.counting}
           data-group-needs={tries.needsReview}
           data-try-group={tries.key}
         >
+          {status}
           {/* Open where a grade is wanted, so the queue's real work takes no
-              click; shut on a try that already has its grade, where opening
-              it is the exception. */}
+              click, and then its summary is hidden; shut on a try that
+              already has its grade, where changing it is the exception. */}
           <details class="manual-evaluation" open={state === "needs-review"}>
-            <summary>{i18n.t("Add a manual evaluation")}</summary>
+            <summary>{i18n.t("Change grade")}</summary>
             <ManualEvaluationForm
               assignmentId={assignmentId}
               context={context}
@@ -2669,20 +2673,167 @@ const SubmissionReviewCard: FC<{
               maxScore={
                 entry.nominalPoints ?? entry.evaluation?.maxScore ?? null
               }
+              // Not a score out of other points: the field's "/ N" is the
+              // current figure, and approving 3 graded out of 3 as 3 out of
+              // 2 would award a bonus nobody chose. The grader decides.
+              score={
+                pointsDrift === null
+                  ? (entry.evaluation?.score ?? null)
+                  : null
+              }
               submissionId={submission.id}
               viewQuery={viewQuery}
             />
           </details>
-          {canApprove ? (
-            <ApproveScoreForm
-              assignmentId={assignmentId}
-              context={context}
-              courseId={courseId}
-              submissionId={submission.id}
-              viewQuery={viewQuery}
-            />
-          ) : null}
         </div>
+      )}
+    </li>
+  );
+};
+
+/** A run of the queue's rows that answer one exercise. */
+interface ReviewGroup {
+  readonly entries: readonly InstructorSubmissionReviewEntry[];
+  /** Null for work recorded without an exercise. */
+  readonly exerciseId: string | null;
+}
+
+/**
+ * The visible rows cut into one group per exercise. The queue is already in
+ * exercise order, so each group is a run of neighbours.
+ */
+function groupByExercise(
+  ordered: readonly InstructorSubmissionReviewEntry[],
+): ReviewGroup[] {
+  const groups: {
+    entries: InstructorSubmissionReviewEntry[];
+    exerciseId: string | null;
+  }[] = [];
+
+  for (const entry of ordered) {
+    const exerciseId = entry.submission.exerciseId;
+    const last = groups.at(-1);
+
+    if (last !== undefined && last.exerciseId === exerciseId) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ entries: [entry], exerciseId });
+    }
+  }
+
+  return groups;
+}
+
+/**
+ * One exercise and every answer to it on this tab. Grading is comparing
+ * answers to one question down a class, so the question is said once, in the
+ * sheet's header and its first section, and the answers follow as rows. The
+ * header holds words only; what can be done is on the rows.
+ */
+const ReviewExerciseGroup: FC<{
+  readonly assignmentId: string;
+  readonly context: Context<AppBindings>;
+  readonly courseId: string;
+  readonly group: ReviewGroup;
+  readonly names: ReadonlyMap<string, string>;
+  /** How many of this exercise's tries wait for a grade, on any tab. */
+  readonly needsReview: number;
+  readonly sharedNames: ReadonlySet<string>;
+  readonly tries: ReadonlyMap<string, TriesAtExercise>;
+  readonly viewQuery: string;
+}> = ({
+  assignmentId,
+  context,
+  courseId,
+  group,
+  names,
+  needsReview,
+  sharedNames,
+  tries,
+  viewQuery,
+}) => {
+  const i18n = useI18n();
+  const first = group.entries[0];
+  // Every row answers the same exercise of the same pinned revision, so any
+  // of them can say what it is; the first that can, does.
+  const promptHtml =
+    group.entries.find((entry) => entry.exercisePromptHtml !== null)
+      ?.exercisePromptHtml ?? null;
+  const rubricHtml =
+    group.entries.find(
+      (entry) => entry.answerReview?.rubricHtml !== undefined,
+    )?.answerReview?.rubricHtml ?? null;
+  const points = first?.nominalPoints ?? null;
+  // By its title where the author gave one, as the narrowing form and the
+  // student's results page name it (#358); the id where not.
+  const title =
+    first?.exerciseTitle ??
+    (group.exerciseId === null
+      ? i18n.t("Exercise not recorded")
+      : i18n.t("Exercise {id}", { id: group.exerciseId }));
+  // A live element the review script rewrites, so the label is split around
+  // it rather than assembled.
+  const [needsBefore, needsAfter] = splitAtValue(
+    i18n.t("{count} unreviewed", { count: VALUE }),
+  );
+
+  return (
+    <Sheet
+      className="review-group"
+      description={
+        <>
+          {points === null ? null : (
+            <>
+              {i18n.t("{points, plural, one {# point} other {# points}}", {
+                points,
+              })}
+              {" · "}
+            </>
+          )}
+          {needsBefore}
+          <span class="review-group-needs">{needsReview}</span>
+          {needsAfter}
+        </>
+      }
+      sections={[
+        <ol class="review-rows">
+          {group.entries.map((entry) => {
+            const name = names.get(entry.submission.userId) ?? "";
+
+            return (
+              <SubmissionReviewRow
+                assignmentId={assignmentId}
+                context={context}
+                courseId={courseId}
+                entry={entry}
+                name={name}
+                nameShared={sharedNames.has(name)}
+                // A reset attempt's work is not among the student's tries.
+                tries={
+                  entry.attemptVoided ? undefined : tries.get(triesKey(entry))
+                }
+                viewQuery={viewQuery}
+              />
+            );
+          })}
+        </ol>,
+      ]}
+      title={title}
+    >
+      {/* The question and its rubric, each behind a disclosure: the grader
+          wrote them, so they are there to check rather than to read.
+          Compiled and sanitized at save time, as they are in the lesson. */}
+      {promptHtml === null ? null : (
+        <details class="submission-review-prompt">
+          <summary>{i18n.t("Prompt")}</summary>
+          <div class="result-exercise-prompt">{raw(promptHtml)}</div>
+        </details>
+      )}
+      {rubricHtml === null ? null : (
+        <details class="submission-review-prompt">
+          <summary>{i18n.t("Rubric")}</summary>
+          <div class="exercise-rubric">{raw(rubricHtml)}</div>
+        </details>
       )}
     </Sheet>
   );
@@ -2768,18 +2919,14 @@ const ReviewHelp: FC = () => {
     readonly key: string;
     readonly macKey?: string;
   }[] = [
-    { action: i18n.t("Save the grade (from the score field)"), key: "Enter" },
     {
-      action: i18n.t("Save the grade, then go to the next submission"),
-      key: "Ctrl-Enter",
-      macKey: "Cmd-Enter",
+      action: i18n.t("Approve the score (from the score field)"),
+      key: "Enter",
     },
     {
-      action: i18n.t(
-        "Approve the autograded score, then go to the next submission",
-      ),
-      key: "Ctrl-Shift-Enter",
-      macKey: "Cmd-Shift-Enter",
+      action: i18n.t("Approve the score, then go to the next submission"),
+      key: "Ctrl-Enter",
+      macKey: "Cmd-Enter",
     },
   ];
 
@@ -2800,7 +2947,7 @@ const ReviewHelp: FC = () => {
       >
         <p>
           {i18n.t(
-            "A submission waiting for a grade opens with its grading form. Going to the next submission opens its form and puts you in its score.",
+            "A submission waiting for a grade opens with its grading form, its score filled in where the checker gave one. Approve records the score in the field, as it is or as you change it. Going to the next submission opens its form and puts you in its score.",
           )}
         </p>
         <h3 class="help-dialog-heading">{i18n.t("Keyboard")}</h3>
@@ -2941,6 +3088,20 @@ function studentNames(
   return names;
 }
 
+/** The names two or more of the queue's students go by. */
+function sharedNames(
+  names: ReadonlyMap<string, string>,
+): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+
+  for (const name of names.values()) {
+    (seen.has(name) ? shared : seen).add(name);
+  }
+
+  return shared;
+}
+
 /**
  * The queue in the order a grader works through it: exercise by exercise as
  * the lesson asks them, each exercise's answers by student name, and a
@@ -2992,6 +3153,7 @@ function reviewChoices(
   ordered: readonly InstructorSubmissionReviewEntry[],
   exercises: readonly QueueExercise[],
   names: ReadonlyMap<string, string>,
+  shared: ReadonlySet<string>,
   collator: Intl.Collator,
 ): {
   readonly exercises: readonly ReviewChoice[];
@@ -3015,12 +3177,6 @@ function reviewChoices(
     }
   }
 
-  const holders = new Map<string, number>();
-
-  for (const name of names.values()) {
-    holders.set(name, (holders.get(name) ?? 0) + 1);
-  }
-
   // Sorted by name in their own right: a student who skipped the first
   // exercise first turns up later in the queue.
   const students = [...studentEntries.values()].map((entry) => ({
@@ -3041,10 +3197,9 @@ function reviewChoices(
       .map(({ entry, name }) => {
         // Only a name two students share needs more; a student with no name
         // is listed by their email, which no one else has.
-        const detail =
-          (holders.get(name) ?? 0) > 1
-            ? userDisplayMeta(i18n, entry.user, entry.submission.userId)
-            : null;
+        const detail = shared.has(name)
+          ? userDisplayMeta(i18n, entry.user, entry.submission.userId)
+          : null;
 
         return {
           label:
@@ -3085,9 +3240,17 @@ const SubmissionsReview: FC<{
   }
 
   const names = studentNames(i18n, entries);
+  const shared = sharedNames(names);
   const collator = new Intl.Collator(i18n.locale);
   const ordered = reviewOrder(entries, exercises, names, collator);
-  const choices = reviewChoices(i18n, ordered, exercises, names, collator);
+  const choices = reviewChoices(
+    i18n,
+    ordered,
+    exercises,
+    names,
+    shared,
+    collator,
+  );
   // A choice the work on file does not offer — a stale link, a hand-edited
   // address — narrows nothing, as the form would show it.
   const query: SubmissionReviewQuery = {
@@ -3198,16 +3361,20 @@ const SubmissionsReview: FC<{
         </Sheet>
       ) : (
         <div class="submission-review-list">
-          {visible.map((entry) => (
-            <SubmissionReviewCard
+          {groupByExercise(visible).map((group) => (
+            <ReviewExerciseGroup
               assignmentId={assignmentId}
               context={context}
               courseId={courseId}
-              entry={entry}
-              // A reset attempt's work is not among the student's tries.
-              tries={
-                entry.attemptVoided ? undefined : tries.get(triesKey(entry))
+              group={group}
+              names={names}
+              needsReview={
+                needsReview.filter(
+                  (entry) => entry.submission.exerciseId === group.exerciseId,
+                ).length
               }
+              sharedNames={shared}
+              tries={tries}
               viewQuery={viewQuery}
             />
           ))}
@@ -4073,7 +4240,6 @@ export function renderInstructorAssignmentPage(
 export function renderInstructorSubmissions(
   context: Context<AppBindings>,
   model: {
-    readonly approved: boolean;
     readonly assignmentId: string;
     readonly assignmentTitle: string;
     readonly courseId: string;
@@ -4121,9 +4287,6 @@ export function renderInstructorSubmissions(
     <>
       {model.manualEvaluation ? (
         <Notice>{i18n.t("Manual evaluation added.")}</Notice>
-      ) : null}
-      {model.approved ? (
-        <Notice>{i18n.t("Autograded score approved.")}</Notice>
       ) : null}
       <SubmissionsReview
         assignmentId={model.assignmentId}

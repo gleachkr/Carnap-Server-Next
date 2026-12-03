@@ -458,16 +458,18 @@ ${readStringsPrelude(EXERCISE_UI_STRINGS_ATTRIBUTE)}
 `;
 
 /**
- * Progressive enhancement for the review queue: submit the approve and
- * manual-evaluation forms with fetch and reconcile the card in place instead of
- * reloading. Without JS the forms POST and redirect as before; this only takes
- * over once it can, and mirrors the server's render of the new state — the
- * status line, the review-state word, whether the one-click approve still
- * applies, the Unreviewed count, and (on the Unreviewed tab) dropping
- * the card out of the queue it no longer belongs in. A grade can move which of
- * a student's tries counts, so the reply carries every such try's new state
- * and the script redraws each card it moved; one that now belongs on this tab
- * but is not on the page is mentioned, with a reload offered, never forced.
+ * Progressive enhancement for the review queue: submit the grading forms with
+ * fetch and reconcile the row in place instead of reloading. Without JS the
+ * forms POST and redirect as before; this only takes over once it can, and
+ * mirrors the server's render of the new state — the status line, the
+ * review-state word, the score the form starts from next time, the
+ * Unreviewed counts on the tab and on the exercise's sheet, and
+ * (on the Unreviewed tab) dropping the row out of the queue it no longer
+ * belongs in, and the sheet with its last row. A grade can move which of a
+ * student's tries counts, so the reply carries every such try's new state and
+ * the script redraws each row it moved; one that now belongs on this tab but
+ * is not on the page is mentioned, with a reload offered, never forced. It
+ * also adds each sheet's "Approve all", which is only these requests in turn.
  */
 const REVIEW_ACTIONS_SCRIPT = `
 (() => {
@@ -488,6 +490,10 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     return String(template).replace(/\\{(\\w+)\\}/g, (match, name) =>
       name in values ? String(values[name]) : match,
     );
+  }
+
+  function submitButton(form) {
+    return form.querySelector("button[type=submit]");
   }
 
   function csrfToken(form) {
@@ -565,11 +571,20 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     }
   }
 
+  // A row leaves a tab that no longer lists it, and an exercise's sheet
+  // leaves with its last row.
+  function removeRow(row) {
+    const group = row.closest(".review-group");
+
+    row.remove();
+
+    if (group !== null && group.querySelector(".review-row") === null) {
+      group.remove();
+    }
+  }
+
   function showEmptyStateIfCleared() {
-    if (
-      list === null ||
-      list.querySelector(".submission-review-card") !== null
-    ) {
+    if (list === null || list.querySelector(".review-row") !== null) {
       return;
     }
 
@@ -648,7 +663,7 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
 
     const evaluation = body.evaluation;
     const tries = Array.isArray(body.tries) ? body.tries : [];
-    const heading = card.querySelector("h2");
+    const heading = card.querySelector(".review-row-who h3");
     const student = heading === null ? "" : heading.textContent;
     const ownLabel = card.querySelector(".review-state-label");
     const ownId = ownLabel === null ? null : ownLabel.dataset.submissionId;
@@ -668,6 +683,14 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
 
       adjust(activeCount, after.counting - before.counting);
       adjust(needsCount, after.needs - before.needs);
+      // The student's tries are all at this row's exercise, so the change
+      // is all its sheet's too.
+      const group = card.closest(".review-group");
+
+      adjust(
+        group === null ? null : group.querySelector(".review-group-needs"),
+        after.needs - before.needs,
+      );
       groups.set(key, after);
     }
 
@@ -697,10 +720,29 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       }
     }
 
+    // The grade is given: the form shuts behind its summary, and starts
+    // from that grade, with no feedback, the next time it is opened.
     const details = card.querySelector("details.manual-evaluation");
 
     if (details !== null) {
       details.open = false;
+    }
+
+    const form = card.querySelector("form.manual-evaluation-form");
+
+    if (form !== null) {
+      const score = form.querySelector("[name=score]");
+
+      if (
+        score !== null &&
+        evaluation !== null &&
+        typeof evaluation === "object" &&
+        typeof evaluation.score === "number"
+      ) {
+        score.defaultValue = String(evaluation.score);
+      }
+
+      form.reset();
     }
 
     const labels = new Map();
@@ -719,10 +761,10 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
         continue;
       }
 
-      const other = label.closest(".submission-review-card");
+      const other = label.closest(".review-row");
 
       if (!shows(entry.state)) {
-        other.remove();
+        removeRow(other);
         continue;
       }
 
@@ -742,13 +784,9 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       // Both halves: the value for the script, the word for the reader.
       label.dataset.reviewState = entry.state;
       label.textContent = stateLabelText(entry.state);
-
-      const approve = other.querySelector(".approve-score-form");
-
-      if (approve !== null && entry.state !== NEEDS_REVIEW) {
-        approve.remove();
-      }
     }
+
+    syncApproveAll(card.closest(".review-group"));
 
     if (unseen) {
       noteOtherTry(student);
@@ -771,15 +809,15 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     }
   }
 
-  // The cards after this one, in order, before a grade can remove any: the
-  // card a grader moves on to is the first of them still on the page.
+  // The rows after this one, in order, before a grade can remove any: the
+  // row a grader moves on to is the first of them still on the page.
   function cardsAfter(card) {
-    const cards = [...document.querySelectorAll(".submission-review-card")];
+    const cards = [...document.querySelectorAll(".review-row")];
 
     return cards.slice(cards.indexOf(card) + 1);
   }
 
-  // Ctrl+Enter's second half: open the next card's grading form and put the
+  // Ctrl+Enter's second half: open the next row's grading form and put the
   // grader in its score field.
   function moveOn(following) {
     const next = following.find((other) => other.isConnected);
@@ -802,8 +840,8 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
   }
 
   async function submit(form, payload, advance) {
-    const card = form.closest(".submission-review-card");
-    const button = form.querySelector("button[type=submit]");
+    const card = form.closest(".review-row");
+    const button = submitButton(form);
     const following = advance && card !== null ? cardsAfter(card) : [];
 
     if (button !== null) {
@@ -857,39 +895,104 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     }
   }
 
-  // While an approval is on its way the button is disabled, which stops a
-  // click; the shortcut goes round the button, so it asks too.
-  function approve(form, advance) {
-    const button = form.querySelector("button[type=submit]");
+  // Each exercise's sheet with two or more rows waiting for a grade and
+  // holding a score to approve gets one button at its foot that approves
+  // them all, one request after another, as the rows' own buttons would.
+  // What it approves is each field as it stands, the checker's score or the
+  // grader's change to it; a row with nothing in its field is left alone.
+  // Script-drawn, since it is these requests; without script each row's
+  // button is the way.
+  function approvable(group) {
+    return [...group.querySelectorAll(".review-row")]
+      .filter((row) => {
+        const label = row.querySelector(".review-state-label");
 
-    if (button !== null && button.disabled) {
+        return label !== null && label.dataset.reviewState === NEEDS_REVIEW;
+      })
+      .map((row) => row.querySelector("form.manual-evaluation-form"))
+      .filter((form) => {
+        const score = form === null ? null : form.querySelector("[name=score]");
+
+        return score !== null && score.value !== "" && form.checkValidity();
+      });
+  }
+
+  function syncApproveAll(group) {
+    if (group === null) {
       return;
     }
 
-    submit(form, {}, advance);
+    const forms = approvable(group);
+    let footer = group.querySelector(".review-group-actions");
+
+    if (forms.length < 2) {
+      if (footer !== null && footer.dataset.busy !== "true") {
+        footer.remove();
+      }
+
+      return;
+    }
+
+    if (footer === null) {
+      footer = document.createElement("footer");
+      footer.className = "sheet-footer review-group-actions";
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.addEventListener("click", () => approveAll(group, footer));
+      footer.appendChild(button);
+      group.appendChild(footer);
+    }
+
+    if (footer.dataset.busy !== "true") {
+      footer.querySelector("button").textContent = fill(
+        S.approveAll || "Approve all ({count})",
+        { count: forms.length },
+      );
+    }
   }
 
-  for (const form of document.querySelectorAll("form.approve-score-form")) {
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      approve(form, false);
-    });
+  async function approveAll(group, footer) {
+    const button = footer.querySelector("button");
+
+    footer.dataset.busy = "true";
+    button.disabled = true;
+    button.textContent = S.approving || "Approving…";
+
+    for (const form of approvable(group)) {
+      await grade(form, false);
+    }
+
+    footer.dataset.busy = "false";
+    button.disabled = false;
+
+    if (group.isConnected) {
+      syncApproveAll(group);
+    }
+  }
+
+  for (const group of document.querySelectorAll(".review-group")) {
+    syncApproveAll(group);
+    // Emptying a field takes its row out of the count, and filling one in
+    // puts it back.
+    group.addEventListener("input", () => syncApproveAll(group));
   }
 
   function grade(form, advance) {
     // While a grade is on its way the button is disabled, which stops a
     // browser's own Enter; the shortcut goes round the button, so it asks too.
-    const button = form.querySelector("button[type=submit]");
+    const button = submitButton(form);
 
     if ((button !== null && button.disabled) || !form.reportValidity()) {
-      return;
+      return Promise.resolve();
     }
 
     const data = new FormData(form);
     const feedback = String(data.get("feedback") || "");
     // The score alone: what it is out of belongs to the exercise, and the
     // server reads it there. Sending one would be refused.
-    submit(
+    return submit(
       form,
       {
         feedback: feedback.length === 0 ? null : feedback,
@@ -909,10 +1012,7 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
   // Ctrl+Enter (Cmd+Enter on a Mac) saves and moves to the next card, from
   // the score or the feedback alike. Plain Enter keeps what a browser does
   // with it — saves from the score, starts a line in the feedback — so it
-  // never moves the grader anywhere they did not ask to go. With Shift it
-  // approves the autograded score instead, where the card still offers one.
-  // Heard on the footer rather than the form, so that it works from the
-  // Approve button as well as from the grading form beside it.
+  // never moves the grader anywhere they did not ask to go.
   for (const footer of document.querySelectorAll(".submission-review-footer")) {
     footer.addEventListener("keydown", (event) => {
       if (
@@ -924,21 +1024,14 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
         return;
       }
 
-      const form = event.shiftKey
-        ? footer.querySelector("form.approve-score-form")
-        : event.target.closest("form.manual-evaluation-form");
+      const form = event.target.closest("form.manual-evaluation-form");
 
       if (form === null) {
         return;
       }
 
       event.preventDefault();
-
-      if (event.shiftKey) {
-        approve(form, true);
-      } else {
-        grade(form, true);
-      }
+      grade(form, true);
     });
   }
 })();

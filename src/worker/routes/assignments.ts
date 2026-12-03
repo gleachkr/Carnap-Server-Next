@@ -1052,34 +1052,6 @@ async function createManualEvaluation(
   return context.json(gradedSubmissionJson(result), 201);
 }
 
-async function approveSubmission(
-  context: Context<AppBindings>,
-): Promise<Response> {
-  const actor = requireAuthenticated(context);
-  const courseId = requiredParam(context, "courseId");
-  const assignmentId = requiredParam(context, "assignmentId");
-  const result = await manualGradingService(context).approveAutomaticScore(
-    actor,
-    courseId,
-    assignmentId,
-    requiredParam(context, "submissionId"),
-  );
-
-  kickGradePassback(context);
-
-  if (isFormSubmission(context)) {
-    return redirect(
-      `/courses/${courseId}/instructor/assignments/${assignmentId}` +
-        `/submissions${reviewQueryString(
-          reviewQueryParam(new URL(context.req.url)),
-          "approved",
-        )}`,
-    );
-  }
-
-  return context.json(gradedSubmissionJson(result), 201);
-}
-
 async function upsertLatePolicy(
   context: Context<AppBindings>,
 ): Promise<Response> {
@@ -1849,7 +1821,6 @@ async function listInstructorSubmissions(
     const url = new URL(context.req.url);
 
     return renderInstructorSubmissions(context, {
-      approved: url.searchParams.has("approved"),
       assignmentId,
       assignmentTitle: await assignmentTitleFor(context, assignmentId),
       courseId,
@@ -2431,13 +2402,6 @@ assignmentRoutes.post(
   "/:courseId/instructor/assignments/:assignmentId/submissions/:submissionId/evaluations",
   withFormErrorPage(createManualEvaluation, STAFF_ASSIGNMENT_CHROME, (i18n) =>
     i18n.t("Evaluation not saved"),
-  ),
-);
-
-assignmentRoutes.post(
-  "/:courseId/instructor/assignments/:assignmentId/submissions/:submissionId/approve",
-  withFormErrorPage(approveSubmission, STAFF_ASSIGNMENT_CHROME, (i18n) =>
-    i18n.t("Submission not approved"),
   ),
 );
 

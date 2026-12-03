@@ -187,6 +187,10 @@ msgstr ""
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr ""
 
+#: src/worker/web/assignment-detail.tsx
+msgid "{count} unreviewed"
+msgstr ""
+
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
 msgstr ""
@@ -366,6 +370,10 @@ msgstr ""
 
 #: src/worker/web/profile.tsx
 msgid "{platform} has a different address for you: {address}"
+msgstr ""
+
+#: src/worker/web/assignment-detail.tsx
+msgid "{points, plural, one {# point} other {# points}}"
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
@@ -629,7 +637,7 @@ msgid "A submission cannot be accepted for this attempt."
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
-msgid "A submission waiting for a grade opens with its grading form. Going to the next submission opens its form and puts you in its score."
+msgid "A submission waiting for a grade opens with its grading form, its score filled in where the checker gave one. Approve records the score in the field, as it is or as you change it. Going to the next submission opens its form and puts you in its score."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -863,10 +871,6 @@ msgstr ""
 msgid "Add a hypothesis above the line"
 msgstr ""
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Add a manual evaluation"
-msgstr ""
-
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Add a premise above the line"
 msgstr ""
@@ -909,10 +913,6 @@ msgstr ""
 
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "Add hypothesis (h)"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Add manual evaluation"
 msgstr ""
 
 #: src/worker/web/admin.tsx
@@ -1111,16 +1111,25 @@ msgstr ""
 msgid "Apply rule below (b)"
 msgstr ""
 
+#. The button on a review queue row that records the score in the field, filled in with the automatic score or typed by the grader, as the grade.
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve score"
+msgid "Approve (grade)"
+msgstr ""
+
+#: src/worker/web/ui-strings.ts
+msgid "Approve all ({count})"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve the autograded score as final"
+msgid "Approve the score (from the score field)"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Approve the autograded score, then go to the next submission"
+msgid "Approve the score, then go to the next submission"
+msgstr ""
+
+#: src/worker/web/ui-strings.ts
+msgid "Approving…"
 msgstr ""
 
 #: src/worker/web/components.tsx
@@ -1325,10 +1334,6 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "Auto-graded"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Autograded score approved."
 msgstr ""
 
 #. Lowercase, mid-line: the tail of a line like 12/15 · automatic. The score came from the autograder.
@@ -1551,6 +1556,10 @@ msgstr ""
 #: src/worker/web/admin.tsx
 #: src/worker/web/profile.tsx
 msgid "Change email address"
+msgstr ""
+
+#: src/worker/web/assignment-detail.tsx
+msgid "Change grade"
 msgstr ""
 
 #: src/worker/web/about.tsx
@@ -2767,6 +2776,10 @@ msgstr ""
 
 #: src/worker/application/content/registry.ts
 msgid "Exercise kind {kind} is not supported."
+msgstr ""
+
+#: src/worker/web/assignment-detail.tsx
+msgid "Exercise not recorded"
 msgstr ""
 
 #: src/worker/routes/assignments.ts
@@ -4134,10 +4147,6 @@ msgid "Not now"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
-msgid "not recorded"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
 msgid "Not set"
 msgstr ""
 
@@ -5136,6 +5145,7 @@ msgstr ""
 msgid "Rows {rows} close this branch, so it cannot be marked open."
 msgstr ""
 
+#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/components.tsx
 msgid "Rubric"
 msgstr ""
@@ -5197,14 +5207,6 @@ msgstr ""
 
 #: src/worker/web/content.tsx
 msgid "Save sharing"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Save the grade (from the score field)"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Save the grade, then go to the next submission"
 msgstr ""
 
 #: src/worker/exercises/truth-tree/strings.ts
@@ -5611,10 +5613,6 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: src/worker/routes/assignments.ts
-msgid "Submission not approved"
-msgstr ""
-
 #: src/worker/web/admin.tsx
 #: src/worker/web/assignments.tsx
 #: src/worker/web/gradebook.tsx
@@ -5631,10 +5629,6 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "Submitted"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Submitted {when}"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
@@ -6559,10 +6553,6 @@ msgstr ""
 
 #: src/worker/application/auth.ts
 msgid "There is no account for this email address. To create one, open the enrollment link your instructor gave you and sign in from there."
-msgstr ""
-
-#: src/worker/application/manual-grading.ts
-msgid "There is no autograded score to approve on this submission."
 msgstr ""
 
 #: src/worker/exercises/world/strings.ts

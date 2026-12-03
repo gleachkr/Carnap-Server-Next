@@ -1,8 +1,4 @@
-import {
-  type Evaluation,
-  effectiveEvaluation,
-  type Submission,
-} from "../domain/assessment";
+import type { Evaluation, Submission } from "../domain/assessment";
 import type { Assignment } from "../domain/assignments";
 import { roundPoints } from "../domain/grades";
 import type { AppId } from "../domain/ids";
@@ -134,71 +130,6 @@ export class ManualGradingService {
       gradedById: actor.user.id,
       maxScore,
       score: roundPoints(command.score),
-    });
-  }
-
-  /**
-   * Sign off on a submission's autograded score in one click: record a manual
-   * evaluation that copies the current effective automatic score, so the
-   * submission counts as reviewed and its verdict is an instructor's, not just
-   * the checker's. A submission with no autograded score to stand behind (a
-   * free-response awaiting a grade) cannot be approved this way — there is
-   * nothing to approve; and one already carrying a manual evaluation is
-   * returned unchanged rather than stamped twice.
-   */
-  async approveAutomaticScore(
-    actor: AuthenticatedActor,
-    courseId: AppId,
-    assignmentId: AppId,
-    submissionId: AppId,
-  ): Promise<ManualEvaluationResult> {
-    await requireCourseStaff(this.options.stores, actor, courseId);
-
-    const { assignment, submission } = await this.gradableSubmission(
-      courseId,
-      assignmentId,
-      submissionId,
-    );
-
-    const evaluations =
-      await this.options.stores.assessment.listEvaluationsForSubmission(
-        submission.id,
-      );
-    // The same choice the gradebook records, so approving what the page
-    // shows records what the page shows.
-    const effective = effectiveEvaluation(evaluations);
-
-    if (effective === null) {
-      throw badRequest(
-        "no_automatic_score",
-        deferred.i18n.t(
-          "There is no autograded score to approve on this submission.",
-        ),
-      );
-    }
-
-    // A manual grade already stands, and it is the one that counts.
-    if (effective.evaluatorKind === "manual") {
-      return {
-        evaluation: effective,
-        submission,
-        tries: await this.gradedTries(
-          submission,
-          effective,
-          await this.gradebook().scoredTries(
-            assignment,
-            submission.userId,
-            submission.exerciseId,
-          ),
-        ),
-      };
-    }
-
-    return this.appendManualEvaluation(assignment, submission, {
-      feedback: null,
-      gradedById: actor.user.id,
-      maxScore: effective.maxScore,
-      score: effective.score,
     });
   }
 

@@ -1283,7 +1283,7 @@ export async function collectFixtures(
   );
   await add(
     "instructor-submissions",
-    `${instructorBase}/submissions${noticeQuery("approved", "manualEvaluation")}&review=all`,
+    `${instructorBase}/submissions${noticeQuery("manualEvaluation")}&review=all`,
     instructor,
   );
   await add(

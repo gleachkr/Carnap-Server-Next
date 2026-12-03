@@ -374,6 +374,9 @@ export function editorUiStrings(
 export interface ReviewUiStrings {
   readonly actionFailed: string;
   readonly allReviewed: string;
+  /** The button the script adds at the foot of an exercise's sheet. */
+  readonly approveAll: string;
+  readonly approving: string;
   /**
    * The points-drift note halves, so a card graded in place says the same
    * thing a reload would. Same ids as `PointsDriftNote`.
@@ -404,6 +407,8 @@ export function reviewUiStrings(i18n: Translator): ReviewUiStrings {
   return {
     actionFailed: i18n.t("The action was not accepted."),
     allReviewed: i18n.t("Every submission that counts has been reviewed."),
+    approveAll: i18n.t("Approve all ({count})", placeholders("count")),
+    approving: i18n.t("Approving…"),
     driftChanged: i18n.t("now worth {points}", placeholders("points")),
     driftRemoved: i18n.t("no longer in the assignment"),
     evaluators: {

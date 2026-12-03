@@ -970,7 +970,7 @@ Choose yes.
       // edit moved `content.<hash>.css` onto a hash spelling `q1`.)
       expect(reviewHtml).toContain('data-exercise-id="q2"');
       expect(reviewHtml).not.toContain('data-exercise-id="q1"');
-      expect(reviewHtml).toContain("Add a manual evaluation");
+      expect(reviewHtml).toContain('class="manual-evaluation-form"');
       expect(reviewHtml).toContain("review-state-label");
 
       // …and the grade an instructor writes by hand lands on the practice

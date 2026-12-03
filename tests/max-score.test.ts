@@ -391,6 +391,14 @@ describe("two denominators after a repoint", () => {
       // A fresh hand grade will be stamped with the current points, so that
       // is the number the manual form promises.
       expect(reviewHtml).toContain("Score out of 2");
+      // Nor does the field start from a score out of other points: approving
+      // 5 graded out of 5 as 5 out of 2 would award a bonus nobody chose.
+      const scoreFields = reviewHtml.match(/<input[^>]*name="score"[^>]*>/g);
+
+      expect(scoreFields?.length).toBeGreaterThan(0);
+      expect(
+        scoreFields?.filter((field) => field.includes("value=")),
+      ).toEqual([]);
 
       // The student reads the same story: their graded fractions unchanged,
       // each drifted one marked and explained, the banner naming the rule

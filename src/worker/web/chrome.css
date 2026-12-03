@@ -1750,8 +1750,11 @@ form > .bar-field {
 /* A score graded out of points the assignment no longer uses: the number is
    right, its denominator has moved on. The tint marks it; the note child
    names the current figure, so the mark never speaks by colour alone. */
+/* Edged as the attempt timer's warning is: the soft fill alone is close to
+   a sheet's own tint. */
 .points-drift {
   background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
   border-radius: 4px;
   color: var(--gold);
   padding: 0.12rem 0.45rem;
@@ -2201,103 +2204,173 @@ form > .bar-field {
   margin: 0;
 }
 
-/* The manual-evaluation disclosure keeps its full-width layout; the compact
-   approve control sits on the summary's line, flush right, styled to match
-   the summary rather than as a full button. */
-
-.submission-review-footer {
-  margin-top: 0.9rem;
-  position: relative;
-}
-
-.submission-review-footer .manual-evaluation {
-  margin-top: 0;
-}
-
-.approve-score-form {
-  position: absolute;
-  right: 0;
-  top: 0;
-}
-
-.approve-score {
-  background: none;
-  border: 0;
-  box-shadow: none;
+/* One sheet per exercise: its title and a line of plain facts in the header,
+   the prompt and rubric behind disclosures, then a row per student. */
+.review-group .sheet-header .small {
   color: var(--ink-muted);
-  cursor: pointer;
-  font-size: 0.86rem;
-  font-weight: 600;
-  line-height: 1.5;
-  /* Shed the base button's block chrome so it sits on the summary's line:
-     the 42px min-height and the form-button top margin would otherwise push
-     it below the full-width disclosure and under the card's clipped edge. */
+}
+
+.review-rows {
+  list-style: none;
   margin: 0;
-  min-height: 0;
   padding: 0;
-  white-space: nowrap;
 }
 
-.approve-score:hover {
-  color: var(--green);
+/* Who and when, the answer, the grade: three columns where there is room for
+   an answer between the other two, one above the other where there is not.
+   The answer takes what is left, and a wide one (a proof, a table) scrolls
+   inside its own column rather than widening the row. */
+.review-row {
+  align-items: start;
+  display: grid;
+  gap: 0.6rem 1.5rem;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) 17rem;
+  padding-block: 1rem;
 }
 
-.review-action-error {
-  color: var(--red);
-  margin: 0.6rem 0 0;
+.review-row:first-child {
+  padding-top: 0;
 }
 
-.submission-review-header {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  justify-content: space-between;
+.review-row:last-child {
+  padding-bottom: 0;
 }
 
-/* An h2, since each card is a section of the page under its h1, but set at
-   the size of the h3 it used to be: a queue of names is not a run of
-   headlines. */
-.submission-review-header h2 {
+.review-row + .review-row {
+  border-top: 1px solid var(--rule);
+}
+
+@media (max-width: 760px) {
+  .review-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* An h3 under the exercise's h2, set at body size: a column of names is not
+   a run of headlines. */
+.review-row-who h3 {
   font-size: 0.96rem;
   letter-spacing: inherit;
-  line-height: inherit;
+  line-height: 1.35;
   margin: 0;
 }
 
-.submission-review-header .small {
+.review-row-who .small {
   margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.review-row-meta {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  margin: 0.2rem 0 0;
+}
+
+.review-row-answer {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.review-row-answer .answer-review {
+  margin: 0;
+}
+
+.review-row-answer .empty-state {
+  margin: 0;
+}
+
+.review-row-grade {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
 }
 
 .submission-review-status {
   font-weight: 600;
+  margin: 0;
 }
 
-.submission-review-meta {
+/* While the grading form is open with the row's score in its field, the
+   line saying the same number gives way to it, and comes back when the form
+   shuts on the grade. A field left empty (nothing to start from, or a score
+   out of points the exercise is no longer worth) keeps the line, which is
+   then the only place the score is said. */
+.review-row-grade:has(> .manual-evaluation[open] input[name="score"][value])
+> .submission-review-status {
+  display: none;
+}
+
+/* The grading form, open on a try that waits for a grade, needs no summary
+   to say so; shut on one that has its grade, its summary is the way in. */
+.manual-evaluation[open] > summary {
+  display: none;
+}
+
+.review-score-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.review-score-line label {
+  margin: 0;
+}
+
+.review-score-line input {
+  font-size: 0.9rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0.15rem 0.4rem;
+  width: 3.5rem;
+}
+
+.review-score-max {
   color: var(--ink-muted);
-  font-size: 0.82rem;
-  margin: 0.35rem 0 0.9rem;
+  font-size: 0.86rem;
+  margin-inline-end: 0.2rem;
+  white-space: nowrap;
 }
 
-.submission-review-prompt {
-  margin-bottom: 0.9rem;
+/* The grading form's Approve: small, at the field's height. */
+.review-action {
+  font-size: 0.84rem;
+  margin: 0;
+  min-height: 2rem;
+  padding: 0.15rem 0.65rem;
 }
 
-.submission-review-prompt .result-exercise-prompt {
+.review-feedback {
+  margin-top: 0.4rem;
+}
+
+.review-feedback textarea {
+  margin-top: 0.4rem;
+  width: 100%;
+}
+
+.review-feedback label {
+  margin: 0;
+}
+
+.review-action-error {
+  color: var(--red);
+  margin: 0;
+}
+
+.submission-review-prompt + .submission-review-prompt {
+  margin-top: 0.6rem;
+}
+
+.submission-review-prompt .result-exercise-prompt,
+.submission-review-prompt .exercise-rubric {
   margin: 0.6rem 0 0;
 }
 
-/* Manual grading is the exception (auto-graded work rarely needs it), so
-   the form waits behind a disclosure instead of padding out every card —
-   drawn open on a card that needs review, where grading is the point. */
-
-.manual-evaluation {
-  margin-top: 0.9rem;
-}
-
-/* The card's two disclosures, the prompt above the answer and the grading
-   form below it, share one quiet summary. */
+/* The disclosures' one quiet summary: the group's prompt and rubric, a
+   graded row's way back into its form, and a row's feedback. */
 .manual-evaluation summary,
+.review-feedback summary,
 .submission-review-prompt summary {
   color: var(--ink-muted);
   cursor: pointer;
@@ -2307,16 +2380,24 @@ form > .bar-field {
 }
 
 .manual-evaluation summary:hover,
+.review-feedback summary:hover,
 .submission-review-prompt summary:hover {
   color: var(--ink);
 }
 
-.manual-evaluation-form {
-  margin-top: 0.9rem;
+/* Added by the review script under a group with scores to approve: a bulk
+   action belongs at the foot of what it acts on, not in its header. */
+.review-group-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
-.manual-evaluation-form button {
-  margin-top: 0.9rem;
+.review-group-actions p {
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+  margin: 0;
 }
 
 /* Content frames: the isolated content document embedded in a sheet. */

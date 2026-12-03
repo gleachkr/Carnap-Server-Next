@@ -7,7 +7,7 @@ import {
 
 /**
  * The one choice of "which evaluation counts" that the gradebook, the
- * student's results page and the approve-the-autograde action all make.
+ * student's results page and the review queue's grading field all make.
  */
 
 function evaluation(
