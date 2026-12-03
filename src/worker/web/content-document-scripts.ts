@@ -52,6 +52,12 @@ const CONTENT_RESIZE_SCRIPT = `
   }
 
   const post = () => {
+    // The document's own height, not the root's scrollHeight: that is never
+    // less than the viewport, which here is the frame, so a frame could grow
+    // to fit its document but never shrink to it — a short lesson kept the
+    // frame's fallback height, and a disclosure closed inside a long one
+    // left the space it had opened.
+    //
     // targetOrigin "*" is load-bearing: a srcdoc document (the revision
     // editor preview) inherits its parent's origin but reads its own
     // location.origin as "null", so naming our origin from in here would
@@ -59,7 +65,9 @@ const CONTENT_RESIZE_SCRIPT = `
     // event.origin and event.source before acting on it.
     window.parent.postMessage(
       {
-        height: document.documentElement.scrollHeight,
+        height: Math.ceil(
+          document.documentElement.getBoundingClientRect().height,
+        ),
         type: "carnap:content-height",
       },
       "*",
