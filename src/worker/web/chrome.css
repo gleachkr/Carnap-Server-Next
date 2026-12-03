@@ -3245,4 +3245,33 @@ form > .bar-field {
     border-inline: 0;
     border-radius: 0;
   }
+
+  /* The vertical rhythm tightens with the sides. The desktop spacing is
+     sized to separate sheets a reader sees several of at once; on a phone it
+     is screen height that runs short, and the bands, their tinted headers and
+     their rules already tell one sheet from the next. Only spacing changes:
+     controls keep their size, so nothing gets harder to tap. */
+  .page-header {
+    margin-bottom: 1rem;
+  }
+
+  .page-content,
+  .content-split,
+  .content-split-rail {
+    gap: 0.75rem;
+  }
+
+  .sheet-header,
+  .sheet-section {
+    padding-block: 0.875rem;
+  }
+
+  .sheet-header h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .sheet-footer {
+    padding-block: 0.75rem;
+  }
 }

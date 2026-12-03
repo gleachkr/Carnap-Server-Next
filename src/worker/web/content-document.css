@@ -20,6 +20,23 @@ body {
   padding: 1.25rem clamp(1rem, 2vw, 1.5rem);
 }
 
+/* On a phone the host page tightens its sheets (chrome.css), and the
+   document, which stands in for a sheet's body, follows. Its title shrinks
+   too: at the default 2em a lesson title takes two lines of 48px right under
+   the page's own name in the breadcrumb. In a frame this is the frame's
+   width, so it applies wherever the document is that narrow. Author CSS comes
+   after these defaults and can set either back. */
+@media (max-width: 480px) {
+  body {
+    padding-block: 0.875rem;
+  }
+
+  h1 {
+    font-size: 1.55rem;
+    line-height: 1.2;
+  }
+}
+
 /* Two measures, so a truth table is not held to a sentence's line length.
    Prose runs to --prose-measure; the column itself runs to --figure-measure,
    and the blocks that are figures — code, tables, display math, exercises,
