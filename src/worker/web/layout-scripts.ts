@@ -1,6 +1,10 @@
 import { ATTEMPT_TIMER_SCRIPT } from "./assignment-scripts";
 import {
   LOCAL_TIMESTAMP_FIELDS,
+  THIS_YEAR_DAY_FIELDS,
+  THIS_YEAR_TIMESTAMP_FIELDS,
+  TIMESTAMP_REACH_SOURCE,
+  TODAY_TIMESTAMP_FIELDS,
   ZONED_TIMESTAMP_FIELDS,
 } from "./timestamp-formats";
 import {
@@ -233,7 +237,7 @@ const CONTENT_FRAME_SCRIPT = `
   });
 })();`;
 
-const TIMESTAMP_DISPLAY_SCRIPT = `
+export const TIMESTAMP_DISPLAY_SCRIPT = `
 (() => {
 ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
 
@@ -243,53 +247,61 @@ ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
   // the right answer when no payload is present.
   const locale = S.locale || undefined;
 
-  // Most timestamps read best as a full "Jul 6, 2026, 3:19 PM". The exceptions
-  // are cells with a constrained width: a stat cell in a summary strip (the
-  // display serif is large, so the full form wraps and stretches the row), a
-  // record's value beside its label in a narrow rail, and a date column in a
-  // narrow table (on a phone the full form wraps to several lines). For those we keep the font uniform but measure the cell and drop to
-  // the longest form that fits on one line — the ladder runs from fullest to a
-  // bare numeric date.
-  const full = new Intl.DateTimeFormat(
-    locale,
-    ${JSON.stringify(LOCAL_TIMESTAMP_FIELDS)},
-  );
-  // The rungs below the first carry no time, and a day-only timestamp (see
-  // \`Time\`'s \`day\`) climbs only those.
-  const dateOnly = [
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium" }),
-    new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "2-digit",
-    }),
-    new Intl.DateTimeFormat(locale, { dateStyle: "short" }),
+  // A timestamp is written short of what the reader already knows, by their
+  // own calendar (\`timestampReach\`): "3:19 PM" for an instant in today,
+  // "Nov 28, 3:19 PM" for one in this year, and the full "Jul 6, 2026, 3:19 PM"
+  // for any other. Whatever is left out stays reachable as a tooltip.
+  //
+  // Each form heads a ladder of shorter ones. A cell with a constrained width —
+  // a stat cell in a summary strip (the display serif is large, so a long form
+  // wraps and stretches the row), a record's value beside its label in a narrow
+  // rail, a date column in a narrow table — is measured once fonts settle and
+  // takes the longest rung that fits on one line, down to a bare numeric date.
+  const now = new Date();
+  const format = (fields) => new Intl.DateTimeFormat(locale, fields);
+  const full = format(${JSON.stringify(LOCAL_TIMESTAMP_FIELDS)});
+  const fullDay = format({ dateStyle: "medium" });
+  const thisYearDay = [
+    format(${JSON.stringify(THIS_YEAR_DAY_FIELDS)}),
+    format({ day: "numeric", month: "numeric" }),
   ];
-  const ladder = [full, ...dateOnly];
+  // A day-only timestamp (\`Time\`'s \`day\`) is never cut to a bare time: the
+  // date is the whole of it.
+  const dayForms = {
+    other: [
+      fullDay,
+      format({ day: "numeric", month: "short", year: "2-digit" }),
+      format({ dateStyle: "short" }),
+    ],
+    thisYear: thisYearDay,
+    today: thisYearDay,
+  };
+  const timedForms = {
+    other: [full, ...dayForms.other],
+    thisYear: [
+      format(${JSON.stringify(THIS_YEAR_TIMESTAMP_FIELDS)}),
+      ...thisYearDay,
+    ],
+    today: [format(${JSON.stringify(TODAY_TIMESTAMP_FIELDS)})],
+  };
   // A weekday timestamp (\`Time\`'s \`weekday\`) leads with "Wed, Oct 28",
   // to the minute unless it is also day-only, and names the year only when it
-  // is not this one; the plain rungs follow it down.
-  const thisYear = new Date().getFullYear();
+  // is not this one; the day-only rungs follow it down.
   const weekdayForms = (date, withTime) => {
     const fields = { day: "numeric", month: "short", weekday: "short" };
 
-    if (date.getFullYear() !== thisYear) {
+    if (date.getFullYear() !== now.getFullYear()) {
       fields.year = "numeric";
     }
 
-    const dated = new Intl.DateTimeFormat(locale, fields);
+    const dated = format(fields);
 
     return withTime
-      ? [
-          new Intl.DateTimeFormat(locale, {
-            ...fields,
-            hour: "numeric",
-            minute: "2-digit",
-          }),
-          dated,
-        ]
+      ? [format({ ...fields, hour: "numeric", minute: "2-digit" }), dated]
       : [dated];
   };
+
+  ${TIMESTAMP_REACH_SOURCE}
 
   const entries = [];
 
@@ -300,22 +312,62 @@ ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
       continue;
     }
 
-    const day = element.hasAttribute("data-day");
-    const forms = element.hasAttribute("data-weekday")
-      ? [...weekdayForms(date, !day), ...dateOnly]
-      : day
-        ? dateOnly
-        : ladder;
-
-    // Localize immediately so no ISO string flashes; a cell that needs to fit
-    // is refined once web fonts settle and measurement matches the paint.
-    element.textContent = forms[0].format(date);
     entries.push({
       cell: element.closest(".summary-item dd, .fact-list dd, td"),
       date,
+      day: element.hasAttribute("data-day"),
       element,
-      forms,
+      reach: timestampReach(date, now),
+      weekday: element.hasAttribute("data-weekday"),
     });
+  }
+
+  // The rows of a table column are read against each other, so the column is
+  // the unit for the year: one row from another year gives every row its year,
+  // and a column never reads "Dec 2" beside "Nov 14, 2025".
+  const yearColumns = new Map();
+  const tableOf = (cell) =>
+    cell !== null && cell.tagName === "TD" ? cell.closest("table") : null;
+
+  for (const { cell, reach } of entries) {
+    const table = tableOf(cell);
+
+    if (reach === "other" && table !== null) {
+      yearColumns.set(
+        table,
+        (yearColumns.get(table) || new Set()).add(cell.cellIndex),
+      );
+    }
+  }
+
+  for (const entry of entries) {
+    const table = tableOf(entry.cell);
+    const reach =
+      table !== null && yearColumns.get(table)?.has(entry.cell.cellIndex)
+        ? "other"
+        : entry.reach;
+
+    entry.forms = entry.weekday
+      ? [...weekdayForms(entry.date, !entry.day), ...dayForms.other]
+      : (entry.day ? dayForms : timedForms)[reach];
+    // What a shortened form leaves out, kept for the tooltip.
+    entry.whole = entry.weekday
+      ? entry.forms[0].format(entry.date)
+      : (entry.day ? fullDay : full).format(entry.date);
+    show(entry, entry.forms[0].format(entry.date));
+  }
+
+  // Localized at once, so the server's UTC text does not linger; a cell that
+  // needs to fit is refined once web fonts settle and measurement matches the
+  // paint.
+  function show(entry, text) {
+    entry.element.textContent = text;
+
+    if (text === entry.whole) {
+      entry.element.removeAttribute("title");
+    } else {
+      entry.element.title = entry.whole;
+    }
   }
 
   // How many of the reader's days off a date is, said the way the language
@@ -382,18 +434,7 @@ ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
         }
       }
 
-      entry.element.textContent = text;
-
-      // When the shown form dropped detail (the time, or part of the date),
-      // keep the full "Jul 6, 2026, 3:19 PM" reachable as a hover tooltip —
-      // or, for a day-only one, the full date.
-      const fullText = entry.forms[0].format(entry.date);
-
-      if (text === fullText) {
-        entry.element.removeAttribute("title");
-      } else {
-        entry.element.title = fullText;
-      }
+      show(entry, text);
 
       // The fitted form must not wrap back onto two lines: it was chosen to
       // fit the cell's current width, so pinning it to one line only ever

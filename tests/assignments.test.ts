@@ -4,6 +4,7 @@ import type { CompiledContentArtifact } from "../src/worker/domain/content";
 import type { Env } from "../src/worker/env";
 import { CONTENT_SCRIPT_ASSET } from "../src/worker/web/script-assets";
 import { CONTENT_STYLE_SHEET } from "../src/worker/web/style-assets";
+import { utcTimestampText } from "../src/worker/web/timestamp-formats";
 import { grantTestContentAuthor } from "./helpers/admin";
 import { appRequest, createTestApp } from "./helpers/app";
 import {
@@ -1440,10 +1441,15 @@ describe("assignment publication", () => {
       const html = await pageResponse.text();
 
       // The due date on the pre-attempt briefing is a <time> element carrying
-      // the ISO instant; a client script localizes the visible text.
+      // the ISO instant, with the instant in UTC, zone named, as its text until
+      // a client script rewrites it in the reader's clock.
       expect(html).toContain(
-        '<time datetime="2026-07-20T23:59:00.000Z">2026-07-20T23:59:00.000Z</time>',
+        `<time datetime="2026-07-20T23:59:00.000Z">${utcTimestampText(
+          "2026-07-20T23:59:00.000Z",
+          "en",
+        )}</time>`,
       );
+      expect(html).toContain("UTC</time>");
     });
   });
 });

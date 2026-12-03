@@ -10,6 +10,7 @@ import {
 import {
   LOCAL_TIMESTAMP_FIELDS,
   THIS_YEAR_TIMESTAMP_FIELDS,
+  TIMESTAMP_REACH_SOURCE,
   TODAY_TIMESTAMP_FIELDS,
 } from "./timestamp-formats";
 import {
@@ -130,7 +131,7 @@ ${readStringsPrelude(EXERCISE_UI_STRINGS_ATTRIBUTE)}
       submittedLocale,
       ${JSON.stringify(THIS_YEAR_TIMESTAMP_FIELDS)},
     ),
-    full: new Intl.DateTimeFormat(
+    other: new Intl.DateTimeFormat(
       submittedLocale,
       ${JSON.stringify(LOCAL_TIMESTAMP_FIELDS)},
     ),
@@ -143,17 +144,10 @@ ${readStringsPrelude(EXERCISE_UI_STRINGS_ATTRIBUTE)}
       return String(timestamp);
     }
 
-    const now = new Date();
-
-    if (date.getFullYear() !== now.getFullYear()) {
-      return submittedFormats.full.format(date);
-    }
-
-    return date.getMonth() === now.getMonth() &&
-      date.getDate() === now.getDate()
-      ? submittedFormats.today.format(date)
-      : submittedFormats.thisYear.format(date);
+    return submittedFormats[timestampReach(date, new Date())].format(date);
   }
+
+  ${TIMESTAMP_REACH_SOURCE}
 
   // \`points\` is the exercise's declared value, from the form's data-points:
   // the line ends in it before there is a score to show (see
