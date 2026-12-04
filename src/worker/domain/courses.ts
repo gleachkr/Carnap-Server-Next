@@ -61,6 +61,29 @@ export interface Course {
   readonly description: CompiledProse | null;
 }
 
+/**
+ * The courses in a list that another course in it shares a title with,
+ * ignoring case: the rows a reader cannot tell apart by name. Two launches
+ * from different LMSs into same-named courses make such a pair, and so does
+ * cloning a course without renaming it.
+ */
+export function coursesSharingTitles(
+  courses: readonly Course[],
+): ReadonlySet<AppId> {
+  const key = (course: Course) => course.title.toLowerCase();
+  const counts = new Map<string, number>();
+
+  for (const course of courses) {
+    counts.set(key(course), (counts.get(key(course)) ?? 0) + 1);
+  }
+
+  return new Set(
+    courses
+      .filter((course) => (counts.get(key(course)) ?? 0) > 1)
+      .map((course) => course.id),
+  );
+}
+
 export interface CourseMembership {
   readonly id: AppId;
   readonly courseId: AppId;

@@ -3,17 +3,19 @@ import { raw } from "hono/html";
 import type { Child, FC } from "hono/jsx";
 
 import type { CompilerDiagnostic } from "../application/content/diagnostics";
+import type { ListedCourse } from "../application/courses";
 import type { GradeSyncFailure } from "../application/grade-passback";
 import type { StudentCourseScorecard } from "../application/gradebook";
 import type { UserDirectory } from "../application/users";
 import type { Assignment } from "../domain/assignments";
-import type {
-  Course,
-  CourseAccommodation,
-  CourseEnrollmentLink,
-  CourseMembership,
-  CourseRole,
-  CourseStaffTier,
+import {
+  type Course,
+  type CourseAccommodation,
+  type CourseEnrollmentLink,
+  type CourseMembership,
+  type CourseRole,
+  type CourseStaffTier,
+  coursesSharingTitles,
 } from "../domain/courses";
 import type { LtiResourceLink } from "../domain/lti";
 import type { Timestamp } from "../domain/time";
@@ -70,7 +72,7 @@ import {
 import { type PageStatus, renderShell, useI18n } from "./layout";
 import { ProseEditor } from "./prose-editor";
 import { StudentAssignmentsTable } from "./student-course";
-import { SortHeader, sortRank } from "./table-sort";
+import { SortHeader } from "./table-sort";
 import { UserLabel, userDetail, userDisplayName } from "./users";
 
 const DEFAULT_TIMEZONE = "UTC";
@@ -210,50 +212,116 @@ export const CreateCourseForm: FC<{
   );
 };
 
-const CourseRow: FC<{
-  readonly context: Context<AppBindings>;
-  readonly entry: {
-    readonly course: Course;
-    readonly membership: CourseMembership;
-  };
-  readonly showActions: boolean;
-  readonly showRole: boolean;
-}> = ({ context, entry, showActions, showRole }) => {
+/**
+ * A course's name, linked — and under it, only where another course in the
+ * same table has the same title, the LMS it is linked to, which is what tells
+ * two launches into same-named courses apart (gh #74). Their dates are in the
+ * Created column; the LMS is said only where the title leaves a question,
+ * since on every linked row it would be one more line to read past.
+ */
+const CourseNameCell: FC<{
+  readonly ambiguous: boolean;
+  readonly entry: ListedCourse;
+}> = ({ ambiguous, entry }) => {
+  const i18n = useI18n();
+  const platforms = ambiguous ? (entry.lmsPlatforms ?? []) : [];
+
+  return (
+    <td data-sort-value={entry.course.title}>
+      <a href={`/courses/${entry.course.id}`}>{entry.course.title}</a>
+      {platforms.length === 0 ? null : (
+        <>
+          <br />
+          <span class="small">
+            {i18n.t("Linked to {lms}", {
+              lms: new Intl.ListFormat(i18n.locale, {
+                type: "conjunction",
+              }).format(platforms),
+            })}
+          </span>
+        </>
+      )}
+    </td>
+  );
+};
+
+/**
+ * When the course was created: the one fact that orders an instructor's
+ * terms of the same course, whatever they were named. Labelled on a phone,
+ * where it joins the line under the name and the heading is gone.
+ */
+const CourseCreatedCell: FC<{ readonly course: Course }> = ({ course }) => {
   const i18n = useI18n();
 
   return (
-    <tr>
-      <td>
-        <a href={`/courses/${entry.course.id}`}>{entry.course.title}</a>
-      </td>
-      {showRole ? (
-        <td data-sort-value={membershipSortValue(entry.membership)}>
-          {courseRoleLabel(i18n, entry.membership.role)}
-          <MembershipStatusBadge status={entry.membership.status} />
-        </td>
-      ) : null}
-      {showActions ? (
-        <td>
-          {managesCourse(entry.membership) ? (
-            <>
-              <CourseEditControl context={context} course={entry.course} />
-              <CourseCloneControl context={context} course={entry.course} />
-              {/* One click, no confirmation, as in the content library: the
-                  course keeps everything, and the drawer below takes it back
-                  out in another. */}
-              <ArchiveToggle
-                archived={false}
-                context={context}
-                name={entry.course.title}
-                path={`/courses/${entry.course.id}`}
-              />
-            </>
-          ) : null}
-        </td>
-      ) : null}
-    </tr>
+    <td data-sort-value={course.createdAt}>
+      <PhoneLabelled
+        parts={splitAtValue(i18n.t("Created {when}", { when: VALUE }))}
+      >
+        <Time day value={course.createdAt} />
+      </PhoneLabelled>
+    </td>
   );
 };
+
+/**
+ * Whether a course table gets a Role column: not for a reader who holds one
+ * role everywhere — a student's list said "Student" on every row. It stays
+ * while any membership is not active, since the cell is where that exception
+ * is marked.
+ */
+function showRoleColumn(courses: readonly ListedCourse[]): boolean {
+  return (
+    new Set(courses.map((entry) => entry.membership.role)).size > 1 ||
+    courses.some((entry) => entry.membership.status !== "active")
+  );
+}
+
+const CourseRoleCell: FC<{ readonly membership: CourseMembership }> = ({
+  membership,
+}) => {
+  const i18n = useI18n();
+
+  return (
+    <td data-sort-value={membershipSortValue(membership)}>
+      {courseRoleLabel(i18n, membership.role)}
+      <MembershipStatusBadge status={membership.status} />
+    </td>
+  );
+};
+
+const CourseRow: FC<{
+  readonly ambiguous: boolean;
+  readonly context: Context<AppBindings>;
+  readonly entry: ListedCourse;
+  readonly showActions: boolean;
+  readonly showRole: boolean;
+}> = ({ ambiguous, context, entry, showActions, showRole }) => (
+  <tr>
+    <CourseNameCell ambiguous={ambiguous} entry={entry} />
+    {showRole ? <CourseRoleCell membership={entry.membership} /> : null}
+    <CourseCreatedCell course={entry.course} />
+    {showActions ? (
+      <td>
+        {managesCourse(entry.membership) ? (
+          <>
+            <CourseEditControl context={context} course={entry.course} />
+            <CourseCloneControl context={context} course={entry.course} />
+            {/* One click, no confirmation, as in the content library: the
+                  course keeps everything, and the drawer below takes it back
+                  out in another. */}
+            <ArchiveToggle
+              archived={false}
+              context={context}
+              name={entry.course.title}
+              path={`/courses/${entry.course.id}`}
+            />
+          </>
+        ) : null}
+      </td>
+    ) : null}
+  </tr>
+);
 
 const CoursesCreateBar: FC<{ readonly context: Context<AppBindings> }> = ({
   context,
@@ -279,10 +347,7 @@ const CoursesCreateBar: FC<{ readonly context: Context<AppBindings> }> = ({
 const CoursesTable: FC<{
   readonly canCreate: boolean;
   readonly context: Context<AppBindings>;
-  readonly courses: readonly {
-    readonly course: Course;
-    readonly membership: CourseMembership;
-  }[];
+  readonly courses: readonly ListedCourse[];
   /** Whether the drawer below holds anything, which changes what empty means. */
   readonly hasArchived: boolean;
 }> = ({ canCreate, context, courses, hasArchived }) => {
@@ -318,25 +383,36 @@ const CoursesTable: FC<{
   const showActions = courses.some((entry) =>
     managesCourse(entry.membership),
   );
-  // And no Role column for a reader who holds one role everywhere — a
-  // student's list said "Student" on every row. It stays while any membership
-  // is not active, since the cell is where that exception is marked.
-  const showRole =
-    new Set(courses.map((entry) => entry.membership.role)).size > 1 ||
-    courses.some((entry) => entry.membership.status !== "active");
+  const showRole = showRoleColumn(courses);
+  const ambiguous = coursesSharingTitles(
+    courses.map((entry) => entry.course),
+  );
 
   return (
-    <TableScroll phoneList>
+    // Flat without the actions: the date is then the whole line under the
+    // name, not a row's end.
+    <TableScroll phoneList={showActions ? true : "flat"}>
       <thead>
         <tr>
           <SortHeader label={i18n.t("Course")} />
-          {showRole ? <SortHeader label={i18n.t("Role")} /> : null}
-          {showActions ? <th scope="col">{i18n.t("Actions")}</th> : null}
+          {showRole ? (
+            <SortHeader class="course-role-column" label={i18n.t("Role")} />
+          ) : null}
+          <SortHeader
+            class="course-created-column"
+            label={i18n.t("Created")}
+          />
+          {showActions ? (
+            <th class="course-actions-column" scope="col">
+              {i18n.t("Actions")}
+            </th>
+          ) : null}
         </tr>
       </thead>
       <tbody>
         {courses.map((entry) => (
           <CourseRow
+            ambiguous={ambiguous.has(entry.course.id)}
             context={context}
             entry={entry}
             showActions={showActions}
@@ -1265,38 +1341,48 @@ const CourseCloneControl: FC<{
  */
 const ArchivedCoursesTable: FC<{
   readonly context: Context<AppBindings>;
-  readonly courses: readonly {
-    readonly course: Course;
-    readonly membership: CourseMembership;
-  }[];
+  readonly courses: readonly ListedCourse[];
 }> = ({ context, courses }) => {
   const i18n = useI18n();
   const showActions = courses.some((entry) =>
     managesCourse(entry.membership),
   );
+  const showRole = showRoleColumn(courses);
+  // Each table tells its own twins apart: a course archived last term beside
+  // its clone in this term's list is told apart by which list it is in.
+  const ambiguous = coursesSharingTitles(
+    courses.map((entry) => entry.course),
+  );
   return (
-    <TableScroll phoneList>
+    <TableScroll phoneList={showActions ? true : "flat"}>
       <thead>
         <tr>
           <SortHeader label={i18n.t("Course")} />
-          <SortHeader label={i18n.t("Role")} />
-          {showActions ? <th scope="col">{i18n.t("Actions")}</th> : null}
+          {showRole ? (
+            <SortHeader class="course-role-column" label={i18n.t("Role")} />
+          ) : null}
+          <SortHeader
+            class="course-created-column"
+            label={i18n.t("Created")}
+          />
+          {showActions ? (
+            <th class="course-actions-column" scope="col">
+              {i18n.t("Actions")}
+            </th>
+          ) : null}
         </tr>
       </thead>
       <tbody>
         {courses.map((entry) => (
           <tr>
-            <td>
-              <a href={`/courses/${entry.course.id}`}>{entry.course.title}</a>
-            </td>
-            <td
-              data-sort-value={sortRank(
-                COURSE_ROLE_ORDER,
-                entry.membership.role,
-              )}
-            >
-              {courseRoleLabel(i18n, entry.membership.role)}
-            </td>
+            <CourseNameCell
+              ambiguous={ambiguous.has(entry.course.id)}
+              entry={entry}
+            />
+            {showRole ? (
+              <CourseRoleCell membership={entry.membership} />
+            ) : null}
+            <CourseCreatedCell course={entry.course} />
             {showActions ? (
               <td>
                 {managesCourse(entry.membership) ? (
@@ -1318,10 +1404,7 @@ const ArchivedCoursesTable: FC<{
 
 export interface CourseListViewModel {
   readonly canCreate: boolean;
-  readonly courses: readonly {
-    readonly course: Course;
-    readonly membership: CourseMembership;
-  }[];
+  readonly courses: readonly ListedCourse[];
   readonly notices: readonly string[];
 }
 

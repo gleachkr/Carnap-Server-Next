@@ -598,6 +598,26 @@ table .create-bar button {
   margin-top: 0;
 }
 
+/* The course list's two tables, active and archived, line up although each
+   sizes itself: every column after the name has a set width, so the name
+   takes what is left and the dates and actions sit at the same place in both.
+   The archive's single unarchive icon gets the width of the active rows'
+   three: three 2.5rem icon buttons and the cell's padding, with room to
+   spare. Role fits "Teaching assistant" on one line, and Created the widest
+   dated form, German's "30. Sept. 2025", with room left. Wide layout only —
+   a phone list has no headings to size. */
+.course-role-column {
+  width: 11rem;
+}
+
+.course-created-column {
+  width: 10rem;
+}
+
+.course-actions-column {
+  width: 9rem;
+}
+
 /* Summary strips */
 
 /* The cells self-arrange into however many columns the width affords, so a

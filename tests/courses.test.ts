@@ -422,6 +422,60 @@ describe("courses and enrollment", () => {
     });
   });
 
+  test("the course list tells same-named courses apart, and only those", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const instructor = await login(env, "instructor@example.test");
+      const fromLms = await createCourse(env, instructor, "Intro Logic");
+      await createCourse(env, instructor, "intro logic");
+      await createCourse(env, instructor, "Modal Logic");
+      const platform = await stores.lti.createPlatform({
+        id: "lti-platform-1",
+        name: "Campus Brightspace",
+        issuer: "https://lms.example.test",
+        clientId: "client-1",
+        authorizationEndpoint: "https://lms.example.test/auth",
+        tokenEndpoint: "https://lms.example.test/token",
+        jwksUri: "https://lms.example.test/jwks",
+        createdAt: "2026-01-02T03:04:05.000Z",
+      });
+      const deployment = await stores.lti.createDeployment({
+        id: "lti-deployment-1",
+        platformId: platform.id,
+        deploymentId: "deployment-1",
+        name: "",
+        createdAt: "2026-01-02T03:04:05.000Z",
+      });
+      await stores.lti.createContext({
+        id: "lti-context-1",
+        deploymentId: deployment.id,
+        contextId: "context-1",
+        courseId: fromLms.course.id,
+        createdAt: "2026-01-02T03:04:05.000Z",
+      });
+
+      const response = await appRequest(
+        createTestApp(),
+        "/courses",
+        { headers: { Accept: "text/html", Cookie: instructor.cookieHeader } },
+        env,
+      );
+      const html = await response.text();
+      const rows = [...html.matchAll(/<tr>.*?<\/tr>/gs)].map((row) => row[0]);
+      const row = (title: string) =>
+        rows.find((candidate) => candidate.includes(`>${title}</a>`)) ?? "";
+
+      expect(response.status).toBe(200);
+      // The pair differ only in case, which is no help to a reader: the one
+      // an LMS launched into says so. Every row has its date.
+      expect(row("Intro Logic")).toContain("Linked to Campus Brightspace");
+      expect(row("intro logic")).not.toContain("Linked to");
+      expect(row("Modal Logic")).not.toContain("Linked to");
+      for (const title of ["Intro Logic", "intro logic", "Modal Logic"]) {
+        expect(row(title)).toContain("<time data-day");
+      }
+    });
+  });
+
   test("a second instructor can teach while TAs remain limited", async () => {
     await withStorage(async (_storage, env) => {
       const owner = await login(env, "owner@example.test");

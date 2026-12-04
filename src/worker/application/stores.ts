@@ -1330,6 +1330,11 @@ export interface CreateLtiLinkChallengeInput {
   readonly expiresAt: Timestamp;
 }
 
+export interface CoursePlatformName {
+  readonly courseId: AppId;
+  readonly platformName: string;
+}
+
 export interface LtiStore {
   createPlatform(input: CreateLtiPlatformInput): Promise<LtiPlatform>;
   updatePlatform(input: UpdateLtiPlatformInput): Promise<LtiPlatform | null>;
@@ -1358,6 +1363,14 @@ export interface LtiStore {
     contextId: string,
   ): Promise<LtiContext | null>;
   getContextById(id: AppId): Promise<LtiContext | null>;
+  /**
+   * The name of each LMS platform that has launched into each of these
+   * courses — one row per course and platform, earliest link first. What
+   * tells two same-named courses apart in the course list.
+   */
+  listPlatformNamesForCourses(
+    courseIds: readonly AppId[],
+  ): Promise<CoursePlatformName[]>;
   getResourceLinkById(id: AppId): Promise<LtiResourceLink | null>;
   getResourceLink(
     contextRowId: AppId,

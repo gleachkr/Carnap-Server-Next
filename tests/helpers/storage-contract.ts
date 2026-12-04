@@ -2776,6 +2776,23 @@ export function describeStorageContract(
         await expect(
           stores.lti.getContext(deployment.id, "course-context-1"),
         ).resolves.toEqual(context);
+        // A second context on the same LMS names it once; a course nobody
+        // launched into names nothing.
+        await stores.lti.createContext({
+          id: "lti-context-2",
+          deploymentId: deployment.id,
+          contextId: "course-context-2",
+          courseId: assignment.courseId,
+          createdAt: NOW,
+        });
+        await expect(
+          stores.lti.listPlatformNamesForCourses([
+            assignment.courseId,
+            "course-never-launched",
+          ]),
+        ).resolves.toEqual([
+          { courseId: assignment.courseId, platformName: "Local Moodle" },
+        ]);
 
         const seen = await stores.lti.upsertResourceLink({
           id: "lti-resource-link-1",

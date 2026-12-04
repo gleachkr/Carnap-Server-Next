@@ -4,6 +4,7 @@ import {
   type CourseEnrollmentLink,
   type CourseMembership,
   type CourseRole,
+  coursesSharingTitles,
   isCourseRole,
   isMembershipStatus,
   type MembershipStatus,
@@ -66,6 +67,13 @@ export interface CreatedCourseResult {
 export interface ListedCourse {
   readonly course: Course;
   readonly membership: CourseMembership;
+  /**
+   * The LMS platforms the course is linked to, by name — or null where
+   * nobody looked. Only a course that shares its title with another in the
+   * list is looked up, since that is the only time the list says which LMS
+   * a course belongs to.
+   */
+  readonly lmsPlatforms: readonly string[] | null;
 }
 
 export interface CourseDetail {
@@ -419,7 +427,27 @@ export class CourseService {
    * page that had just promised them their historical memberships.
    */
   async listCourses(actor: AuthenticatedActor): Promise<ListedCourse[]> {
-    return await this.options.stores.courses.listForUser(actor.user.id);
+    const entries = await this.options.stores.courses.listForUser(
+      actor.user.id,
+    );
+    const ambiguous = coursesSharingTitles(
+      entries.map((entry) => entry.course),
+    );
+    const platforms =
+      ambiguous.size === 0
+        ? []
+        : await this.options.stores.lti.listPlatformNamesForCourses([
+            ...ambiguous,
+          ]);
+
+    return entries.map((entry) => ({
+      ...entry,
+      lmsPlatforms: ambiguous.has(entry.course.id)
+        ? platforms
+            .filter((row) => row.courseId === entry.course.id)
+            .map((row) => row.platformName)
+        : null,
+    }));
   }
 
   async getCourseDetail(

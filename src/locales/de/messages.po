@@ -3496,6 +3496,10 @@ msgstr "Verknüpft"
 msgid "Linked LMS access"
 msgstr "Verknüpfter LMS-Zugang"
 
+#: src/worker/web/courses.tsx
+msgid "Linked to {lms}"
+msgstr "Verknüpft mit {lms}"
+
 #: src/worker/exercise-kit/proof/editor-strings.ts
 msgid "List every error"
 msgstr "Listet alle Fehler auf"

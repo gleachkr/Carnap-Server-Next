@@ -34,6 +34,8 @@ export const SortHeader: FC<{
    * controls rather than one inside the other.
    */
   readonly aside?: Child;
+  /** A class naming the column, for a table that sets its width. */
+  readonly class?: string;
   /**
    * A second, quieter line under the label: what every cell below shares, said
    * once — a gradebook column's "out of 11" — rather than in each cell. It
@@ -44,8 +46,16 @@ export const SortHeader: FC<{
   readonly label: string;
   /** A column of figures, set right to line up with its cells. */
   readonly numeric?: boolean;
-}> = ({ aside, detail, label, numeric = false }) => (
-  <th class={numeric ? "numeric" : undefined} data-sort="" scope="col">
+}> = ({ aside, class: column, detail, label, numeric = false }) => (
+  <th
+    class={
+      [numeric ? "numeric" : null, column ?? null]
+        .filter((name) => name !== null)
+        .join(" ") || undefined
+    }
+    data-sort=""
+    scope="col"
+  >
     {label}
     {detail === undefined ? null : (
       <span class="column-detail">{detail}</span>

@@ -37,6 +37,7 @@ import type {
   CalendarFeed,
   CalendarFeedStore,
   ContentStore,
+  CoursePlatformName,
   CourseStore,
   CreateAdminAuditEventInput,
   CreateAssignmentInput,
@@ -3776,6 +3777,47 @@ class SqliteLtiStore implements LtiStore {
         .where(eq(ltiContexts.id, id))
         .limit(1),
     );
+  }
+
+  async listPlatformNamesForCourses(
+    courseIds: readonly AppId[],
+  ): Promise<CoursePlatformName[]> {
+    const rows = await overSlices(unique(courseIds), (slice) =>
+      this.db
+        .select({
+          courseId: ltiContexts.courseId,
+          linkedAt: ltiContexts.createdAt,
+          platformName: ltiPlatforms.name,
+        })
+        .from(ltiContexts)
+        .innerJoin(
+          ltiDeployments,
+          eq(ltiContexts.deploymentId, ltiDeployments.id),
+        )
+        .innerJoin(
+          ltiPlatforms,
+          eq(ltiDeployments.platformId, ltiPlatforms.id),
+        )
+        .where(inArray(ltiContexts.courseId, [...slice])),
+    );
+    // Sorted here rather than in SQL, since the slices each come back in
+    // their own order; and one row per course and platform, since a course
+    // can be linked from two contexts on the same LMS.
+    const seen = new Set<string>();
+
+    return rows
+      .sort((left, right) => left.linkedAt.localeCompare(right.linkedAt))
+      .filter((row) => {
+        const key = JSON.stringify([row.courseId, row.platformName]);
+
+        if (seen.has(key)) {
+          return false;
+        }
+
+        seen.add(key);
+        return true;
+      })
+      .map(({ courseId, platformName }) => ({ courseId, platformName }));
   }
 
   async getResourceLinkById(id: AppId): Promise<LtiResourceLink | null> {

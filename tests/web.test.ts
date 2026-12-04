@@ -44,6 +44,10 @@ interface AssignmentResponse {
   readonly assignment: { readonly id: string };
 }
 
+/** The course list's actions column heading, present only where a row has one. */
+const ACTIONS_HEADING =
+  '<th class="course-actions-column" scope="col">Actions</th>';
+
 function htmlHeaders(cookieHeader?: string): HeadersInit {
   return {
     Accept: "text/html",
@@ -471,12 +475,12 @@ describe("native web workflow", () => {
       // membership goes unsaid, and only an exception is badged beside the
       // role. Nor a timezone column, which told nobody which course was
       // which — nor, for a reader who holds the same role in every course, a
-      // Role column saying it on each row; the course's actions follow the
-      // title. The archived drawer only exists once something is in it — with
-      // the count on the summary, so a closed drawer still says where the
-      // course went.
+      // Role column saying it on each row; the title, when the course was
+      // made, and its actions. The archived drawer only exists once something
+      // is in it — with the count on the summary, so a closed drawer still says
+      // where the course went.
       expect(beforeListHtml).toContain(
-        '<th data-sort="" scope="col">Course</th><th scope="col">Actions</th></tr>',
+        '<th data-sort="" scope="col">Course</th><th class="course-created-column" data-sort="" scope="col">Created</th><th class="course-actions-column" scope="col">Actions</th></tr>',
       );
       expect(beforeListHtml).not.toContain("America/New_York</td>");
       expect(beforeListHtml).not.toContain('<span class="status-badge');
@@ -490,7 +494,7 @@ describe("native web workflow", () => {
       );
       expect(archivedListHtml).toContain("Modal Logic");
       // Staff can act on their own archived course, so the column is there.
-      expect(archivedListHtml).toContain('<th scope="col">Actions</th>');
+      expect(archivedListHtml).toContain(ACTIONS_HEADING);
       expect(archivedListHtml).toContain(
         'aria-label="Unarchive Modal Logic"',
       );
@@ -757,7 +761,7 @@ describe("native web workflow", () => {
       // A student can neither edit nor clone, so the active table has no
       // actions column either.
       expect(activeListHtml).toContain("Set Theory");
-      expect(activeListHtml).not.toContain('<th scope="col">Actions</th>');
+      expect(activeListHtml).not.toContain(ACTIONS_HEADING);
 
       // The archived course is still theirs, in the same drawer staff get —
       // it is the only route back to the work they did in it.
@@ -768,7 +772,7 @@ describe("native web workflow", () => {
       // Read-only, and the actions column goes with the actions rather than
       // standing empty beside the row.
       expect(studentListHtml).not.toContain("Unarchive");
-      expect(studentListHtml).not.toContain('<th scope="col">Actions</th>');
+      expect(studentListHtml).not.toContain(ACTIONS_HEADING);
       // And the active table must not call a student with an archived course
       // unenrolled, on a page that has just promised them their historical
       // memberships.
