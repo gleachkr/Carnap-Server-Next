@@ -43,7 +43,6 @@ export function describeStorageContract(
     const course = await stores.courses.create({
       id: "course-1",
       title: "Intro Logic",
-      timezone: "UTC",
       createdById: instructor.id,
       createdAt: NOW,
     });
@@ -1307,7 +1306,6 @@ export function describeStorageContract(
           createdById: course.createdById,
           description,
           id: "course-description-copy",
-          timezone: course.timezone,
           title: "Copy",
         });
 
@@ -1966,7 +1964,6 @@ export function describeStorageContract(
         const elsewhere = await stores.courses.create({
           id: "course-2",
           title: "Metalogic",
-          timezone: "UTC",
           createdById: instructor.id,
           createdAt: NOW,
         });

@@ -12,7 +12,7 @@ import type { Assignment } from "../domain/assignments";
 import type { AssignmentScore } from "../domain/grades";
 import { type AppBindings, requireAuthenticated } from "../http";
 import { storesForContext } from "../stores";
-import { csvDownloadHeaders } from "../web/download";
+import { csvDownloadHeaders, DOWNLOAD_ZONE_PARAM } from "../web/download";
 import {
   renderAssignmentGradebook,
   renderCourseGradebook,
@@ -32,27 +32,6 @@ function gradebookService(context: Context<AppBindings>): GradebookService {
 
 function submissionService(context: Context<AppBindings>): SubmissionService {
   return new SubmissionService({ stores: storesForContext(context) });
-}
-
-interface CourseNaming {
-  readonly timezone: string;
-  readonly title: string;
-}
-
-/** What a course is called and which clock it keeps, for a heading or a file. */
-async function courseNamingFor(
-  context: Context<AppBindings>,
-  courseId: string,
-): Promise<CourseNaming> {
-  const course = await storesForContext(context).courses.getById(courseId);
-  const i18n = context.get("i18n");
-
-  return {
-    timezone: course?.timezone ?? "UTC",
-    // Our own placeholder for a title we could not read, not an author's text —
-    // so it belongs in the reader's language like the chrome around it.
-    title: course?.title ?? i18n.t("Course"),
-  };
 }
 
 /**
@@ -177,13 +156,13 @@ async function assignmentCsv(context: Context<AppBindings>) {
     courseId,
     requiredParam(context, "assignmentId"),
   );
-  const course = await courseNamingFor(context, courseId);
+  const courseTitle = await courseTitleFor(context, courseId);
 
   return new Response(assignmentGradebookCsv(gradebook), {
     headers: csvDownloadHeaders({
       at: new Date(),
-      parts: [course.title, gradebook.assignment.title],
-      timezone: course.timezone,
+      parts: [courseTitle, gradebook.assignment.title],
+      timeZone: context.req.query(DOWNLOAD_ZONE_PARAM),
     }),
   });
 }
@@ -195,7 +174,7 @@ async function courseCsv(context: Context<AppBindings>) {
     actor,
     courseId,
   );
-  const course = await courseNamingFor(context, courseId);
+  const courseTitle = await courseTitleFor(context, courseId);
   const i18n = context.get("i18n");
 
   return new Response(courseGradebookCsv(gradebook), {
@@ -204,8 +183,8 @@ async function courseCsv(context: Context<AppBindings>) {
       // Where the per-assignment export names its assignment. Two files from
       // the same course an hour apart are told apart by the stamp; this is what
       // tells them apart from each other.
-      parts: [course.title, i18n.t("All grades")],
-      timezone: course.timezone,
+      parts: [courseTitle, i18n.t("All grades")],
+      timeZone: context.req.query(DOWNLOAD_ZONE_PARAM),
     }),
   });
 }

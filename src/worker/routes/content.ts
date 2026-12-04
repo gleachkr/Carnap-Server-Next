@@ -841,14 +841,13 @@ async function revisionSourceDownload(
     headers: sourceDownloadHeaders(revision.sourceFormat, {
       // When the revision was saved, not when it was downloaded: the file is a
       // copy of a fixed thing, and two downloads of it should land on the same
-      // name rather than accumulate in a folder. A content item belongs to no
-      // course, so there is no clock to prefer over UTC.
+      // name rather than accumulate in a folder — which is also why it is
+      // stamped in UTC, not the downloader's zone.
       at: new Date(revision.createdAt),
       // The item names the file; the author's note, where there is one,
       // distinguishes revisions of it the way it does everywhere else a
       // revision is named to a reader.
       parts: [item.title, revision.details],
-      timezone: "UTC",
     }),
   });
 }

@@ -191,7 +191,6 @@ describe("native web workflow", () => {
         formRequest(
           {
             csrfToken: instructor.csrfToken,
-            timezone: "America/New_York",
             title: "Intro Logic",
           },
           instructor.cookieHeader,
@@ -400,7 +399,6 @@ describe("native web workflow", () => {
         formRequest(
           {
             csrfToken: instructor.csrfToken,
-            timezone: "America/New_York",
             title: "Modal Logic",
           },
           instructor.cookieHeader,
@@ -473,8 +471,7 @@ describe("native web workflow", () => {
 
       // The list has no status column to be misread that way: an active
       // membership goes unsaid, and only an exception is badged beside the
-      // role. Nor a timezone column, which told nobody which course was
-      // which — nor, for a reader who holds the same role in every course, a
+      // role. Nor, for a reader who holds the same role in every course, a
       // Role column saying it on each row; the title, when the course was
       // made, and its actions. The archived drawer only exists once something
       // is in it — with the count on the summary, so a closed drawer still says
@@ -482,7 +479,6 @@ describe("native web workflow", () => {
       expect(beforeListHtml).toContain(
         '<th data-sort="" scope="col">Course</th><th class="course-created-column" data-sort="" scope="col">Created</th><th class="course-actions-column" scope="col">Actions</th></tr>',
       );
-      expect(beforeListHtml).not.toContain("America/New_York</td>");
       expect(beforeListHtml).not.toContain('<span class="status-badge');
       // The element, not the class: the page's inlined stylesheet names the
       // class whether or not anything wears it.
@@ -517,7 +513,6 @@ describe("native web workflow", () => {
         formRequest(
           {
             csrfToken: instructor.csrfToken,
-            timezone: "UTC",
             title: "Set Theory",
           },
           instructor.cookieHeader,
@@ -638,58 +633,6 @@ describe("native web workflow", () => {
     });
   });
 
-  test("the course create bar takes its timezone from the browser", async () => {
-    await withStorage(async (_storage, env) => {
-      const instructor = await webLogin(env, "instructor@example.test");
-
-      await grantTestCourseCreator(env, instructor.actorId);
-
-      const coursesIndex = await appRequest(
-        createTestApp(),
-        "/courses",
-        { headers: htmlHeaders(instructor.cookieHeader) },
-        env,
-      );
-      const listHtml = await coursesIndex.text();
-
-      // The hidden field the layout's script fills, and no picker beside it.
-      expect(listHtml).toContain(
-        '<input data-timezone-local="" name="timezone" type="hidden" value=""/>',
-      );
-      expect(listHtml).not.toContain('aria-label="Timezone"');
-
-      // A reader with no script posts the field empty, so empty must create the
-      // course under the server's default rather than fail validation on "".
-      const created = await appRequest(
-        createTestApp(),
-        "/courses",
-        formRequest(
-          {
-            csrfToken: instructor.csrfToken,
-            timezone: "",
-            title: "No Script",
-          },
-          instructor.cookieHeader,
-        ),
-        env,
-      );
-
-      expect(created.status).toBe(303);
-
-      // The row's Edit dialog shows the zone the course was given.
-      const listed = await appRequest(
-        createTestApp(),
-        "/courses",
-        { headers: htmlHeaders(instructor.cookieHeader) },
-        env,
-      );
-
-      expect(await listed.text()).toContain(
-        '<option selected="" value="UTC">UTC</option>',
-      );
-    });
-  });
-
   test("a student keeps an archived course, read-only", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await webLogin(env, "instructor@example.test");
@@ -703,7 +646,6 @@ describe("native web workflow", () => {
         formRequest(
           {
             csrfToken: instructor.csrfToken,
-            timezone: "UTC",
             title: "Set Theory",
           },
           instructor.cookieHeader,
@@ -812,7 +754,6 @@ describe("native web workflow", () => {
         formRequest(
           {
             csrfToken: instructor.csrfToken,
-            timezone: "UTC",
             title: "Parity Course",
           },
           instructor.cookieHeader,
@@ -929,7 +870,7 @@ describe("native web workflow", () => {
       const courseResponse = await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest({ timezone: "UTC", title: "Grading" }, instructor),
+        jsonRequest({ title: "Grading" }, instructor),
         env,
       );
       const course = (await courseResponse.json()) as CourseResponse;
@@ -1056,10 +997,7 @@ describe("native web workflow", () => {
       const response = await appRequest(
         createTestApp(),
         "/courses",
-        formRequest(
-          { timezone: "UTC", title: "No CSRF" },
-          instructor.cookieHeader,
-        ),
+        formRequest({ title: "No CSRF" }, instructor.cookieHeader),
         env,
       );
 
@@ -1368,7 +1306,7 @@ describe("native web workflow", () => {
         createTestApp(),
         "/courses",
         formRequest(
-          { csrfToken: login.csrfToken, timezone: "UTC", title: "Trail 101" },
+          { csrfToken: login.csrfToken, title: "Trail 101" },
           login.cookieHeader,
         ),
         env,
@@ -1781,7 +1719,6 @@ describe("course staff and student views", () => {
       formRequest(
         {
           csrfToken: instructor.csrfToken,
-          timezone: "UTC",
           title: "Modal Logic",
         },
         instructor.cookieHeader,

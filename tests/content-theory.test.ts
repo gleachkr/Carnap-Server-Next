@@ -534,7 +534,7 @@ describe("assignments", () => {
       const courseResponse = await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest({ timezone: "UTC", title: "Intro Logic" }, instructor),
+        jsonRequest({ title: "Intro Logic" }, instructor),
         env,
       );
 

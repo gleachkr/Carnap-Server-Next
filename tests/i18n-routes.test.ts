@@ -76,7 +76,7 @@ describe("route error pages speak the reader's language", () => {
         await appRequest(
           createTestApp(),
           "/courses",
-          jsonRequest({ timezone: "UTC", title: "Intro Logic" }, instructor),
+          jsonRequest({ title: "Intro Logic" }, instructor),
           env,
         )
       ).json()) as CourseResponse;

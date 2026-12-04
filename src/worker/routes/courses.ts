@@ -54,12 +54,10 @@ import {
 
 interface CreateCourseBody {
   readonly title?: unknown;
-  readonly timezone?: unknown;
 }
 
 interface UpdateCourseBody {
   readonly title?: unknown;
-  readonly timezone?: unknown;
 }
 
 interface CreateEnrollmentLinkBody {
@@ -111,7 +109,6 @@ function publicCourse(course: Course) {
   return {
     id: course.id,
     title: course.title,
-    timezone: course.timezone,
     createdById: course.createdById,
     createdAt: course.createdAt,
     updatedAt: course.updatedAt,
@@ -264,11 +261,9 @@ async function createCourseFromForm(
   const actor = requireAuthenticated(context);
   const form = await readForm(context);
   const title = fieldValue(form.get("title"));
-  const timezone = fieldValue(form.get("timezone"));
 
   try {
     const created = await courseService(context).createCourse(actor, {
-      timezone,
       title,
     });
 
@@ -293,11 +288,9 @@ async function updateCourseFromForm(
   const courseId = requiredParam(context, "courseId");
   const form = await readForm(context);
   const title = fieldValue(form.get("title"));
-  const timezone = fieldValue(form.get("timezone"));
 
   try {
     await courseService(context).updateCourse(actor, courseId, {
-      timezone,
       title,
     });
 
@@ -607,20 +600,8 @@ courseRoutes.post("/", async (context) => {
     );
   }
 
-  if (
-    body.timezone !== undefined &&
-    body.timezone !== null &&
-    typeof body.timezone !== "string"
-  ) {
-    throw badRequest(
-      "invalid_course_timezone",
-      "Course timezone must be a string.",
-    );
-  }
-
   const created = await courseService(context).createCourse(actor, {
     title: body.title,
-    timezone: typeof body.timezone === "string" ? body.timezone : null,
   });
 
   return context.json(
@@ -681,23 +662,11 @@ courseRoutes.post("/:courseId", async (context) => {
     );
   }
 
-  if (
-    body.timezone !== undefined &&
-    body.timezone !== null &&
-    typeof body.timezone !== "string"
-  ) {
-    throw badRequest(
-      "invalid_course_timezone",
-      "Course timezone must be a string.",
-    );
-  }
-
   const course = await courseService(context).updateCourse(
     actor,
     requiredParam(context, "courseId"),
     {
       title: body.title,
-      timezone: typeof body.timezone === "string" ? body.timezone : null,
     },
   );
 

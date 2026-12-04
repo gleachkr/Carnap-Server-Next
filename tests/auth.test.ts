@@ -548,7 +548,6 @@ describe("course role authorization", () => {
     return stores.courses.create({
       id: "course-auth-1",
       title: "Intro Logic",
-      timezone: "UTC",
       createdAt: NOW,
       createdById: instructorId,
     });

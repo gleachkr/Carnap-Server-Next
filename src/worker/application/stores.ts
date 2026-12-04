@@ -403,7 +403,6 @@ export interface AuthStore {
 export interface CreateCourseInput {
   readonly id: AppId;
   readonly title: string;
-  readonly timezone: string;
   readonly createdById: AppId;
   readonly createdAt: Timestamp;
   /** A clone's copy of its source's; a new course has none. */
@@ -419,7 +418,6 @@ export interface SetCourseDescriptionInput {
 export interface UpdateCourseInfoInput {
   readonly id: AppId;
   readonly title: string;
-  readonly timezone: string;
   readonly updatedAt: Timestamp;
 }
 

@@ -15,7 +15,6 @@ import type { JsonValue } from "../domain/json";
 import {
   addSeconds,
   isTimestamp,
-  isTimeZone,
   type Timestamp,
   timestampNow,
 } from "../domain/time";
@@ -47,16 +46,13 @@ export const COURSE_DESCRIPTION_MAX_LENGTH = 20_000;
 export const ENROLLMENT_LINK_TTL_SECONDS = 60 * 60 * 24 * 14;
 
 const COURSE_TITLE_MAX_LENGTH = 200;
-const TIMEZONE_MAX_LENGTH = 100;
 
 export interface CreateCourseCommand {
   readonly title: string;
-  readonly timezone?: string | null;
 }
 
 export interface UpdateCourseCommand {
   readonly title: string;
-  readonly timezone?: string | null;
 }
 
 export interface CreatedCourseResult {
@@ -144,28 +140,6 @@ function assertTitle(title: string): void {
     throw badRequest(
       "invalid_course_title",
       deferred.i18n.t("Course title must be between 1 and 200 characters."),
-    );
-  }
-}
-
-function normalizeTimezone(timezone: string | null | undefined): string {
-  const normalized = timezone?.trim() ?? "UTC";
-
-  return normalized.length === 0 ? "UTC" : normalized;
-}
-
-function assertTimezone(timezone: string): void {
-  if (timezone.length > TIMEZONE_MAX_LENGTH) {
-    throw badRequest(
-      "invalid_course_timezone",
-      deferred.i18n.t("Course timezone must be 100 characters or less."),
-    );
-  }
-
-  if (!isTimeZone(timezone)) {
-    throw badRequest(
-      "invalid_course_timezone",
-      deferred.i18n.t("Course timezone must be a valid IANA timezone name."),
     );
   }
 }
@@ -281,17 +255,14 @@ export class CourseService {
     requirePlatformCapability(actor, ["course_creator", "site_admin"]);
 
     const title = normalizeTitle(command.title);
-    const timezone = normalizeTimezone(command.timezone);
 
     assertTitle(title);
-    assertTimezone(timezone);
 
     const nowDate = this.options.now?.() ?? new Date();
     const now = timestampNow(nowDate);
     const course = await this.options.stores.courses.create({
       id: createAppId(nowDate.getTime()),
       title,
-      timezone,
       createdAt: now,
       createdById: actor.user.id,
     });
@@ -315,15 +286,12 @@ export class CourseService {
     await requireInstructor(this.options.stores, actor, courseId);
 
     const title = normalizeTitle(command.title);
-    const timezone = normalizeTimezone(command.timezone);
 
     assertTitle(title);
-    assertTimezone(timezone);
 
     const updated = await this.options.stores.courses.updateInfo({
       id: courseId,
       title,
-      timezone,
       updatedAt: timestampNow(this.options.now?.() ?? new Date()),
     });
 
@@ -951,7 +919,6 @@ export class CourseService {
       createdById: actor.user.id,
       description: source.description,
       id: createAppId(nowDate.getTime()),
-      timezone: source.timezone,
       title,
     });
     const membership = await this.options.stores.courses.addMembership({

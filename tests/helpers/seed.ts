@@ -46,7 +46,6 @@ export async function seedCourseWithAssignment(
     createdAt: SEED_NOW,
     createdById: ownerId,
     id: `course-${key}`,
-    timezone: "UTC",
     title: `Course ${key}`,
   });
 

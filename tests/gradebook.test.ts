@@ -7,6 +7,7 @@ import {
 import { roundPoints } from "../src/worker/domain/grades";
 import { timestampNow } from "../src/worker/domain/time";
 import type { Env } from "../src/worker/env";
+import { downloadFilename } from "../src/worker/web/download";
 import { appRequest, createTestApp } from "./helpers/app";
 import {
   authHeaders,
@@ -515,6 +516,38 @@ describe("gradebook", () => {
       expect(courseCsvResponse.headers.get("Content-Disposition")).toMatch(
         /^attachment; filename="Intro Logic - All grades - \d{4}-\d{2}-\d{2} \d{2}-\d{2}\.csv"/,
       );
+
+      // The stamp is in the downloader's clock: the page's links carry the
+      // browser's zone, filled in by the layout script, and the route reads it.
+      expect(coursePage).toContain(
+        `data-timezone-local="" href="/courses/${courseId}/instructor/grades.csv"`,
+      );
+
+      const zone = "Asia/Kathmandu";
+      const before = new Date();
+      const zonedResponse = await appRequest(
+        createTestApp(),
+        `/courses/${courseId}/instructor/grades.csv?zone=${encodeURIComponent(zone)}`,
+        { headers: { Cookie: instructor.cookieHeader } },
+        env,
+      );
+      const after = new Date();
+      // Either side of the request, in case the minute turned during it.
+      const zonedNames = [before, after].map((at) =>
+        downloadFilename(
+          { at, parts: ["Intro Logic", "All grades"], timeZone: zone },
+          "csv",
+        ),
+      );
+
+      expect(zonedNames).toContain(
+        decodeURIComponent(
+          /filename\*=UTF-8''(.*)$/.exec(
+            zonedResponse.headers.get("Content-Disposition") ?? "",
+          )?.[1] ?? "",
+        ),
+      );
+
       const [courseHeader, ...courseRows] = courseCsv.trimEnd().split("\n");
 
       // One row per student, the student first, one column per assignment

@@ -30,7 +30,6 @@ import { courseCrumb, coursesCrumb } from "./breadcrumbs";
 import {
   ArchiveToggle,
   BarField,
-  BrowserTimezoneInput,
   ChoiceNotes,
   ContentSplit,
   CopyField,
@@ -75,52 +74,6 @@ import { StudentAssignmentsTable } from "./student-course";
 import { SortHeader } from "./table-sort";
 import { UserLabel, userDetail, userDisplayName } from "./users";
 
-const DEFAULT_TIMEZONE = "UTC";
-const FALLBACK_TIMEZONES = [
-  "UTC",
-  "Africa/Cairo",
-  "Africa/Johannesburg",
-  "America/Chicago",
-  "America/Denver",
-  "America/Los_Angeles",
-  "America/New_York",
-  "America/Phoenix",
-  "America/Sao_Paulo",
-  "America/Toronto",
-  "Asia/Dubai",
-  "Asia/Hong_Kong",
-  "Asia/Jerusalem",
-  "Asia/Kolkata",
-  "Asia/Seoul",
-  "Asia/Shanghai",
-  "Asia/Singapore",
-  "Asia/Tokyo",
-  "Australia/Melbourne",
-  "Australia/Sydney",
-  "Europe/Amsterdam",
-  "Europe/Berlin",
-  "Europe/London",
-  "Europe/Madrid",
-  "Europe/Paris",
-] as const;
-
-interface IntlWithSupportedValues {
-  supportedValuesOf?: (key: "timeZone") => string[];
-}
-
-function supportedTimezones(): readonly string[] {
-  const intl = Intl as IntlWithSupportedValues;
-  const timezones = intl.supportedValuesOf?.("timeZone") ?? [];
-
-  if (timezones.length === 0) {
-    return FALLBACK_TIMEZONES;
-  }
-
-  return timezones.includes(DEFAULT_TIMEZONE)
-    ? timezones
-    : [DEFAULT_TIMEZONE, ...timezones];
-}
-
 const MEMBERSHIP_STATUS_TONES: Record<
   Exclude<CourseMembership["status"], "active">,
   "danger" | "neutral"
@@ -161,37 +114,6 @@ function membershipSortValue(membership: CourseMembership): string {
   return String(role * 10 + status);
 }
 
-const TimezoneSelect: FC<{
-  readonly form?: string;
-  readonly id: string;
-  readonly selected?: string;
-}> = ({ form, id, selected }) => {
-  const i18n = useI18n();
-  const normalized =
-    selected === undefined || selected.length === 0
-      ? DEFAULT_TIMEZONE
-      : selected;
-  const timezones = supportedTimezones();
-  const options = timezones.includes(normalized)
-    ? timezones
-    : [normalized, ...timezones];
-
-  return (
-    <select
-      aria-label={i18n.t("Timezone")}
-      id={id}
-      {...(form === undefined ? {} : { form })}
-      name="timezone"
-    >
-      {options.map((timezone) => (
-        <option selected={timezone === normalized} value={timezone}>
-          {timezone}
-        </option>
-      ))}
-    </select>
-  );
-};
-
 export const CreateCourseForm: FC<{
   readonly context: Context<AppBindings>;
   readonly title?: string;
@@ -206,7 +128,6 @@ export const CreateCourseForm: FC<{
         <br />
         <input name="title" required value={title ?? ""} />
       </label>
-      <BrowserTimezoneInput name="timezone" />
       <button type="submit">{i18n.t("Create course")}</button>
     </form>
   );
@@ -337,9 +258,6 @@ const CoursesCreateBar: FC<{ readonly context: Context<AppBindings> }> = ({
       <BarField label={i18n.t("Course title")}>
         <input name="title" required />
       </BarField>
-      {/* Not a picker: the browser knows the reader's zone, and the course
-          record's form is where the rare disagreement gets settled. */}
-      <BrowserTimezoneInput name="timezone" />
     </CreateBar>
   );
 };
@@ -1216,9 +1134,9 @@ function managesCourse(membership: CourseMembership): boolean {
 }
 
 /**
- * The course editor: a modal letting an instructor rename an active course or
- * change its timezone. It returns to the course list with a notice. Archiving
- * is the row's own control, beside this one's.
+ * The course editor: a modal letting an instructor rename an active course.
+ * It returns to the course list with a notice. Archiving is the row's own
+ * control, beside this one's.
  */
 const CourseEditDialog: FC<{
   readonly context: Context<AppBindings>;
@@ -1235,14 +1153,6 @@ const CourseEditDialog: FC<{
           {i18n.t("Title")}
           <br />
           <input name="title" required value={course.title} />
-        </label>
-        <label for={`${dialogId}-timezone`}>
-          {i18n.t("Timezone")}
-          <br />
-          <TimezoneSelect
-            id={`${dialogId}-timezone`}
-            selected={course.timezone}
-          />
         </label>
         <button type="submit">{i18n.t("Save changes")}</button>
       </form>
@@ -1568,6 +1478,7 @@ const GradebookLinks: FC<{ readonly courseId: string }> = ({ courseId }) => {
           hint: i18n.t("CSV of the whole course's grades"),
           href: `/courses/${courseId}/instructor/grades.csv`,
           label: i18n.t("Download CSV"),
+          localZone: true,
         },
       ]}
     />

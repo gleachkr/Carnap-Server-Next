@@ -278,6 +278,11 @@ export interface StripLink {
   /** A short line under the label describing where the link leads. */
   readonly hint?: string;
   readonly label: string;
+  /**
+   * A download stamped with the time it was taken: the layout's timezone
+   * script adds the reader's zone to the link, so the stamp is in their clock.
+   */
+  readonly localZone?: boolean;
 }
 
 /**
@@ -291,7 +296,11 @@ export const LinkStrip: FC<{ readonly links: readonly StripLink[] }> = ({
 }) => (
   <nav class="link-strip">
     {links.map((link) => (
-      <a class="link-strip-item" href={link.href}>
+      <a
+        class="link-strip-item"
+        data-timezone-local={link.localZone === true ? "" : undefined}
+        href={link.href}
+      >
         <span class="link-strip-label">
           {link.label}
           <span aria-hidden="true"> →</span>
@@ -975,7 +984,7 @@ export const CsrfInput: FC<{ readonly context: Context<AppBindings> }> = ({
 
 /**
  * The browser's own timezone, posted without asking for it: the layout's
- * timezone script fills this field from `Intl` (see `TIMEZONE_INPUT_SCRIPT`).
+ * timezone script fills this field from `Intl` (see `TIMEZONE_SCRIPT`).
  * Empty is a legitimate value — a reader with no script posts nothing and the
  * server's own default stands.
  */

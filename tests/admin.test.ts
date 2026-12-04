@@ -75,11 +75,7 @@ describe("platform administration", () => {
       const courseResponse = await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest(
-          { title: "Logic", timezone: "UTC" },
-          instructor,
-          ACCEPT_JSON,
-        ),
+        jsonRequest({ title: "Logic" }, instructor, ACCEPT_JSON),
         env,
       );
       const response = await appRequest(
@@ -416,11 +412,7 @@ describe("platform administration", () => {
           await appRequest(
             createTestApp(),
             "/courses",
-            jsonRequest(
-              { title: "Logic", timezone: "UTC" },
-              admin,
-              ACCEPT_JSON,
-            ),
+            jsonRequest({ title: "Logic" }, admin, ACCEPT_JSON),
             env,
           )
         ).status,
@@ -486,11 +478,7 @@ describe("platform administration", () => {
       const courseResponse = await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest(
-          { title: "Logic", timezone: "UTC" },
-          instructor,
-          ACCEPT_JSON,
-        ),
+        jsonRequest({ title: "Logic" }, instructor, ACCEPT_JSON),
         env,
       );
       const courseBody = (await courseResponse.json()) as {

@@ -244,7 +244,6 @@ export async function seedLesson(
 
   if (seed.course === undefined) {
     const course = await client.postJson("/courses", {
-      timezone: "UTC",
       title: seed.courseTitle,
     });
     courseId = pick(course, "course", "id");

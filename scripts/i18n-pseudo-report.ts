@@ -94,25 +94,6 @@ const ALLOWED = new Set(
   ].map((word) => word.toLowerCase()),
 );
 
-/**
- * Every word appearing in an IANA timezone identifier. The course forms render
- * a `<select>` of all ~450 of them, which would otherwise dominate this report
- * with several hundred place names on two pages. They are data, not interface
- * text: a timezone identifier is the same string in every language.
- *
- * Derived from the runtime rather than hard-coded, so it tracks the tz database
- * as it changes.
- */
-const TIMEZONE_WORDS = new Set(
-  (
-    (
-      Intl as { supportedValuesOf?: (key: "timeZone") => string[] }
-    ).supportedValuesOf?.("timeZone") ?? []
-  ).flatMap((zone) =>
-    zone.split(/[^A-Za-z]+/).map((word) => word.toLowerCase()),
-  ),
-);
-
 interface PseudoBaseline {
   readonly note: string;
   /** Fixture name → the ASCII words still visible, sorted. */
@@ -126,11 +107,7 @@ function asciiWords(candidates: readonly string[]): string[] {
   for (const word of candidates) {
     const lower = word.toLowerCase();
 
-    if (
-      word.length >= MIN_TOKEN_LENGTH &&
-      !ALLOWED.has(lower) &&
-      !TIMEZONE_WORDS.has(lower)
-    ) {
+    if (word.length >= MIN_TOKEN_LENGTH && !ALLOWED.has(lower)) {
       words.add(word);
     }
   }

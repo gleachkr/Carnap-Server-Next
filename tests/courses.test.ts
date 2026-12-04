@@ -25,7 +25,6 @@ interface CourseResponse {
   readonly course: {
     readonly id: string;
     readonly title: string;
-    readonly timezone: string;
     readonly archivedAt?: string | null;
   };
   readonly membership: {
@@ -65,7 +64,7 @@ interface EnrollmentLinkResponse {
 
 /**
  * This suite is the one for the course routes, so unlike the shared seed it
- * keeps the whole response — the title and timezone are what it asserts on.
+ * keeps the whole response — the course and membership are what it asserts on.
  */
 async function createCourse(
   env: Env,
@@ -77,7 +76,7 @@ async function createCourse(
   const response = await appRequest(
     createTestApp(),
     "/courses",
-    jsonRequest({ title, timezone: "America/New_York" }, loginResult),
+    jsonRequest({ title }, loginResult),
     env,
   );
   const body = (await response.json()) as CourseResponse;
@@ -113,7 +112,7 @@ describe("courses and enrollment", () => {
       const response = await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest({ title: "Intro Logic", timezone: "UTC" }, instructor),
+        jsonRequest({ title: "Intro Logic" }, instructor),
         env,
       );
       const body = (await response.json()) as ErrorEnvelope;
@@ -129,7 +128,6 @@ describe("courses and enrollment", () => {
       const created = await createCourse(env, instructor);
 
       expect(created.course.title).toBe("Intro Logic");
-      expect(created.course.timezone).toBe("America/New_York");
       expect(created.membership.role).toBe("instructor");
       expect(created.membership.status).toBe("active");
       expect(created.membership.userId).toBe(instructor.actorId);
@@ -560,44 +558,20 @@ describe("courses and enrollment", () => {
     });
   });
 
-  test("an instructor can rename a course and change its timezone", async () => {
+  test("an instructor can rename a course", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "instructor@example.test");
       const created = await createCourse(env, instructor);
       const response = await appRequest(
         createTestApp(),
         `/courses/${created.course.id}`,
-        jsonRequest(
-          { timezone: "Europe/Paris", title: "Advanced Logic" },
-          instructor,
-        ),
+        jsonRequest({ title: "Advanced Logic" }, instructor),
         env,
       );
       const body = (await response.json()) as CourseResponse;
 
       expect(response.status).toBe(200);
       expect(body.course.title).toBe("Advanced Logic");
-      expect(body.course.timezone).toBe("Europe/Paris");
-    });
-  });
-
-  test("updating a course with an invalid timezone is rejected", async () => {
-    await withStorage(async (_storage, env) => {
-      const instructor = await login(env, "instructor@example.test");
-      const created = await createCourse(env, instructor);
-      const response = await appRequest(
-        createTestApp(),
-        `/courses/${created.course.id}`,
-        jsonRequest(
-          { timezone: "Mars/Phobos", title: "Advanced Logic" },
-          instructor,
-        ),
-        env,
-      );
-      const body = (await response.json()) as ErrorEnvelope;
-
-      expect(response.status).toBe(400);
-      expect(body.error.code).toBe("invalid_course_timezone");
     });
   });
 

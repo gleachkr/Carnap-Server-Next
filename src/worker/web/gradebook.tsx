@@ -496,6 +496,7 @@ export function renderAssignmentGradebook(
               : i18n.t("CSV of the current scores"),
             href: `/courses/${courseId}/instructor/assignments/${gradebook.assignment.id}/grades.csv`,
             label: i18n.t("Export CSV"),
+            localZone: true,
           },
           {
             hint: i18n.t("Newest submissions and manual grading"),

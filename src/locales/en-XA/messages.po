@@ -2064,7 +2064,6 @@ msgstr ""
 msgid "Counterexample row"
 msgstr ""
 
-#: src/worker/routes/gradebook.ts
 #: src/worker/routes/support.ts
 #: src/worker/web/admin.tsx
 #: src/worker/web/courses.tsx
@@ -2149,14 +2148,6 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "Course staff added"
-msgstr ""
-
-#: src/worker/application/courses.ts
-msgid "Course timezone must be 100 characters or less."
-msgstr ""
-
-#: src/worker/application/courses.ts
-msgid "Course timezone must be a valid IANA timezone name."
 msgstr ""
 
 #: src/worker/web/courses.tsx
@@ -7011,10 +7002,6 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "Time-limit multiplier"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Timezone"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx

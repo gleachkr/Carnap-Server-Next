@@ -49,7 +49,6 @@ export function courseStaffTier(role: CourseRole): CourseStaffTier | null {
 export interface Course {
   readonly id: AppId;
   readonly title: string;
-  readonly timezone: string;
   readonly createdById: AppId;
   readonly createdAt: Timestamp;
   readonly updatedAt: Timestamp;

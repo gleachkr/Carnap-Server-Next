@@ -47,9 +47,8 @@ const MIN_SEARCHABLE_LENGTH = 12;
  *
  * A *phrase* does not collide the way a word does. What produces a false
  * positive here is a single English word turning up as data — and it really
- * does happen: "Score" is a catalog id and also the middle of the timezone
- * `America/Scoresbysund`, "Prove" is a catalog id and also the first word of a
- * lesson the fixtures seed. Measured over the whole fixture set, every short id
+ * does happen: "Prove" is a catalog id and also the first word of a lesson the
+ * fixtures seed. Measured over the whole fixture set, every short id
  * that matches something on a page is one word long; not one of the 28
  * multi-word short ids matches anything. So a space is the discriminator, and
  * it needs no allowlist to maintain.

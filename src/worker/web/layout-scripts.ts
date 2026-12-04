@@ -1,4 +1,5 @@
 import { ATTEMPT_TIMER_SCRIPT } from "./assignment-scripts";
+import { DOWNLOAD_ZONE_PARAM } from "./download";
 import {
   LOCAL_TIMESTAMP_FIELDS,
   THIS_YEAR_DAY_FIELDS,
@@ -670,15 +671,13 @@ const CHOICE_NOTE_SCRIPT = `
   }
 })();`;
 
-const TIMEZONE_INPUT_SCRIPT = `
+export const TIMEZONE_SCRIPT = `
 (() => {
-  // A course's timezone, read off the clock the reader is looking at instead of
-  // asked for. Whoever creates a course is all but always in the zone it runs
-  // in, and the one who is not can change it from the course list afterwards —
-  // so a four-hundred-entry picker was a question with a known answer standing
-  // in front of the one field that matters. With no script (or no Intl) the
-  // field posts empty and the server falls back to UTC, which is what the
-  // picker offered as its default anyway.
+  // The reader's time zone, for the few requests whose answer names a time
+  // the server writes rather than the browser: a login email's subject, and a
+  // download's filename. The server has no clock of the reader's to go by, so
+  // the zone rides along — in a hidden field, or as a link's query parameter.
+  // With no script (or no Intl) nothing is sent and the server says UTC.
   let zone = "";
 
   try {
@@ -693,6 +692,13 @@ const TIMEZONE_INPUT_SCRIPT = `
 
   for (const field of document.querySelectorAll("input[data-timezone-local]")) {
     field.value = zone;
+  }
+
+  for (const link of document.querySelectorAll("a[data-timezone-local]")) {
+    const url = new URL(link.href);
+
+    url.searchParams.set(${JSON.stringify(DOWNLOAD_ZONE_PARAM)}, zone);
+    link.href = url.href;
   }
 })();`;
 
@@ -989,7 +995,7 @@ export const SHELL_SCRIPT = [
   TIMESTAMP_INPUT_SCRIPT,
   GATED_FIELD_SCRIPT,
   CHOICE_NOTE_SCRIPT,
-  TIMEZONE_INPUT_SCRIPT,
+  TIMEZONE_SCRIPT,
   CLIPBOARD_SCRIPT,
   TABLE_SORT_SCRIPT,
   TABLE_FILTER_SCRIPT,

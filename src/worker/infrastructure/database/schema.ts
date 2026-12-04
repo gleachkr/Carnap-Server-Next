@@ -168,7 +168,6 @@ export const courses = sqliteTable(
   {
     id: text("id").primaryKey(),
     title: text("title").notNull(),
-    timezone: text("timezone").notNull().default("UTC"),
     createdById: text("created_by_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),

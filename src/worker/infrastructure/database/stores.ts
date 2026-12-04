@@ -1401,7 +1401,6 @@ class SqliteCourseStore implements CourseStore {
           .values({
             id: input.id,
             title: input.title,
-            timezone: input.timezone,
             createdById: input.createdById,
             createdAt: input.createdAt,
             updatedAt: input.createdAt,
@@ -1434,7 +1433,6 @@ class SqliteCourseStore implements CourseStore {
         .update(courses)
         .set({
           title: input.title,
-          timezone: input.timezone,
           updatedAt: input.updatedAt,
         })
         .where(eq(courses.id, input.id))

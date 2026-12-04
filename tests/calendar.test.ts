@@ -31,7 +31,6 @@ async function seedCourse(
     createdAt: NOW,
     createdById: instructorId,
     id: courseId,
-    timezone: "UTC",
     title: `Course ${key}`,
   });
 

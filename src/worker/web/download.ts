@@ -5,8 +5,9 @@
  * this term, and the name is all they have to tell one from another — so a
  * gradebook CSV is named for the course, the assignment, and the moment it was
  * taken rather than for the record ids that identify it to us. The stamp is
- * read in the course's own timezone: an instructor comparing two exports is
- * thinking in the clock the course runs on, not in UTC.
+ * read in the downloader's own zone where the request names one (see
+ * `DOWNLOAD_ZONE_PARAM`): the file lands in their folder, beside names their
+ * own clock wrote.
  */
 
 import type { ContentSourceFormat } from "../domain/content";
@@ -30,8 +31,15 @@ const PART_MAX_LENGTH = 60;
 export interface DownloadName {
   readonly at: Date;
   readonly parts: readonly string[];
-  readonly timezone: string;
+  /** The zone to stamp in; UTC when absent or not one `Intl` knows. */
+  readonly timeZone?: string | undefined;
 }
+
+/**
+ * The query parameter a download link carries the reader's zone in, filled by
+ * the layout's timezone script from `Intl` (`data-timezone-local` on the link).
+ */
+export const DOWNLOAD_ZONE_PARAM = "zone";
 
 function sanitizePart(text: string): string {
   const collapsed = text
@@ -44,7 +52,7 @@ function sanitizePart(text: string): string {
   return collapsed.slice(0, PART_MAX_LENGTH).replace(/[.\s]+$/u, "");
 }
 
-function stamp(at: Date, timezone: string): string {
+function stamp(at: Date, timeZone: string | undefined): string {
   const format = (zone: string): Intl.DateTimeFormat =>
     new Intl.DateTimeFormat("en-CA", {
       day: "2-digit",
@@ -60,11 +68,10 @@ function stamp(at: Date, timezone: string): string {
   let parts: Intl.DateTimeFormatPart[];
 
   try {
-    parts = format(timezone).formatToParts(at);
+    parts = format(timeZone ?? "UTC").formatToParts(at);
   } catch (_error) {
-    // A course's timezone is validated on the way in, so this is a row written
-    // before that check or by hand. A download is the wrong place to fail over
-    // it — name the file in UTC and hand it over.
+    // The zone came in on a query string, so it can be anything. A download is
+    // the wrong place to fail over it — name the file in UTC and hand it over.
     parts = format("UTC").formatToParts(at);
   }
 
@@ -84,7 +91,7 @@ export function downloadFilename(
   name: DownloadName,
   extension: string,
 ): string {
-  const parts = [...name.parts, stamp(name.at, name.timezone)]
+  const parts = [...name.parts, stamp(name.at, name.timeZone)]
     .map(sanitizePart)
     .filter((part) => part !== "");
 

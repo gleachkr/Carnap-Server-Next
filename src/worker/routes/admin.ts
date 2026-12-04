@@ -120,7 +120,6 @@ function publicProfile(profile: AdminUserProfile) {
         createdAt: entry.course.createdAt,
         createdById: entry.course.createdById,
         id: entry.course.id,
-        timezone: entry.course.timezone,
         title: entry.course.title,
         updatedAt: entry.course.updatedAt,
       },

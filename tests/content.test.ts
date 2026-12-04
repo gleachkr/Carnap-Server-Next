@@ -1536,7 +1536,6 @@ describe("content authoring permission", () => {
         createdAt: now,
         createdById: instructor.actorId,
         id: "course-staffed-by-launch",
-        timezone: "UTC",
         title: "Logic",
       });
       await storage.stores.courses.addMembership({
@@ -1568,7 +1567,6 @@ describe("content authoring permission", () => {
         createdAt: now,
         createdById: student.actorId,
         id: "course-with-a-student",
-        timezone: "UTC",
         title: "Logic",
       });
       await storage.stores.courses.addMembership({

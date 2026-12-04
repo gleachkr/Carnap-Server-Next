@@ -645,7 +645,7 @@ export async function collectFixtures(
   const courseResponse = await appRequest(
     createTestApp(),
     "/courses",
-    jsonRequest({ timezone: "UTC", title: "Intro Logic" }, instructor),
+    jsonRequest({ title: "Intro Logic" }, instructor),
     env,
   );
   const courseId = (
@@ -1077,7 +1077,7 @@ export async function collectFixtures(
       await appRequest(
         createTestApp(),
         "/courses",
-        jsonRequest({ timezone: "UTC", title: "Empty course" }, instructor),
+        jsonRequest({ title: "Empty course" }, instructor),
         env,
       )
     ).json()) as { course: { id: string } }

@@ -2658,7 +2658,6 @@ describe("LTI Deep Linking", () => {
           createdAt: NOW,
           createdById: ownerId,
           id: "course-elsewhere",
-          timezone: "UTC",
           title: "Someone else's course",
         });
         const outsider = await createPointedAssignment(

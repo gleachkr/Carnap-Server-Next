@@ -1926,7 +1926,6 @@ export class LtiService {
     const course = await this.options.stores.courses.create({
       id: createAppId(nowDate.getTime()),
       title: launch.context.title ?? launch.context.label ?? "LTI course",
-      timezone: "UTC",
       createdById: user.id,
       createdAt: now,
     });

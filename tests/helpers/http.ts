@@ -146,17 +146,14 @@ export async function login(env: Env, email: string): Promise<LoginResult> {
 export async function createCourse(
   env: Env,
   instructor: LoginResult,
-  fields: { readonly timezone?: string; readonly title?: string } = {},
+  fields: { readonly title?: string } = {},
 ): Promise<string> {
   await grantTestCourseCreator(env, instructor.actorId);
 
   const response = await appRequest(
     createTestApp(),
     "/courses",
-    jsonRequest(
-      { timezone: "UTC", title: "Intro Logic", ...fields },
-      instructor,
-    ),
+    jsonRequest({ title: "Intro Logic", ...fields }, instructor),
     env,
   );
 
