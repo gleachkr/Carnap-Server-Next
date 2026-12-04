@@ -286,19 +286,19 @@ ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
   };
   // A weekday timestamp (\`Time\`'s \`weekday\`) leads with "Wed, Oct 28",
   // to the minute unless it is also day-only, and names the year only when it
-  // is not this one; the day-only rungs follow it down.
-  const weekdayForms = (date, withTime) => {
+  // is not this one. Pressed for room it gives up the weekday first and then
+  // follows the plain ladder for its reach, so a due date keeps its hour as
+  // long as the plain form would.
+  const weekdayForm = (date, withTime) => {
     const fields = { day: "numeric", month: "short", weekday: "short" };
 
     if (date.getFullYear() !== now.getFullYear()) {
       fields.year = "numeric";
     }
 
-    const dated = format(fields);
-
-    return withTime
-      ? [format({ ...fields, hour: "numeric", minute: "2-digit" }), dated]
-      : [dated];
+    return format(
+      withTime ? { ...fields, hour: "numeric", minute: "2-digit" } : fields,
+    );
   };
 
   ${TIMESTAMP_REACH_SOURCE}
@@ -347,9 +347,11 @@ ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
         ? "other"
         : entry.reach;
 
+    const ladder = (entry.day ? dayForms : timedForms)[reach];
+
     entry.forms = entry.weekday
-      ? [...weekdayForms(entry.date, !entry.day), ...dayForms.other]
-      : (entry.day ? dayForms : timedForms)[reach];
+      ? [weekdayForm(entry.date, !entry.day), ...ladder]
+      : ladder;
     // What a shortened form leaves out, kept for the tooltip.
     entry.whole = entry.weekday
       ? entry.forms[0].format(entry.date)

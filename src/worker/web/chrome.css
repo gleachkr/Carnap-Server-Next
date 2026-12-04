@@ -655,9 +655,21 @@ table .create-bar button {
    time" wraps to two or three lines and stretches every cell in the strip to
    match. The font stays uniform with the other stats; instead a script (see
    the layout) measures each cell and picks the longest date representation
-   that fits on one line, dropping the time and then abbreviating as needed. */
+   that fits on one line, dropping the time and then abbreviating as needed.
+
+   An instant's cell starts from the width of its date rather than the shared
+   basis, so the hour is not the first thing a five-cell strip costs: on a
+   quiz's briefing it is the part of the due date that matters. The other
+   cells share what is left, wrapping to a second row when it is too little,
+   and the cell may still shrink to a row of its own, where the script then
+   cuts what cannot fit. */
 .summary-item dd time {
   white-space: nowrap;
+}
+
+.summary-item:has(time:not([data-day])) {
+  flex-basis: auto;
+  min-width: 0;
 }
 
 /* A record's facts, label beside value. The pairs are wrappers in the

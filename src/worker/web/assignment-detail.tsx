@@ -1241,7 +1241,13 @@ function attemptBriefingItems(
     {
       label: i18n.t("Due"),
       value: (
-        <Time fallback={i18n.t("No due date")} value={assignment.dueAt} />
+        // The weekday, as on the attempt line and the course page: the
+        // student plans the sitting by it.
+        <Time
+          fallback={i18n.t("No due date")}
+          value={assignment.dueAt}
+          weekday
+        />
       ),
     },
     // How big the thing is that the clock starts on — counted, not shown,

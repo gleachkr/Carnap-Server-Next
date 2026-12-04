@@ -1442,9 +1442,9 @@ describe("assignment publication", () => {
 
       // The due date on the pre-attempt briefing is a <time> element carrying
       // the ISO instant, with the instant in UTC, zone named, as its text until
-      // a client script rewrites it in the reader's clock.
+      // a client script rewrites it in the reader's clock, weekday first.
       expect(html).toContain(
-        `<time datetime="2026-07-20T23:59:00.000Z">${utcTimestampText(
+        `<time data-weekday="" datetime="2026-07-20T23:59:00.000Z">${utcTimestampText(
           "2026-07-20T23:59:00.000Z",
           "en",
         )}</time>`,
