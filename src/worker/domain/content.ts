@@ -55,6 +55,12 @@ export const CONTENT_TITLE_MAX_LENGTH = 200;
 export const CONTENT_DETAILS_MAX_LENGTH = 500;
 
 /**
+ * The scheme a lesson links another content item by: `item:<content-item-id>`.
+ * The compiler reads it and the library hands it out, so both spell it here.
+ */
+export const ITEM_LINK_PREFIX = "item:";
+
+/**
  * Who may read a saved revision besides the author who owns it.
  *
  * `private` is what every revision was before there was a choice, and what

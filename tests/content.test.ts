@@ -2300,6 +2300,58 @@ Which sentence is a tautology?
     });
   });
 
+  test("a lesson's library row copies a link the compiler reads as the item", async () => {
+    await withStorage(async (_storage, env) => {
+      const author = await login(env, "link-copier@example.test");
+      const lessonResponse = await appRequest(
+        createTestApp(),
+        "/content",
+        jsonRequest({ title: "Logic [draft] \\ two" }, author),
+        env,
+      );
+      const lesson = (await lessonResponse.json()) as ContentItemResponse;
+
+      await appRequest(
+        createTestApp(),
+        "/content",
+        jsonRequest({ sourceFormat: "mm0", title: "Implication" }, author),
+        env,
+      );
+
+      const library = await appRequest(
+        createTestApp(),
+        "/content",
+        { headers: { Accept: "text/html", Cookie: author.cookieHeader } },
+        env,
+      );
+      const html = await library.text();
+      // The title is the link text, with the brackets and backslash that would
+      // end or escape it early escaped.
+      const copied = `[Logic \\[draft\\] \\\\ two](item:${lesson.item.id})`;
+
+      expect(html).toContain(`data-copy-text="${copied}"`);
+      expect(html).toContain(
+        'aria-label="Copy a link to Logic [draft] \\ two for a lesson"',
+      );
+      // A theory is named by a revision's address, not an item link, so its
+      // row offers none.
+      expect(html.match(/data-copy-text=/g)).toHaveLength(1);
+
+      // Pasted into a lesson, it is the item link, reading as the title.
+      const compiled = await compileCarnapMarkdown(`See ${copied}.`);
+
+      if (!compiled.ok) {
+        throw new Error("Expected successful compilation.");
+      }
+
+      const prose = compiled.artifact.document.nodes[0];
+
+      expect(prose?.kind === "markdown" ? prose.html : "").toContain(
+        `<a href="../../go/${lesson.item.id}">Logic [draft] \\ two</a>`,
+      );
+    });
+  });
+
   test("a new title is checked as a new item's is", async () => {
     await withStorage(async (_storage, env) => {
       const author = await login(env, "long-renaming@example.test");

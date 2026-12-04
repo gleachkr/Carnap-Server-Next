@@ -702,50 +702,113 @@ export const TIMEZONE_SCRIPT = `
   }
 })();`;
 
-const CLIPBOARD_SCRIPT = `
+export const CLIPBOARD_SCRIPT = `
 (() => {
 ${readStringsPrelude(LAYOUT_UI_STRINGS_ATTRIBUTE)}
+
+  // A copy button takes its text from the input it names (a copy field) or
+  // carries it itself (an icon action on a table row, with no field to show).
+  const TRIGGER = "[data-copy-target], [data-copy-text]";
+
+  if (document.querySelector(TRIGGER) === null) {
+    return;
+  }
+
+  // Said aloud as well as shown: a swapped button label is not announced, and
+  // an icon button's feedback is drawn beside it, outside its name. Made up
+  // front, because a live region added at the moment it speaks is not heard;
+  // and one per dialog holding a copy button, because an open modal leaves
+  // the page's own region inert, and an inert region says nothing.
+  const regions = new Map();
+
+  for (const scope of [document.body, ...document.querySelectorAll("dialog")]) {
+    if (scope === document.body || scope.querySelector(TRIGGER) !== null) {
+      const region = document.createElement("p");
+      region.className = "visually-hidden";
+      region.setAttribute("role", "status");
+      scope.append(region);
+      regions.set(scope, region);
+    }
+  }
+
+  const fallbackCopy = (value) => {
+    const scratch = document.createElement("textarea");
+    scratch.className = "visually-hidden";
+    scratch.readOnly = true;
+    scratch.value = value;
+    document.body.append(scratch);
+    scratch.select();
+    const ok = document.execCommand("copy");
+    scratch.remove();
+    return ok;
+  };
 
   document.addEventListener("click", async (event) => {
     if (!(event.target instanceof Element)) {
       return;
     }
 
-    const trigger = event.target.closest("[data-copy-target]");
+    const trigger = event.target.closest(TRIGGER);
 
     if (!(trigger instanceof HTMLButtonElement)) {
       return;
     }
 
-    const targetId = trigger.dataset.copyTarget;
+    const text = trigger.dataset.copyText;
+    const source =
+      text === undefined
+        ? document.getElementById(trigger.dataset.copyTarget ?? "")
+        : null;
 
-    if (targetId === undefined) {
+    if (text === undefined && !(source instanceof HTMLInputElement)) {
       return;
     }
 
-    const source = document.getElementById(targetId);
-
-    if (!(source instanceof HTMLInputElement)) {
-      return;
-    }
+    const value = text ?? source.value;
 
     const done = (ok) => {
-      const original = trigger.dataset.copyLabel ?? trigger.textContent;
-      trigger.dataset.copyLabel = original;
-      trigger.textContent = ok
+      const message = ok
         ? S.copied || "Copied"
         : S.copyFailed || "Copy failed";
+
+      const status =
+        regions.get(trigger.closest("dialog")) ?? regions.get(document.body);
+
+      status.textContent = message;
+      window.setTimeout(() => {
+        if (status.textContent === message) {
+          status.textContent = "";
+        }
+      }, 1500);
+
+      // A glyph has no words to swap, so the words ride beside it.
+      if (trigger.classList.contains("icon-button")) {
+        trigger.dataset.copyFeedback = message;
+        window.setTimeout(() => {
+          delete trigger.dataset.copyFeedback;
+        }, 1500);
+        return;
+      }
+
+      const original = trigger.dataset.copyLabel ?? trigger.textContent;
+      trigger.dataset.copyLabel = original;
+      trigger.textContent = message;
       window.setTimeout(() => {
         trigger.textContent = trigger.dataset.copyLabel ?? original;
       }, 1500);
     };
 
     try {
-      await navigator.clipboard.writeText(source.value);
+      await navigator.clipboard.writeText(value);
       done(true);
     } catch {
-      source.select();
-      done(document.execCommand("copy"));
+      if (source instanceof HTMLInputElement) {
+        source.select();
+        done(document.execCommand("copy"));
+      } else {
+        done(fallbackCopy(value));
+        trigger.focus();
+      }
     }
   });
 })();`;

@@ -217,10 +217,13 @@ Link to another content item by its ID:
 Continue with [Chapter 2](item:0197a2c4-89ab-7cde-8f01-23456789abcd).
 ```
 
-The ID is the last segment of the item's library-page URL. Within a course,
-the link opens an assignment in that course publishing the item. In a library
-preview, it opens the library page. If no course publication is available,
-the reader gets a content-not-available page.
+The link icon in a lesson's row of the content library copies this link,
+with the item's title as its text, ready to paste. The ID is also the last
+segment of the item's library-page URL.
+
+Within a course, the link opens an assignment in that course publishing the
+item. In a library preview, it opens the library page. If no course
+publication is available, the reader gets a content-not-available page.
 
 If several assignments publish the item, listed assignments take precedence,
 then the course's order decides: soonest due first, then display order. A

@@ -18,6 +18,7 @@ import remarkRehype from "remark-rehype";
 import type { Processor } from "unified";
 import { unified } from "unified";
 import type { Position } from "unist";
+import { ITEM_LINK_PREFIX } from "../../domain/content";
 import type { DirectiveBlock } from "../../exercise-kit/authoring";
 import { createMathCompiler, type MathCompiler } from "./math";
 import { mathmlAttributes, mathmlTagNames } from "./math-sanitize";
@@ -81,7 +82,6 @@ export const CONTENT_SANITIZE_SCHEMA: SanitizeSchema = {
   tagNames: [...(defaultSchema.tagNames ?? []), ...mathmlTagNames()],
 };
 
-const ITEM_LINK_PREFIX = "item:";
 const ITEM_LINK_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 
 /**

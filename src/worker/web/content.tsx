@@ -15,6 +15,7 @@ import {
   CONTENT_DETAILS_MAX_LENGTH,
   CONTENT_SHARING_VALUES,
   CONTENT_TITLE_MAX_LENGTH,
+  ITEM_LINK_PREFIX,
 } from "../domain/content";
 import { type AppBindings, publicOrigin } from "../http";
 import {
@@ -53,6 +54,7 @@ import type { ContentDocumentModel } from "./content-document";
 import { renderContentDocument } from "./content-document";
 import {
   DownloadIcon,
+  LinkIcon,
   PenIcon,
   PeopleIcon,
   TrashIcon,
@@ -207,6 +209,45 @@ const ItemTitleEdit: FC<{
 };
 
 /**
+ * The Markdown a lesson links an item by, ready to paste: the item's title as
+ * the text, so the link reads as what it opens. A bracket or backslash in the
+ * title would end or escape the link text early, so those are escaped.
+ */
+function itemLinkMarkdown(item: ContentItem): string {
+  const text = item.title.replace(/[\\[\]]/g, "\\$&");
+
+  return `[${text}](${ITEM_LINK_PREFIX}${item.id})`;
+}
+
+/**
+ * Copies a lesson's `item:` link from its library row. The item's id is
+ * otherwise only in its page's address, and the links the sharing dialog hands
+ * out name one revision — pasted into a lesson, those stay on that revision
+ * when the item moves on, which an `item:` link does not.
+ *
+ * A theory has none: a lesson names a theory by a revision's address, which
+ * the revision's own page and sharing dialog give out.
+ */
+const ItemLinkCopy: FC<{ readonly item: ContentItem }> = ({ item }) => {
+  const i18n = useI18n();
+  const label = i18n.t("Copy a link to {name} for a lesson", {
+    name: item.title,
+  });
+
+  return (
+    <button
+      aria-label={label}
+      class="icon-button"
+      data-copy-text={itemLinkMarkdown(item)}
+      title={label}
+      type="button"
+    >
+      <LinkIcon />
+    </button>
+  );
+};
+
+/**
  * The library's rows, active or archived: the same table either way, with
  * the date column saying when the item was last written or when it was put
  * away, and the actions column offering the way across. Downloads are on the
@@ -293,6 +334,9 @@ const ItemsTable: FC<{
                 </td>
                 {canAuthor ? (
                   <td>
+                    {item.sourceFormat === "markdown" ? (
+                      <ItemLinkCopy item={item} />
+                    ) : null}
                     <ItemTitleEdit context={context} item={item} />
                     <ArchiveToggle
                       archived={item.archivedAt !== null}

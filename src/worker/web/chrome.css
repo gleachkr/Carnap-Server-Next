@@ -2055,6 +2055,24 @@ form > .bar-field {
   fill: var(--blue-strong);
 }
 
+/* What a copy action says once pressed. A glyph has no words to swap for
+   "Copied", as a copy field's button does, so the words ride above it for a
+   moment; the layout's script sets the attribute and takes it away. */
+.icon-button[data-copy-feedback]::after {
+  background: var(--ink);
+  border-radius: 4px;
+  bottom: 100%;
+  color: var(--surface);
+  content: attr(data-copy-feedback);
+  font-size: 0.8rem;
+  left: 50%;
+  padding: 0.15rem 0.45rem;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 /* The library's outdated-theory mark sits in the text after a title, at text
    size: it is not decoration on a name but a status, and it stays in flow so
    a long title wraps around it rather than under it. */

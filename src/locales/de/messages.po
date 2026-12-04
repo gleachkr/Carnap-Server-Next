@@ -1952,6 +1952,10 @@ msgstr "Kopiert."
 msgid "Copy"
 msgstr "Kopieren"
 
+#: src/worker/web/content.tsx
+msgid "Copy a link to {name} for a lesson"
+msgstr "Link zu {name} für eine Lektion kopieren"
+
 #: src/worker/exercise-kit/copy-source-strings.ts
 msgid "Copy as source"
 msgstr "Als Quelltext kopieren"
