@@ -7,7 +7,7 @@
       "dependencies": {
         "@aufbau/compiler": "0.0.20",
         "@aufbau/lsp": "0.0.20",
-        "@aufbau/syntax": "0.0.6-canary.20261128T185959Z.32.gc93307f5dc34",
+        "@aufbau/syntax": "0.0.7",
         "@aufbau/verifier": "0.0.20",
         "@codemirror/commands": "^6.10.4",
         "@codemirror/language": "^6.12.4",
@@ -71,7 +71,7 @@
 
     "@aufbau/lsp": ["@aufbau/lsp@0.0.20", "", {}, "sha512-2KH0d2eiHD/Lci8i+WMHEEbBNOp3zOrsHSYSAgxvZX9K9rwDAHvz6Jw+NE60PA9By25kRXnngY2GT4kNkxVLgA=="],
 
-    "@aufbau/syntax": ["@aufbau/syntax@0.0.6-canary.20261128T185959Z.32.gc93307f5dc34", "", {}, "sha512-XrnBGhOjLvR5qy/gll9azi4KM/0QsXkAsnXIw2D1NuY/yBC1hSg9xl+GVW2u+bgD3+81zIF+bjv5HKW7eX6BBg=="],
+    "@aufbau/syntax": ["@aufbau/syntax@0.0.7", "", {}, "sha512-3NuOZSSJ/Bm6CT8Icf1JpduBAp+jsAOeBsVyNg+Ya20m/v6nNILNbEngaHubgX/vKiF9JhlA645Vn+8FJF4VdA=="],
 
     "@aufbau/verifier": ["@aufbau/verifier@0.0.20", "", {}, "sha512-P4P4yKl2QoiYHw10qD4csonlcgs7F9g9U14zJ69+P13omVz43yObGXLPZmxBnr0g6CDFPUXKRGQa39xoYgqFig=="],
 
