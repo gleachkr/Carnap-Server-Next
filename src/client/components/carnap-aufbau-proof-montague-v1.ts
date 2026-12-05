@@ -34,6 +34,7 @@ import type { Diagnostic } from "@codemirror/lint";
 import {
   EditorSelection,
   EditorState,
+  Facet,
   RangeSetBuilder,
   StateEffect,
   StateField,
@@ -219,6 +220,15 @@ const completeField = StateField.define<boolean>({
 });
 
 /**
+ * Whether lines indented under a line are a case box of their own: the one
+ * fact the drawing takes from the theory (`MontagueBoxRules.caseBoxes`), read
+ * from it in the editor and from `data-case-boxes` on a review.
+ */
+const caseBoxesFacet = Facet.define<boolean, boolean>({
+  combine: (values) => values.some(Boolean),
+});
+
+/**
  * Draw every box from the same walk the translator makes, so the boxes the
  * student sees are the ones the compiler checks. Recomputed on every edit, on
  * each compile's verdict, and on geometry changes (font load); presentational.
@@ -228,6 +238,7 @@ function buildBoxDecorations(view: EditorView): DecorationSet {
   const geometry = montagueBoxGeometry(
     doc.toString(),
     view.state.field(completeField, false) ?? false,
+    view.state.facet(caseBoxesFacet),
   );
   const charWidth = view.defaultCharacterWidth || 8;
 
@@ -437,6 +448,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
             ? problemKeys((id, values) => this.t(id, values), chrome.problems)
             : [],
           completeField,
+          caseBoxesFacet.of(this.boxRules?.caseBoxes ?? false),
           boxGuides,
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
@@ -504,6 +516,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
           }),
           // The recorded verdict, where the reader may be told it.
           completeField.init(() => this.hasAttribute("data-complete")),
+          caseBoxesFacet.of(this.hasAttribute("data-case-boxes")),
           boxGuides,
         ],
       }),

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type MontagueBoxRules,
   montagueBoxGeometry,
   montagueToAuf,
 } from "../src/worker/exercises/aufbau-proof-montague/translate";
@@ -16,18 +17,41 @@ const NOTATIONS = {
   sequentSymbol: "⊢",
 } as const;
 
-function translate(text: string, premises: string | null = "") {
-  return montagueToAuf(text, "t", NOTATIONS, { premises });
+/** A theory that says `montague.case-boxes` and nothing else about boxes. */
+const CASE_BOXES: MontagueBoxRules = {
+  assumptions: new Set<string>(),
+  caseBoxes: true,
+  closedBy: new Map<string, string>(),
+  closingLines: true,
+  defaultClosing: null,
+  ruleOnShow: true,
+  shapes: new Map(),
+};
+
+function translate(
+  text: string,
+  premises: string | null = "",
+  boxRules: MontagueBoxRules | null = null,
+) {
+  return montagueToAuf(text, "t", NOTATIONS, { boxRules, premises });
 }
 
-function codes(text: string, premises: string | null = ""): string[] {
-  return translate(text, premises).diagnostics.map(
+function codes(
+  text: string,
+  premises: string | null = "",
+  boxRules: MontagueBoxRules | null = null,
+): string[] {
+  return translate(text, premises, boxRules).diagnostics.map(
     (one) => `${one.sourceLine}:${one.code}`,
   );
 }
 
-function body(text: string, premises: string | null = ""): string[] {
-  return translate(text, premises).proofText.split("\n").slice(2);
+function body(
+  text: string,
+  premises: string | null = "",
+  boxRules: MontagueBoxRules | null = null,
+): string[] {
+  return translate(text, premises, boxRules).proofText.split("\n").slice(2);
 }
 
 describe("Montague translation", () => {
@@ -188,6 +212,15 @@ describe("Montague translation", () => {
     ).toEqual(["2:inconsistent_indentation"]);
   });
 
+  test("without the theory's case-box role, lines indented under a line are an indentation error", () => {
+    expect(
+      codes(
+        ["Show: q", "    p :AS", "        q :PR", ":DD 3"].join("\n"),
+        "q",
+      ),
+    ).toEqual(["2:inconsistent_indentation"]);
+  });
+
   test("lines indented under an assumption are a case box holding it alone", () => {
     // Each case's assumption is its own: case 2 does not carry p.
     expect(
@@ -201,6 +234,7 @@ describe("Montague translation", () => {
           ":SC2 3 5",
         ].join("\n"),
         "r",
+        CASE_BOXES,
       ),
     ).toEqual([
       "l2: $ r , p ⊢ p $ by AS []",
@@ -222,12 +256,14 @@ describe("Montague translation", () => {
           ":DD 4",
         ].join("\n"),
         "q",
+        CASE_BOXES,
       ),
     ).toEqual(["3:inaccessible_reference"]);
     expect(
       codes(
         ["Show: q", "    p :PR", "        q :PR", ":DD 3"].join("\n"),
         "p , q",
+        CASE_BOXES,
       ),
     ).toEqual(["1:case_needs_assumption", "3:inaccessible_reference"]);
   });
@@ -318,8 +354,11 @@ describe("Montague translation", () => {
      *  cited disjunction; ACP's boxes close by CD; anything else by DD. */
     const boxRules = {
       assumptions: new Set(["AS", "ACP"]),
+      caseBoxes: true,
       closedBy: new Map([["ACP", "CD"]]),
+      closingLines: true,
       defaultClosing: "DD",
+      ruleOnShow: true,
       shapes: new Map([
         ["CD", { assumptions: 1, premises: 2 }],
         ["DD", { assumptions: 0, premises: 1 }],
@@ -375,6 +414,36 @@ describe("Montague translation", () => {
       ).toEndWith("l1: $ _ ⊢ q $ by DD [l2]");
     });
 
+    test("a theory taking one closing style names the other where it is written", () => {
+      const only = (style: "closingLines" | "ruleOnShow") => (text: string) =>
+        montagueToAuf(text, "t", NOTATIONS, {
+          boxRules: {
+            ...boxRules,
+            closingLines: style === "closingLines",
+            defaultClosing: null,
+            ruleOnShow: style === "ruleOnShow",
+          },
+          premises: "",
+        }).diagnostics.map((one) => `${one.sourceLine}:${one.code}`);
+
+      // The rule on the Show line, where only closing lines are taken; the
+      // box still closes by it, so nothing else is said.
+      expect(
+        only("closingLines")(["Show p :DD", "    p :PR", "q :PR"].join("\n")),
+      ).toEqual(["0:rule_on_show_not_taken"]);
+      // A closing line, where only rules on Show lines are taken.
+      expect(
+        only("ruleOnShow")(["Show p", "    p :PR", ":DD 2"].join("\n")),
+      ).toEqual(["2:closing_line_not_taken"]);
+      // A box with neither is told how this theory closes one.
+      expect(
+        only("ruleOnShow")(["Show p", "    p :PR", "q :PR"].join("\n")),
+      ).toEqual(["0:show_needs_rule"]);
+      expect(
+        only("closingLines")(["Show p", "    p :PR", "q :PR"].join("\n")),
+      ).toEqual(["0:unclosed_show"]);
+    });
+
     test("a box ended too short for its rule, or missing its assumption, is named", () => {
       expect(
         closing(
@@ -418,6 +487,8 @@ describe("Montague translation", () => {
           ["Show r :SC2", "    p :AS", "        r :PR", "    q :AS"].join(
             "\n",
           ),
+          false,
+          true,
         ),
       ).toEqual([
         { bars: [], closes: [], opens: 0, struck: false },

@@ -53,6 +53,11 @@ delimiter $ ( ) $ $ ( ) , $;
 --| @syntax role sentence
 provable sort wff;
 sort ctx;
+-- The layout above: a box closes by the rule on its Show line, never by a
+-- closing line, and an assumption with lines indented under it opens a case
+-- box.
+--| @syntax role montague.rule-on-show
+--| @syntax role montague.case-boxes
 provable sort judgement;
 
 term A: wff;

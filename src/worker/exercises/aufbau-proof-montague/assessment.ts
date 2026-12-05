@@ -15,6 +15,7 @@ import {
 import { proofTheoryText } from "../../exercise-kit/proof/formulas";
 import { goalText, reviewGoalRow } from "../../exercise-kit/proof/goal-row";
 import type { ExerciseAssessment } from "../../exercise-kit/type";
+import { montagueBoxRules } from "./box-rules";
 import { renderAufbauProofMontagueReview } from "./read-only-view";
 import type { AufbauProofMontagueAnswerData } from "./types";
 import {
@@ -84,6 +85,11 @@ export const AUFBAU_PROOF_MONTAGUE_ASSESSMENT = {
       ],
       elementHtml: renderAufbauProofMontagueReview(
         {
+          caseBoxes:
+            publicData !== null &&
+            (montagueBoxRules(proofTheoryText(publicData).source)
+              ?.caseBoxes ??
+              false),
           complete: context.accepted === true,
           exerciseId: declaration.id,
           goal,

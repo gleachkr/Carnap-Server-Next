@@ -253,6 +253,39 @@ describe("the translator's own problems", () => {
   });
 });
 
+describe("case boxes", () => {
+  /** Lines a box opens on: the lower half of a bar from mid-line. */
+  function opening(mounted: MountedExercise): number {
+    return [...mounted.root.querySelectorAll(".cm-line")].filter((line) =>
+      /background-size:[^;]*1px 50%/.test(line.getAttribute("style") ?? ""),
+    ).length;
+  }
+
+  const CASES = [
+    "Show R :SC2 1",
+    "    P :AS",
+    "        R :PR",
+    "    Q :AS",
+    "        R :PR",
+  ].join("\n");
+
+  test("a theory with the case-box role opens a box under each case's assumption", async () => {
+    const mounted = mountExercise(
+      await compileExercise(
+        `:::aufbau-proof-montague{system="hardegree-sl" id="m1"}\nProve it.\n\ntheorem t: $ P ∨ Q , R ⊢ R $\n----\n${CASES}\n:::`,
+      ),
+    );
+    expect(opening(mounted)).toBe(3);
+  });
+
+  test("a theory without it opens none", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${CASES}`)),
+    );
+    expect(opening(mounted)).toBe(1);
+  });
+});
+
 describe("review", () => {
   test("the submitted text is drawn read-only, boxes and all", async () => {
     const mounted = mountExercise(

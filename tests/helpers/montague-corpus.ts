@@ -450,6 +450,13 @@ export const MONTAGUE_CLASSICAL_CASES: readonly MontagueCase[] = [
     system: "kalish-montague-sc",
     expect: verifies,
   },
+  {
+    name: "the book closes a box with a closing line, not a rule on its Show line",
+    goal: "theorem t: $ P ⊢ P $;",
+    proof: lines("Show: P :DD", "    P :PR"),
+    system: "kalish-montague-sc",
+    expect: { code: "rule_on_show_not_taken", kind: "diagnostic" },
+  },
 ];
 
 const FOL = "carnap-book-fol";
@@ -861,6 +868,20 @@ export const MONTAGUE_HARDEGREE_CASES: readonly MontagueCase[] = [
     ),
     system: HARDEGREE,
     expect: verifies,
+  },
+  {
+    name: "Hardegree writes the rule on the Show line, not on a closing line",
+    goal: "theorem t: $ P ⊢ P $;",
+    proof: lines("Show P", "    P :PR", ":DD 2"),
+    system: HARDEGREE,
+    expect: { code: "closing_line_not_taken", kind: "diagnostic" },
+  },
+  {
+    name: "a Hardegree Show line without a rule is told to take one",
+    goal: "theorem t: $ P ⊢ P $;",
+    proof: lines("Show P", "    P :PR", "P :PR"),
+    system: HARDEGREE,
+    expect: { code: "show_needs_rule", kind: "diagnostic" },
   },
   {
     name: "CD whose box does not open with an assumption, ended by a dedent",

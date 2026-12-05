@@ -6981,6 +6981,10 @@ msgid "This rule takes the first {lines} lines of its box as assumptions, and th
 msgstr "Diese Regel nimmt die ersten {lines} Zeilen ihres Kastens als Annahmen, und es sind nicht alle Annahmen."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD."
+msgstr "Der Kasten dieser Show-Zeile endet ohne eine Regel, die ihn schließt. Schreiben Sie die Regel nach einem Doppelpunkt an das Ende der Show-Zeile, etwa Show P → Q :CD."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites."
 msgstr "Der Kasten dieser Show-Zeile endet, ohne geschlossen zu werden. Schließen Sie ihn mit einer Zeile auf dieser Einrückung: einem Doppelpunkt, der Regel und den zitierten Zeilen."
 
@@ -7008,9 +7012,17 @@ msgstr "Die Übung zu dieser Abgabe gehört nicht mehr zur Aufgabe; es gibt dahe
 msgid "This system cannot say whether an open branch is complete."
 msgstr "Dieses System kann nicht sagen, ob ein offener Ast vollständig ist."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This system closes a box with a closing line, not a rule on its Show line."
+msgstr "In diesem System wird ein Kasten mit einer Abschlusszeile geschlossen, nicht mit einer Regel in seiner Show-Zeile."
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This system has no rule called “{rule}”."
 msgstr "Dieses System hat keine Regel namens „{rule}“."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This system writes a box's rule on its Show line, not on a closing line."
+msgstr "In diesem System steht die Regel eines Kastens in seiner Show-Zeile, nicht in einer Abschlusszeile."
 
 #: src/worker/exercises/translation/strings.ts
 msgid "This translation is logically equivalent to the intended answer."

@@ -21,6 +21,7 @@ import {
   isAufbauProofMontaguePublicData,
 } from "../src/worker/exercises/aufbau-proof-montague/types";
 import { passthroughTranslator } from "../src/worker/i18n/translator";
+import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { engine } from "./helpers/engine";
 
 /**
@@ -120,6 +121,42 @@ async function submission(
     certificate: result.ok === true ? (result.mmbBytes ?? null) : null,
   };
 }
+
+describe("aufbau-proof-montague box rules", () => {
+  test("a theory opts into case boxes with a role on the sort its turnstile yields", () => {
+    expect(
+      montagueBoxRules(THEORY_SOURCES["hardegree-sl.mm0"])?.caseBoxes,
+    ).toBe(true);
+    for (const system of ["carnap-book-prop", "bonevac-sl"]) {
+      expect(
+        montagueBoxRules(THEORY_SOURCES[`${system}.mm0`])?.caseBoxes,
+      ).toBe(false);
+    }
+  });
+
+  test("a theory naming one closing style takes only that one; both or neither, both", () => {
+    const styles = (system: string) => {
+      const rules = montagueBoxRules(THEORY_SOURCES[`${system}.mm0`]);
+      return [rules?.closingLines, rules?.ruleOnShow];
+    };
+    for (const system of [
+      "carnap-book-prop",
+      "kalish-montague-sc",
+      "carnap-book-fol",
+    ]) {
+      expect(styles(system)).toEqual([true, false]);
+    }
+    expect(styles("hardegree-sl")).toEqual([false, true]);
+    expect(styles("bonevac-sl")).toEqual([true, true]);
+
+    const both = THEORY_SOURCES["bonevac-sl.mm0"]?.replace(
+      "provable sort judgement;",
+      "--| @syntax role montague.closing-lines\n--| @syntax role montague.rule-on-show\nprovable sort judgement;",
+    );
+    const rules = montagueBoxRules(both);
+    expect([rules?.closingLines, rules?.ruleOnShow]).toEqual([true, true]);
+  });
+});
 
 describe("aufbau-proof-montague authoring", () => {
   test("freezes the goal, the starter, and the notations the theory names by role", async () => {
@@ -267,5 +304,35 @@ describe("aufbau-proof-montague assessment", () => {
     expect(review(true)).toContain("data-review data-complete>");
     expect(review(false)).not.toContain("data-complete");
     expect(review(undefined)).not.toContain("data-complete");
+  });
+
+  test("the review says whether the theory has case boxes, the one fact its drawing needs", async () => {
+    const { item } = await declarationFor(
+      `:::aufbau-proof-montague{system="hardegree-sl" id="hs"}\nDerive R.\n\ntheorem hs: $ P ∨ Q , P → R , Q → R ⊢ R $\n----\nShow R :SC2 1\n:::`,
+    );
+    const answer: NormalizedAnswer = {
+      data: {
+        montagueText: "Show R :SC2 1",
+        proofText: "",
+      } as unknown as NormalizedAnswer["data"],
+      kind: AUFBAU_PROOF_MONTAGUE_ANSWER_KIND,
+      schemaVersion: AUFBAU_PROOF_MONTAGUE_SCHEMA_VERSION,
+    };
+    const review = type.reviewAnswer(answer, item, {
+      audience: "student",
+      i18n: passthroughTranslator,
+    });
+    expect(review.elementHtml).toContain("data-review data-case-boxes>");
+
+    const { item: book, publicData } = await declarationFor(
+      directive(`${GOAL}\n----\nShow: P->R`),
+    );
+    const { answer: bookAnswer } = await submission(publicData, PROOF);
+    expect(
+      type.reviewAnswer(bookAnswer, book, {
+        audience: "student",
+        i18n: passthroughTranslator,
+      }).elementHtml,
+    ).not.toContain("data-case-boxes");
   });
 });

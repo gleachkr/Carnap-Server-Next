@@ -2301,10 +2301,13 @@ Show P → (Q → P)  :CD
 :::
 ```
 
-**Cases as boxes.** An assumption line with lines indented deeper under it
-opens a *case box* of its own, with no Show line: its assumption holds only
-for the lines under it, and its last line is its conclusion. Hardegree
-writes separation of cases this way, one case box per disjunct:
+**Cases as boxes** (`hardegree-sl`). In a theory that declares
+`@syntax role montague.case-boxes` on the sort its turnstile yields, an
+assumption line with lines indented deeper under it opens a *case box* of
+its own, with no Show line: its assumption holds only for the lines under
+it, and its last line is its conclusion. Elsewhere such indentation is an
+error. Hardegree writes separation of cases this way, one case box per
+disjunct:
 
 ```md
 :::aufbau-proof-montague{system="hardegree-sl" id="sc"}
@@ -2334,7 +2337,13 @@ opened by an ACP line closes by conditional proof, one opened by AIP by
 indirect proof, and any other by direct proof from its last line.
 
 A theory sets these up with roles. Every rule with
-`@syntax role assumption` opens a box's context. A typed assumption's
+`@syntax role assumption` opens a box's context. Roles on the sort the
+turnstile yields say what holds for the whole system: `montague.case-boxes`
+turns case boxes on, and `montague.closing-lines` and
+`montague.rule-on-show` say which way a box closes. A theory naming one of
+those two refuses the other where it is written (the Carnap book's systems
+take only closing lines, `hardegree-sl` only rules on Show lines); one naming
+both, or neither, takes both. A typed assumption's
 `@syntax role montague.closed-by.<rule>` names the rule that closes a box
 it opens. `@syntax role montague.default-closing` names the rule that
 closes any other box without a rule. A theory with neither needs closing

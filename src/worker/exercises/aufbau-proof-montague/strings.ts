@@ -67,6 +67,18 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
       i18n.t(
         "Lines indented under this one open a box of their own, which only an assumption can head.",
       ),
+    "This system writes a box's rule on its Show line, not on a closing line.":
+      i18n.t(
+        "This system writes a box's rule on its Show line, not on a closing line.",
+      ),
+    "This system closes a box with a closing line, not a rule on its Show line.":
+      i18n.t(
+        "This system closes a box with a closing line, not a rule on its Show line.",
+      ),
+    "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD.":
+      i18n.t(
+        "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD.",
+      ),
     "The Show line cites more lines than this rule has premises ({premises}).":
       i18n.t(
         "The Show line cites more lines than this rule has premises ({premises}).",

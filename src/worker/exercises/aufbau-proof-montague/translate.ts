@@ -34,11 +34,12 @@
  *    *outside* the box, so the box's assumptions are gone from it and the
  *    rule (CD, ID, …) must account for them. The step keeps the Show line's
  *    label, which is what later lines cite.
- *  - An assumption line with lines indented deeper under it opens a **case
- *    box** instead (indentation is scope, as in Fitch): a box with no Show
- *    line, whose scope holds that assumption alone, so cases written one
- *    after another do not stack. It emits nothing of its own; a box rule
- *    cites it as one item (`boxItems`), its last line or its assumption.
+ *  - Where the theory says so (`MontagueBoxRules.caseBoxes`), an assumption
+ *    line with lines indented deeper under it opens a **case box** instead
+ *    (indentation is scope, as in Fitch): a box with no Show line, whose
+ *    scope holds that assumption alone, so cases written one after another
+ *    do not stack. It emits nothing of its own; a box rule cites it as one
+ *    item (`boxItems`), its last line or its assumption.
  *  - The theory's `@syntax role premise` rule (the book's `PR`) is not an
  *    assumption. Its formula is a premise of the problem, available to every
  *    line wherever it is written, so every line's context starts from the
@@ -94,12 +95,15 @@ export type MontagueDiagnosticCode =
   | "box_too_short"
   | "case_needs_assumption"
   | "closing_line_cited"
+  | "closing_line_not_taken"
   | "inaccessible_reference"
   | "inconsistent_indentation"
   | "missing_justification"
   | "missing_rule"
   | "missing_show_formula"
   | "open_show_cited"
+  | "rule_on_show_not_taken"
+  | "show_needs_rule"
   | "too_many_citations"
   | "unclosed_show"
   | "unknown_reference"
@@ -192,6 +196,21 @@ export interface BoxRuleShape {
 export interface MontagueBoxRules {
   /** Every rule with `@syntax role assumption`: more than one may open a box. */
   readonly assumptions: ReadonlySet<string>;
+  /**
+   * Whether a line with lines indented under it opens a case box
+   * (`@syntax role montague.case-boxes` on the turnstile's sort); otherwise
+   * such a line is an indentation error, as in the Carnap book.
+   */
+  readonly caseBoxes: boolean;
+  /**
+   * Whether a box may close by a closing line (`:CD 4`), and whether by a
+   * rule on its Show line (`Show P → Q :CD`): `montague.closing-lines` and
+   * `montague.rule-on-show` on the turnstile's sort. Both, unless the theory
+   * names exactly one. The other is reported where it is written, and the
+   * line still closes its box, so the structure and drawing are unchanged.
+   */
+  readonly closingLines: boolean;
+  readonly ruleOnShow: boolean;
   /**
    * A typed assumption's closing rule, by the assumption rule's name — the
    * `montague.closed-by.<rule>` role (Bonevac's ACP and AIP).
@@ -368,6 +387,7 @@ export function walkMontague(
   readFormula: ProofFormulaReader = ENGINE_TEXT,
   readRule: ProofRuleReader = ENGINE_RULE,
   boxRules: MontagueBoxRules | null = null,
+  caseBoxes: boolean = boxRules?.caseBoxes ?? false,
 ): {
   readonly diagnostics: MontagueDiagnostic[];
   readonly formulaProblems: MontagueFormulaProblem[];
@@ -414,6 +434,8 @@ export function walkMontague(
   const implicitClosings: ImplicitClosing[] = [];
   const boxEnds: MontagueBoxEnd[] = [];
   const caseScopes = new Set<number>();
+  const closingLines = boxRules?.closingLines ?? true;
+  const ruleOnShow = boxRules?.ruleOnShow ?? true;
   let nextScopeId = 1;
 
   const markEnd = (step: number, frame: Frame, atEnd: boolean): void => {
@@ -451,7 +473,8 @@ export function walkMontague(
     if (rule === null) {
       if (!atEnd) {
         diagnostics.push({
-          code: "unclosed_show",
+          // Advise the way of closing the theory takes.
+          code: closingLines ? "unclosed_show" : "show_needs_rule",
           sourceLine: frame.sourceLine,
         });
       }
@@ -549,6 +572,12 @@ export function walkMontague(
           sourceLine: line.sourceLine,
         });
       } else {
+        if (!closingLines) {
+          diagnostics.push({
+            code: "closing_line_not_taken",
+            sourceLine: line.sourceLine,
+          });
+        }
         closedAt.set(frame.showStep, step);
         boxEnds.push({
           atEnd: false,
@@ -637,6 +666,13 @@ export function walkMontague(
         line.sourceLine,
       );
 
+      if (rule !== "" && !ruleOnShow) {
+        diagnostics.push({
+          code: "rule_on_show_not_taken",
+          sourceLine: line.sourceLine,
+        });
+      }
+
       if (formulaText.length === 0) {
         diagnostics.push({
           code: "missing_show_formula",
@@ -716,6 +752,7 @@ export function walkMontague(
     // line itself: its assumption is the box's, not the enclosing box's.
     const next = proofLines[index + 1];
     const opensCase =
+      caseBoxes &&
       next !== undefined &&
       !next.raw.trim().startsWith(":") &&
       leadingWidth(next.raw) > indent;
@@ -1057,9 +1094,7 @@ export function montagueToAuf(
     const fits =
       shared === 0 ||
       (shared <= Math.min(leading, trailing) &&
-        items
-          .slice(leading - shared, leading)
-          .every((item) => item.isCase));
+        items.slice(leading - shared, leading).every((item) => item.isCase));
 
     // A box the end of the text closed is still being written: one too short
     // for its rule, or not yet opened by its assumptions, is not tried.
@@ -1184,19 +1219,31 @@ export interface MontagueBoxLine {
  * line indented no deeper than its Show line, which in a Hardegree or Bonevac
  * proof closes it and in the Carnap book's is an error on the Show line.
  * Either way the student has left the box. No theory is needed for that, so
- * a review page needs none.
+ * a review page needs none, beyond whether it has case boxes (below).
  *
  * The one exception is the end of the text, which the student has not
  * written: boxes still open there are drawn open, unless `complete` says the
  * whole proof is certified, in which case they closed by the end (a finished
  * Hardegree or Bonevac proof never dedents out of its outermost box). That
  * repeats the correctness mark, so pass it only where the mark may be shown.
+ *
+ * `caseBoxes` is the one thing taken from the theory (see
+ * `MontagueBoxRules.caseBoxes`): whether lines indented under a line are a
+ * box of their own.
  */
 export function montagueBoxGeometry(
   text: string,
   complete = false,
+  caseBoxes = false,
 ): (MontagueBoxLine | null)[] {
-  const walk = walkMontague(text, { assumptionRule: "", premiseRule: null });
+  const walk = walkMontague(
+    text,
+    { assumptionRule: "", premiseRule: null },
+    ENGINE_TEXT,
+    ENGINE_RULE,
+    null,
+    caseBoxes,
+  );
   const geometry: (MontagueBoxLine | null)[] = Array.from(
     { length: walk.rawLineCount },
     () => null,

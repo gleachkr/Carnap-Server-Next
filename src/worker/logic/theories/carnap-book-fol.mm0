@@ -63,6 +63,9 @@ delimiter $ ( ) [ ] , { } $ $ ( ) [ ] , { } ; $;
 --| @syntax role sentence
 provable sort wff;
 sort ctx;
+-- A box closes with a closing line at its Show line's indentation (`:CD 4`),
+-- never by a rule on the Show line.
+--| @syntax role montague.closing-lines
 provable sort judgement;
 
 --| @vars v w x y z

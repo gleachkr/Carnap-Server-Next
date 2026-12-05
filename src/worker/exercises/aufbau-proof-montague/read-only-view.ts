@@ -93,13 +93,14 @@ export function renderAufbauProofMontagueElement(
 /**
  * The element in `review` mode: the submitted text under the goal row, inert
  * until the module upgrades it to a read-only editor drawing the boxes. The
- * boxes need nothing from the theory, so nothing of it is on the page; the
- * verdict is the recorded evaluation's. `complete` — the automatic check
- * accepted it, and the reader may be told — draws the boxes the end of the
- * text closed as closed, as the editor does beside its ✓.
+ * boxes need one fact from the theory, whether it has case boxes, so that is
+ * all of it on the page; the verdict is the recorded evaluation's. `complete`
+ * — the automatic check accepted it, and the reader may be told — draws the
+ * boxes the end of the text closed as closed, as the editor does beside its ✓.
  */
 export function renderAufbauProofMontagueReview(
   review: {
+    readonly caseBoxes: boolean;
     readonly complete: boolean;
     readonly exerciseId: string;
     readonly goal: ProofGoalRow | null;
@@ -111,7 +112,7 @@ export function renderAufbauProofMontagueReview(
     buildAufbauProofMontagueStrings(i18n),
   );
 
-  return `<carnap-aufbau-proof-montague data-exercise-id="${escapeHtml(review.exerciseId)}" data-review${review.complete ? " data-complete" : ""}>
+  return `<carnap-aufbau-proof-montague data-exercise-id="${escapeHtml(review.exerciseId)}" data-review${review.complete ? " data-complete" : ""}${review.caseBoxes ? " data-case-boxes" : ""}>
         <template shadowrootmode="open">
           <style>${AUFBAU_PROOF_MONTAGUE_REVIEW_STYLES}</style>
           ${proofGoalRowHtml(review.goal)}

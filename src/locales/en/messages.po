@@ -6981,6 +6981,10 @@ msgid "This rule takes the first {lines} lines of its box as assumptions, and th
 msgstr "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD."
+msgstr "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites."
 msgstr "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites."
 
@@ -7008,9 +7012,17 @@ msgstr "This submission's exercise is no longer in the assignment, so there is n
 msgid "This system cannot say whether an open branch is complete."
 msgstr "This system cannot say whether an open branch is complete."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This system closes a box with a closing line, not a rule on its Show line."
+msgstr "This system closes a box with a closing line, not a rule on its Show line."
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This system has no rule called “{rule}”."
 msgstr "This system has no rule called “{rule}”."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This system writes a box's rule on its Show line, not on a closing line."
+msgstr "This system writes a box's rule on its Show line, not on a closing line."
 
 #: src/worker/exercises/translation/strings.ts
 msgid "This translation is logically equivalent to the intended answer."

@@ -24,6 +24,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
     "Lines indented under this one open a box of their own, which only an assumption can head.",
   closing_line_cited:
     "Line {token} closes a box and cannot be cited; cite its Show line instead.",
+  closing_line_not_taken:
+    "This system writes a box's rule on its Show line, not on a closing line.",
   inaccessible_reference:
     "Line {token} is inside a box that has already closed.",
   inconsistent_indentation:
@@ -34,6 +36,10 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   missing_show_formula: "A Show line needs the formula it will show.",
   open_show_cited:
     "Show line {token} can be cited only once its box has closed.",
+  rule_on_show_not_taken:
+    "This system closes a box with a closing line, not a rule on its Show line.",
+  show_needs_rule:
+    "This Show line's box ends without a rule to close it. Write the rule at the end of the Show line, after a colon, as in Show P → Q :CD.",
   too_many_citations:
     "The Show line cites more lines than this rule has premises ({premises}).",
   unclosed_show:

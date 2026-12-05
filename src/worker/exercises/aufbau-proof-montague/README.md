@@ -47,7 +47,17 @@ What the format needs from a theory, it reads by role:
   (`PR`), checked against the goal by the engine;
 - `turnstile` and `context-join`: how a sequent is written;
 - `montague.closed-by.<rule>` and `montague.default-closing`, optionally: how
-  a box closes without a closing line (below).
+  a box closes without a closing line (below);
+- on the sort the turnstile yields, facts about the whole system rather than
+  any rule, all optional:
+  - `montague.case-boxes`: lines indented under an assumption open a case
+    box (below);
+  - `montague.closing-lines` and `montague.rule-on-show`: the ways a box may
+    close. A theory naming one refuses the other where it is written
+    (`rule_on_show_not_taken`, `closing_line_not_taken`), and a box ended
+    with neither is told the way it takes (`unclosed_show` or
+    `show_needs_rule`); naming both, or neither, takes both. The line still
+    closes its box, so the structure and the drawing do not change.
 
 Rule variants (CD's vacuous discharge, ID's four forms) and the freedom to
 cite a rule's premises in any order are `@fallback` chains in the theory, not
@@ -62,13 +72,15 @@ The Fitch translator's scope machinery, with a different parser:
   premises and the assumptions of every box still open around it. The
   theory's slack context variables absorb what a cited line's smaller context
   lacks.
-- An assumption line with lines indented deeper under it opens a **case
-  box**, the Fitch rule that indentation is scope: a box with no Show line,
+- In a theory with `montague.case-boxes`, an assumption line with lines
+  indented deeper under it opens a **case box**, the Fitch rule that
+  indentation is scope: a box with no Show line,
   whose scope holds that assumption alone, so cases written one after
   another do not stack (Hardegree's separation of cases). It closes nothing
   and emits nothing of its own; it ends at the first line indented no
   deeper than its assumption. Any other line with deeper lines under it is
-  `case_needs_assumption`.
+  `case_needs_assumption`. Without the role such indentation is
+  `inconsistent_indentation`, as the Carnap book has it.
 - A Show line emits nothing where it stands. Its closing line emits the Show
   line's step — `l<show>: $ Γ ⊢ φ $ by RULE [refs]` — in the context
   *outside* the box, so the closing rule (CD, ID, DD, …) must account for the
@@ -131,15 +143,17 @@ taken as a claim that a box is done:
   `quietLines`, whose compiler problems the editor drops. A finished proof
   is certified; an unfinished one leaves the mark empty, with no message.
 
-The drawing follows the same line (`montagueBoxGeometry`). A case box is
-drawn as a bar from its assumption line, with no top edge since it has no
-"Show" to strike. A box something
+The drawing follows the same line (`montagueBoxGeometry`). A box something
 ended gets a corner under its last line and its "Show" struck out, whether
 or not it closed correctly: the squiggles say that. A box still open at the
 end is drawn open, unless `complete` says the whole proof is certified. The
 editor passes the ✓ (withheld under `feedback="none"`), and the review page
 the recorded verdict (`ExerciseReviewContext.accepted`, given only where
-correctness may be revealed, as `data-complete`). No theory is needed.
+correctness may be revealed, as `data-complete`). A case box is drawn as a
+bar from its assumption line, with no top edge since it has no "Show" to
+strike. Whether there are case boxes is the one fact the drawing takes from
+the theory: the editor reads it there, and the review page, which has no
+theory, gets it as `data-case-boxes`.
 
 ## Implementation
 
@@ -174,8 +188,4 @@ derivations and problem solutions, compiled and verified for real),
   line must be one of the goal's premises, wherever it stands.
 - A rule that closes a box is not refused on an ordinary line, as the old
   Carnap refused it; the engine accepts such a line only where it is sound.
-- Case boxes are read in every theory; they belong to Hardegree's layout and
-  should be scoped to it once the layouts are per theory (#553). In the
-  Carnap book a line indented under a premise is `case_needs_assumption`,
-  not `inconsistent_indentation`.
 - `D-` derived rules.

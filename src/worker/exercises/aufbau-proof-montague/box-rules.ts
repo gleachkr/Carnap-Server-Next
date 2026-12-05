@@ -17,15 +17,25 @@
  * an assumption line. That is the old Carnap's `ProofType` (k, j), derived
  * rather than declared: the box's first k lines and its last j, where the
  * Show line's explicit citations fill the rest.
+ *
+ * Facts about the whole system rather than any rule are roles on the sort its
+ * turnstile yields: `montague.case-boxes`, whether a line with lines indented
+ * under it opens a case box, and `montague.closing-lines` and
+ * `montague.rule-on-show`, which ways of closing a box it takes. A theory
+ * declaring both closing styles, or neither, takes both.
  */
 
 import { printTerm } from "@aufbau/syntax";
 import { languageRuleReader } from "../../exercise-kit/proof/formulas";
 import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
+import { roleIndex } from "../../logic/specs/roles";
 import type { BoxRuleShape, MontagueBoxRules } from "./translate";
 
 const CLOSED_BY = "montague.closed-by.";
 const DEFAULT_CLOSING = "montague.default-closing";
+const CASE_BOXES = "montague.case-boxes";
+const CLOSING_LINES = "montague.closing-lines";
+const RULE_ON_SHOW = "montague.rule-on-show";
 
 const cache = new Map<string, MontagueBoxRules | null>();
 
@@ -73,6 +83,19 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     }
   }
 
+  const turnstile = roleIndex(language).termFor("turnstile");
+  const judgement =
+    turnstile === null
+      ? undefined
+      : language.spec.terms.get(turnstile)?.returnSort;
+  const systemRoles =
+    (judgement === undefined
+      ? undefined
+      : language.spec.sorts.get(judgement)?.roles) ?? [];
+  const closingLines = systemRoles.includes(CLOSING_LINES);
+  const ruleOnShow = systemRoles.includes(RULE_ON_SHOW);
+  const either = closingLines === ruleOnShow;
+
   const shapes = new Map<string, BoxRuleShape>();
 
   for (const signature of signatures.rules.values()) {
@@ -100,5 +123,13 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     });
   }
 
-  return { assumptions, closedBy, defaultClosing, shapes };
+  return {
+    assumptions,
+    caseBoxes: systemRoles.includes(CASE_BOXES),
+    closedBy,
+    closingLines: either || closingLines,
+    defaultClosing,
+    ruleOnShow: either || ruleOnShow,
+    shapes,
+  };
 }
