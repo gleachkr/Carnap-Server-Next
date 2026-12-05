@@ -2,6 +2,7 @@ import {
   type AttemptStatus,
   type Evaluation,
   effectiveEvaluation,
+  evaluationVerdict,
   type Submission,
   type ViewerEvaluation,
 } from "../domain/assessment";
@@ -842,6 +843,12 @@ export class SubmissionService {
                 audience,
                 i18n,
                 !sealed,
+                evaluations.some(
+                  (one) =>
+                    one.evaluatorKind === "automatic" &&
+                    one.voidedAt === null &&
+                    evaluationVerdict(one) === "correct",
+                ),
               ),
         attemptId,
         evaluation:
@@ -884,6 +891,7 @@ export class SubmissionService {
     audience: ExerciseReviewAudience,
     i18n: Translator,
     revealCorrectness: boolean,
+    accepted: boolean,
   ): ExerciseAnswerReview | null {
     if (submission.exerciseId === null || submission.answerKind === null) {
       return null;
@@ -902,6 +910,7 @@ export class SubmissionService {
     };
 
     return this.exerciseRegistry.reviewAnswer(declaration, answer, {
+      ...(revealCorrectness ? { accepted } : {}),
       audience,
       i18n,
       revealCorrectness,

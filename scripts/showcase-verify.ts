@@ -2,10 +2,10 @@
  * End-to-end validation for the showcase lesson's engine-checked proofs.
  * Compiles the lesson through the authoring pipeline, then for each proof
  * exercise does exactly what the browser does — lower the starter to `.auf`
- * (Fitch translation / tree flattening / Prawitz translation / already linear),
- * compile it against the exercise's own frozen `publicData.mm0` with the real
- * `@aufbau/compiler`, and verify the resulting MMB with the worker's
- * `verifyMmb`.
+ * (Fitch or Montague translation / tree flattening / Prawitz translation /
+ * already linear), compile it against the exercise's own frozen
+ * `publicData.mm0` with the real `@aufbau/compiler`, and verify the resulting
+ * MMB with the worker's `verifyMmb`.
  *
  * The closing Fitch exercise (`pf_yours`) is deliberately unfinished, so its
  * starter is *expected* to fail to compile; the script checks the intended
@@ -27,6 +27,7 @@ import { loadCompiler } from "@aufbau/compiler";
 
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
 import {
+  goalContextText,
   proofFormulaReader,
   proofRuleReader,
   proofTheoryText,
@@ -49,6 +50,12 @@ import {
   AUFBAU_PROOF_FITCH_COMPONENT_METADATA,
   type AufbauProofFitchPublicData,
 } from "../src/worker/exercises/aufbau-proof-fitch/types";
+import { montagueBoxRules } from "../src/worker/exercises/aufbau-proof-montague/box-rules";
+import { montagueToAuf } from "../src/worker/exercises/aufbau-proof-montague/translate";
+import {
+  AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA,
+  type AufbauProofMontaguePublicData,
+} from "../src/worker/exercises/aufbau-proof-montague/types";
 import { prawitzToAuf } from "../src/worker/exercises/aufbau-proof-prawitz/translate";
 import {
   AUFBAU_PROOF_PRAWITZ_COMPONENT_METADATA,
@@ -73,14 +80,16 @@ import { SHOWCASE_DEMO_SOURCE } from "../tests/helpers/showcase-demo";
 const PROOF_ASSET_IDS: ReadonlySet<string> = new Set([
   AUFBAU_PROOF_COMPONENT_METADATA.assetId,
   AUFBAU_PROOF_FITCH_COMPONENT_METADATA.assetId,
+  AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA.assetId,
   AUFBAU_PROOF_PRAWITZ_COMPONENT_METADATA.assetId,
   AUFBAU_PROOF_TREE_COMPONENT_METADATA.assetId,
 ]);
 
-/** The public data of any of the four; which one, the asset id says. */
+/** The public data of any of the five; which one, the asset id says. */
 type ProofPublicData =
   | AufbauProofPublicData
   | AufbauProofFitchPublicData
+  | AufbauProofMontaguePublicData
   | AufbauProofPrawitzPublicData
   | AufbauProofTreePublicData;
 
@@ -194,6 +203,31 @@ function lower(
         proofFormulaReader(source, "sentence", data.goalName),
         ruleCitationShapes(source),
         proofRuleReader(source),
+      ),
+    );
+  }
+
+  if (assetId === AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA.assetId) {
+    const data = publicData as AufbauProofMontaguePublicData;
+    return lowered(
+      montagueToAuf(
+        data.starterBody,
+        data.goalName,
+        {
+          assumptionRule: data.assumptionRule,
+          contextSymbol: data.contextSymbol,
+          premiseRule: data.premiseRule ?? null,
+          sequentSymbol: data.sequentSymbol,
+        },
+        {
+          boxRules: montagueBoxRules(source),
+          premises:
+            data.playground === true
+              ? null
+              : goalContextText(source, data.goalName),
+          readFormula: proofFormulaReader(source, "sentence", data.goalName),
+          readRule: proofRuleReader(source),
+        },
       ),
     );
   }

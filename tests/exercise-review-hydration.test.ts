@@ -52,6 +52,7 @@ const WITH_STRINGS = registry
 const ANSWERS: Readonly<Record<string, JsonValue>> = {
   "aufbau-proof@1": { proofText: "goal\n----\nax\n" },
   "aufbau-proof-fitch@1": { fitchText: "  P :ax\n", proofText: "" },
+  "aufbau-proof-montague@1": { montagueText: "Show: P\n", proofText: "" },
   "aufbau-proof-prawitz@1": {
     proofText: "",
     tree: { formula: "P", id: "n1", premises: [], rule: "AS" },

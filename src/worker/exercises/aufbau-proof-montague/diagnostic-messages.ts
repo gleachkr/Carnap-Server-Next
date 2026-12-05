@@ -1,0 +1,42 @@
+import type { MontagueDiagnosticStringId } from "./strings";
+import type { MontagueDiagnosticCode } from "./translate";
+
+/**
+ * Which sentence each structural diagnostic reads as, by its string id (the
+ * English text); see `FITCH_DIAGNOSTIC_MESSAGES`, the Fitch type's twin.
+ *
+ * Its own module, importing nothing at run time, because the editor needs
+ * this map and nothing else of `strings.ts`. Reaching the string builders from
+ * the browser bundle drew the server-only builders into chunks that tree
+ * shaking then emptied, and two empty chunks share a content hash: Bun
+ * 1.3.13's split build refuses to write both ("Multiple files share the same
+ * output path").
+ */
+export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
+  Record<MontagueDiagnosticCode, MontagueDiagnosticStringId>
+> = {
+  bad_reference: "“{token}” is not a line number.",
+  box_needs_assumptions:
+    "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions.",
+  box_too_short:
+    "This rule needs {lines} lines from its box, and the box has fewer.",
+  closing_line_cited:
+    "Line {token} closes a box and cannot be cited; cite its Show line instead.",
+  inaccessible_reference:
+    "Line {token} is inside a box that has already closed.",
+  inconsistent_indentation:
+    "This line's indentation does not match the other lines of its box.",
+  missing_justification:
+    "Every line needs a justification: a colon, then the rule and the lines it cites.",
+  missing_rule: "The justification after the colon must name a rule.",
+  missing_show_formula: "A Show line needs the formula it will show.",
+  open_show_cited:
+    "Show line {token} can be cited only once its box has closed.",
+  too_many_citations:
+    "The Show line cites more lines than this rule has premises ({premises}).",
+  unclosed_show:
+    "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites.",
+  unknown_reference: "Line {token} is not an earlier line of the proof.",
+  unmatched_closing:
+    "There is no open Show line at this indentation for this line to close.",
+};

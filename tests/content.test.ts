@@ -979,7 +979,7 @@ Question?
     const registry = createDefaultExerciseRegistry();
     const names = registry.directiveNames();
 
-    expect(names.length).toBe(13);
+    expect(names.length).toBe(14);
 
     // The bodies are nonsense, so every one of these compiles to a pile of
     // diagnostics — which is fine, because the attribute check runs before any

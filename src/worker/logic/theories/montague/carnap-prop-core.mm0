@@ -1,0 +1,314 @@
+-- The Carnap book's propositional system (`Prop` in the old Carnap,
+-- `Languages/PurePropositional/Logic/Carnap.hs`): the language a student
+-- writes and the Kalish–Montague-style natural deduction they write proofs in,
+-- as one artifact, for the `aufbau-proof-montague` exercise type.
+--
+-- Two systems share this text and differ in one rule. Served at
+-- `/theories/carnap-book-prop.mm0` (`system="carnap-book-prop"`), it ends
+-- with `montague/id-constructive.mm0` and its ID is the book's constructive
+-- one. Served at `/theories/kalish-montague-sc.mm0`, it ends with
+-- `montague/id-classical.mm0` instead and its ID is Kalish and Montague's
+-- classical one (the old Carnap's `MontagueSC`, and the book's `PropNonC`).
+-- Each ending supplies the head of the ID chain, and the alias a proof cites
+-- it by: a theory can name a rule `ID` only once, so the chain cannot be
+-- extended from outside after the name is spent.
+--
+-- ## The language
+--
+-- The old Carnap's `standardLetters`: sentence letters P to W, negation
+-- tighter than everything, ∧ and ∨ on one rung associating left, → and ↔ on
+-- the rung below and associating not at all, so `P → Q → R` and `P → Q ↔ R`
+-- need brackets while `P ∧ Q ∨ R` reads as `(P ∧ Q) ∨ R`. The book's
+-- subscripted letters (`P_1`) and the English spellings (`and`, `only if`)
+-- are not offered: a declared lexicon has no way to say the first, and the
+-- second would make words of formulas in a language that has no words.
+--
+-- ## The rules
+--
+-- Every rule the book's `Prop` cites, under the name the book cites it by:
+--
+--   AS  assumption          PR  premise           DD   direct derivation
+--   MP  modus ponens        MT  modus tollens     DNE / DNI / DN
+--   CD  conditional derivation                    ID   indirect derivation
+--   ADJ adjunction          S   simplification    ADD  addition
+--   MTP modus tollendo ponens                     BC / CB  bicond. / cond.
+--
+-- The old Carnap's checker tries every *variant* of a rule (CD is two, one of
+-- them vacuous; ID is four) and every *order* of a line's citations
+-- (`MP 2,3` and `MP 3,2` alike). Neither search is the format's business here:
+-- a rule with several readings is several axioms chained by `@fallback`, the
+-- book's name on the last of them, so the engine tries each in turn and the
+-- certificate names the one that held. A fallback may only point backwards,
+-- which is why each chain is declared from its last resort up.
+--
+-- `D-` derived rules, which the old Carnap read from a student's saved list,
+-- are not here: they are a feature of their own, not a rule of this system.
+--
+-- ## Contexts
+--
+-- A sequent is `Γ ⊢ φ` over an ACUI context joined with `,`. The comma is free
+-- for it because this language has no argument lists. Every rule joins one
+-- extra *slack* context into its conclusion — implicit weakening — so that a
+-- line inside a Show box may cite a line outside it and still state its
+-- conclusion in the box's larger context; this is the same convention the
+-- forallx systems keep, and the Montague translator depends on it the way
+-- the Fitch translator does.
+--
+-- `AS` and `PR` are the same axiom twice, and they differ only in what a
+-- proof does with them. `AS` carries `@syntax role assumption`: its formula is
+-- assumed in the Show box it sits in, and a CD or ID closing that box
+-- discharges it. `PR` carries `@syntax role premise`: its formula is one of the
+-- problem's premises, which every line may use, and the engine checks it
+-- against the goal's own premises — the old Carnap's `premConstraint`.
+
+-- The surface delimiter set: every operator spelling, so `P->Q` and `~~P`
+-- read without spaces. Letters are single characters bounded by these, so
+-- they need not be listed.
+--| @syntax delimiter $ ( ) , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => > ⊃ → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax display drop-outer-parens
+-- The engine's own delimiters, for the math strings below and a goal's
+-- declaration. The context join is a right delimiter only, as forallx's is:
+-- the printer lays a context out `P, Q ⊢ R`.
+delimiter $ ( ) $ $ ( ) , $;
+
+--| @syntax role sentence
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+term P: wff;
+term Q: wff;
+term R: wff;
+term S: wff;
+term T: wff;
+term U: wff;
+term V: wff;
+term W: wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $&$ prec 30;
+infixl and: $∧$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $∨$ prec 30;
+
+-- The old Carnap's `standardOpTable` makes both conditionals non-associative
+-- on one rung. Precedence cannot say that (the engine refuses two
+-- associativities on a rung), so the refusal sits on the term: an unbracketed
+-- operand may not be the same connective again (`chain`) or the other one on
+-- this rung (`mix`). A tighter connective (`P ∧ Q → R`) is fine, as the book
+-- has it.
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+-- The judgement layer. Nothing below is student-writable: `⊢` lands in
+-- `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $,$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+-- `:|-:` is the old Carnap's ASCII turnstile; `⊢`, declared last, is what a
+-- goal prints in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+-- The equational layer the ACUI context needs: one @relation bundle per sort,
+-- with the transport on `judgement`, the only sort anything is asserted at.
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ga ≜ ga $;
+axiom ctx_trans (ga de si: ctx): $ ga ≜ de $ > $ de ≜ si $ > $ ga ≜ si $;
+axiom ctx_sym (ga de: ctx): $ ga ≜ de $ > $ de ≜ ga $;
+axiom ctx_assoc (ga de si: ctx): $ ((ga , de) , si) ≜ (ga , (de , si)) $;
+axiom ctx_comm (ga de: ctx): $ (ga , de) ≜ (de , ga) $;
+axiom ctx_idem (ga: ctx): $ (ga , ga) ≜ ga $;
+axiom ctx_unit (ga: ctx): $ (_ , ga) ≜ ga $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ga ≜ de $ > $ si ≜ ta $ > $ (ga , si) ≜ (de , ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ (hyp ph) ≜ (hyp ps) $;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ga ≜ de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ¬ ph ⟺ ¬ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∧ ch) ⟺ (ps ∧ th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+
+-- ## The rules of the book's `Prop`
+
+-- Assumptions and premises (see the header).
+--| @syntax role assumption
+axiom AS (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+--| @syntax role premise
+axiom PR (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+
+-- Direct derivation: the Show line's formula, already on a line of its box.
+axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+
+-- Modus ponens and tollens, each in either citation order.
+axiom mp_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ps $;
+--| @fallback mp_swap
+axiom MP (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ps $;
+
+axiom mt_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback mt_swap
+axiom MT (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
+
+-- Double negation. `DN` is either direction, so it is its own pair rather
+-- than a fallback between `DNE` and `DNI`, which must each mean one thing.
+axiom DNE (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
+axiom DNI (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ¬ ¬ ph $;
+axiom dn_intro (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ¬ ¬ ph $;
+--| @fallback dn_intro
+axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
+
+-- Conditional derivation: discharge the box's assumption, or (the second
+-- variant) conclude a conditional whose antecedent was never assumed.
+axiom cd_vacuous (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+--| @fallback cd_vacuous
+axiom CD (ga de: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+
+-- Indirect derivation, constructive as the book's `Prop` has it: from a
+-- contradictory pair, deny the assumption. The old Carnap's four variants say
+-- which of the pair depends on the assumption; each is here in both citation
+-- orders, the formula before its negation first. The chain's head — the
+-- first form tried, and the one a proof cites as `ID` — is not here but in
+-- the closing fragment, `id-constructive.mm0` for the book and
+-- `id-classical.mm0` for Kalish–Montague, which is where the two systems
+-- part company (see the header).
+axiom id_4_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_4_swap
+axiom id_4 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_4
+axiom id_3_swap (ga de si: ctx) (ph ps: wff):
+  $ de , ph ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_3_swap
+axiom id_3 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de , ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_3
+axiom id_2_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga , ph ⊢ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_2_swap
+axiom id_2 (ga de si: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_2
+axiom id_1_swap (ga de si: ctx) (ph ps: wff):
+  $ de , ph ⊢ ¬ ps $ > $ ga , ph ⊢ ps $ > $ ga , de , si ⊢ ¬ ph $;
+
+-- Adjunction, in either citation order: the first line cited is not always
+-- the left conjunct.
+axiom adj_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph ∧ ps $;
+--| @fallback adj_swap
+axiom ADJ (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph ∧ ps $;
+
+-- Simplification, to either conjunct.
+axiom s_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga , de ⊢ ps $;
+--| @fallback s_right
+axiom S (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga , de ⊢ ph $;
+
+-- Addition, on either side.
+axiom add_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ps ∨ ph $;
+--| @fallback add_left
+axiom ADD (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph ∨ ps $;
+
+-- Modus tollendo ponens: deny either disjunct, in either citation order.
+axiom mtp_right_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps ∨ ph $ > $ ga ⊢ ¬ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback mtp_right_swap
+axiom mtp_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ¬ ph $ > $ de ⊢ ps ∨ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback mtp_right
+axiom mtp_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph ∨ ps $ > $ ga ⊢ ¬ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback mtp_swap
+axiom MTP (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ¬ ph $ > $ de ⊢ ph ∨ ps $ > $ ga , de , si ⊢ ps $;
+
+-- Biconditional to conditional, in either direction.
+axiom bc_converse (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ps → ph $;
+--| @fallback bc_converse
+axiom BC (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ph → ps $;
+
+-- Conditionals to biconditional, in either citation order.
+axiom cb_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
+--| @fallback cb_swap
+axiom CB (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;

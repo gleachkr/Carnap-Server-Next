@@ -43,10 +43,15 @@ export { type LanguageRead, languageFromSource, readLanguage } from "./read";
  * `system="<id>"` mean the same bytes — one artifact, not two kinds of name.
  */
 const LANGUAGE_IDS: readonly string[] = [
+  "bonevac-sl",
+  "carnap-book-fol",
+  "carnap-book-prop",
   "carnap-prop",
   "forallx-calgary",
   "forallx-magnus",
   "forallx-ubc",
+  "hardegree-sl",
+  "kalish-montague-sc",
   "open-logic-intuitionistic",
   "open-logic-modal-b",
   "open-logic-modal-d",

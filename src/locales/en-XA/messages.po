@@ -110,6 +110,10 @@ msgstr ""
 msgid "“{token}” is not a line number or a subproof range like “a-b”."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "“{token}” is not a line number."
+msgstr ""
+
 #: src/worker/web/ui-strings.ts
 msgid "“{token}” is not declared — if it is a variable or a name, bind it in the theorem"
 msgstr ""
@@ -618,6 +622,10 @@ msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A short-answer exercise requires answer or answers."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "A Show line needs the formula it will show."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -1381,6 +1389,10 @@ msgstr ""
 msgid "Before you start"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Begin with a Show line, as in Show: P → Q, and indent the lines that establish it under it. Each is a formula, a colon, then the rule and the lines it cites, as in Q :MP 2 3."
+msgstr ""
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "biconditional (connective name)"
 msgstr ""
@@ -1749,6 +1761,10 @@ msgstr ""
 
 #: src/worker/exercise-kit/help-strings.ts
 msgid "Close help"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Close the box with a line at the Show line's indentation that has only a colon, the rule and the lines it cites, as in :CD 4. Once closed, the Show line can be cited like any other."
 msgstr ""
 
 #: src/worker/exercises/truth-tree/strings.ts
@@ -2658,6 +2674,7 @@ msgid "Error here."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Error in the proof."
 msgstr ""
@@ -2688,6 +2705,10 @@ msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Every given row must pin the formulas before the colon alike, because their values are shown."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Every line needs a justification: a colon, then the rule and the lines it cites."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
@@ -3074,6 +3095,7 @@ msgid "Go to your courses"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/assessment.ts
+#: src/worker/exercises/aufbau-proof-montague/assessment.ts
 #: src/worker/exercises/aufbau-proof-prawitz/assessment.ts
 #: src/worker/exercises/aufbau-proof-tree/assessment.ts
 #: src/worker/exercises/aufbau-proof/assessment.ts
@@ -3467,6 +3489,18 @@ msgstr ""
 msgid "line {line}: {id} — {status}"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} closes a box and cannot be cited; cite its Show line instead."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} is inside a box that has already closed."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} is not an earlier line of the proof."
+msgstr ""
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr ""
@@ -3748,6 +3782,14 @@ msgstr ""
 #: src/worker/exercises/model/assessment.ts
 #: src/worker/exercises/model/types.ts
 msgid "Model"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/types.ts
+msgid "Montague proof"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Montague proof editor"
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -4642,6 +4684,7 @@ msgstr ""
 
 #: src/worker/exercise-kit/proof/goal-row.ts
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Prove"
@@ -5386,6 +5429,10 @@ msgstr ""
 msgid "Show in student assignment lists"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Show line {token} can be cited only once its box has closed."
+msgstr ""
+
 #: src/worker/web/ui-strings.ts
 msgid "Show time left"
 msgstr ""
@@ -5646,6 +5693,7 @@ msgid "Submitted at {when}."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "Submitted proof"
 msgstr ""
 
@@ -6092,6 +6140,10 @@ msgstr ""
 msgid "The justification after ':' must name a rule."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "The justification after the colon must name a rule."
+msgstr ""
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "The label “{label}” is defined more than once."
 msgstr ""
@@ -6391,6 +6443,10 @@ msgstr ""
 msgid "The sentence is true in world B."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "The Show line cites more lines than this rule has premises ({premises})."
+msgstr ""
+
 #: src/worker/web/content.tsx
 msgid "The source doesn't compile."
 msgstr ""
@@ -6560,6 +6616,10 @@ msgstr ""
 
 #: src/worker/exercises/world/strings.ts
 msgid "There is no block to choose for {variable}, so I win."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "There is no open Show line at this indentation for this line to close."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
@@ -6828,6 +6888,10 @@ msgstr ""
 msgid "This line's indentation does not match any open subproof level."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This line's indentation does not match the other lines of its box."
+msgstr ""
+
 #: src/worker/web/email-change.tsx
 msgid "This link can't be used"
 msgstr ""
@@ -6900,8 +6964,20 @@ msgstr ""
 msgid "This row isn't filled in correctly yet."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This rule needs {lines} lines from its box, and the box has fewer."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites."
 msgstr ""
 
 #: src/worker/exercises/translation/strings.ts
@@ -7349,6 +7425,10 @@ msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "Using the Fitch proof editor"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Using the Montague proof editor"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts

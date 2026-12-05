@@ -36,6 +36,10 @@ import {
   isAufbauProofFitchPublicData,
 } from "../worker/exercises/aufbau-proof-fitch/types";
 import {
+  AUFBAU_PROOF_MONTAGUE_KIND,
+  isAufbauProofMontaguePublicData,
+} from "../worker/exercises/aufbau-proof-montague/types";
+import {
   AUFBAU_PROOF_PRAWITZ_KIND,
   isAufbauProofPrawitzPublicData,
 } from "../worker/exercises/aufbau-proof-prawitz/types";
@@ -204,13 +208,13 @@ interface GoalCheckData {
 }
 
 /**
- * Author-check each tree, Fitch and Prawitz proof exercise. None of the three
- * has an engine-text starter to verify (a Fitch starter is surface text in
- * the widget's own shape), so we confirm the frozen theory + goal *declare
- * cleanly*: compile an empty body and treat the benign "proof block is empty"
- * as success (the theory and goal parsed; the student supplies the proof).
- * Any other diagnostic is a real theory or goal problem the author should
- * see. A playground declares no goal and is left out, as above.
+ * Author-check each tree, Fitch, Montague and Prawitz proof exercise. None
+ * has an engine-text starter to verify (a Fitch or Montague starter is
+ * surface text in the widget's own shape), so we confirm the frozen theory +
+ * goal *declare cleanly*: compile an empty body and treat the benign "proof
+ * block is empty" as success (the theory and goal parsed; the student
+ * supplies the proof). Any other diagnostic is a real theory or goal problem
+ * the author should see. A playground declares no goal and is left out, as above.
  */
 async function goalChecksFor(
   artifact: CompiledContentArtifact,
@@ -223,6 +227,8 @@ async function goalChecksFor(
         isAufbauProofTreePublicData(item.publicData)) ||
         (item.kind === AUFBAU_PROOF_FITCH_KIND &&
           isAufbauProofFitchPublicData(item.publicData)) ||
+        (item.kind === AUFBAU_PROOF_MONTAGUE_KIND &&
+          isAufbauProofMontaguePublicData(item.publicData)) ||
         (item.kind === AUFBAU_PROOF_PRAWITZ_KIND &&
           isAufbauProofPrawitzPublicData(item.publicData))) &&
       item.publicData.playground !== true,
@@ -529,7 +535,8 @@ function drawPreview(
     });
 
     // Engine-check any proof exercises (async: loads the compiler wasm) —
-    // linear starters verify; tree, Fitch and Prawitz goals declare cleanly.
+    // linear starters verify; tree, Fitch, Montague and Prawitz goals
+    // declare cleanly.
     const checkStrings = proofCheckStrings();
     const checks = [
       ...(await proofChecksFor(

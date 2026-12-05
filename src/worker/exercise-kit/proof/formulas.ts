@@ -924,6 +924,70 @@ export function goalHypothesisTexts(
   return texts;
 }
 
+/**
+ * The context of a sequent goal — its premises, left of the turnstile — in
+ * engine text, ready to stand at the head of every sequent a proof of it
+ * emits; `""` for a goal with no premises, and `null` where the text declares
+ * no such goal or its conclusion is not a sequent in the theory's turnstile.
+ *
+ * Printed whole rather than split into formulas, so whatever the author put
+ * there — a premise, a context metavariable — reaches the engine as it is.
+ * The Montague translator needs it because a premise there is *cited*, not
+ * assumed: its `PR` lines name formulas the goal already supplies, so every
+ * line's context starts from the goal's and the engine checks a `PR` line
+ * against it.
+ */
+export function goalContextText(
+  source: string | null | undefined,
+  goalName: string,
+): string | null {
+  const read =
+    source === null || source === undefined ? null : proofLanguage(source);
+  const goal =
+    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const judgement = read === null ? undefined : sortFor(read, "sequent");
+
+  if (read === null || goal === null || judgement === undefined) {
+    return null;
+  }
+
+  const { language } = read;
+  const roles = roleIndex(language);
+  const turnstile = roles.termFor("turnstile");
+  const join = roles.termFor("context-join");
+  const contextSort =
+    join === null ? undefined : language.spec.terms.get(join)?.returnSort;
+  const result = language.parse(goal.conclusion.text, {
+    lints: false,
+    scope: statementScope(goal),
+    sort: judgement,
+  });
+
+  if (
+    !result.ok ||
+    contextSort === undefined ||
+    result.term.kind !== "app" ||
+    result.term.term !== turnstile
+  ) {
+    return null;
+  }
+
+  const context = result.term.args.find(
+    (argument) => argument.sort === contextSort,
+  );
+
+  if (context === undefined) {
+    return null;
+  }
+
+  // The empty context, however the theory spells its unit.
+  if (context.kind === "app" && context.args.length === 0) {
+    return "";
+  }
+
+  return printTerm(language, context, "engine");
+}
+
 /** One `$ … $` of a goal declaration that the theory's language refused. */
 export interface GoalFormulaProblem {
   readonly error: SpecFormulaError;

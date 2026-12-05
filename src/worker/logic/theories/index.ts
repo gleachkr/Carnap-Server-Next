@@ -49,6 +49,8 @@
  * proofs against them through the real compiler and verifier.
  */
 
+import bonevacSl from "./bonevac-sl.mm0" with { type: "text" };
+import carnapBookFol from "./carnap-book-fol.mm0" with { type: "text" };
 import carnapProp from "./carnap-prop.mm0" with { type: "text" };
 import forallxCalgaryDerived from "./derived/forallx-calgary.mm0" with {
   type: "text",
@@ -60,11 +62,21 @@ import forallxCalgary from "./forallx-calgary.mm0" with { type: "text" };
 import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
+import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
 import modal4 from "./modal/4.mm0" with { type: "text" };
 import modal4r from "./modal/4r.mm0" with { type: "text" };
 import modalB from "./modal/b.mm0" with { type: "text" };
 import modalD from "./modal/d.mm0" with { type: "text" };
 import modalT from "./modal/t.mm0" with { type: "text" };
+import montaguePropCore from "./montague/carnap-prop-core.mm0" with {
+  type: "text",
+};
+import montagueIdClassical from "./montague/id-classical.mm0" with {
+  type: "text",
+};
+import montagueIdConstructive from "./montague/id-constructive.mm0" with {
+  type: "text",
+};
 import openLogicIntuitionistic from "./open-logic-intuitionistic.mm0" with {
   type: "text",
 };
@@ -117,11 +129,25 @@ export const MODAL_LOGICS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * The systems the Montague proof format ships with, each composed from
+ * `montague/` the way a modal logic is from `modal/`: the Carnap book's `Prop`
+ * and Kalish and Montague's `SC` share their language and every rule but ID,
+ * so they share one file, and each ends it with its own head for the ID chain
+ * (see that file's header for why the head cannot be added from outside).
+ */
+export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
+  "carnap-book-prop.mm0": [montaguePropCore, montagueIdConstructive],
+  "kalish-montague-sc.mm0": [montaguePropCore, montagueIdClassical],
+};
+
+/**
  * Every theory that ships, by the file name its URL ends with. Keyed with the
  * extension because that is what both the route parameter and the tail of an
  * authored `src=` hand back — one string to compare, no stem to reconstruct.
  */
 export const THEORY_SOURCES: Readonly<Record<string, string>> = {
+  "bonevac-sl.mm0": bonevacSl,
+  "carnap-book-fol.mm0": carnapBookFol,
   "carnap-prop.mm0": carnapProp,
   "forallx-calgary.mm0": forallxCalgary,
   "forallx-calgary-plus.mm0": withDerivedRules(
@@ -135,12 +161,19 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   ),
   "forallx-ubc.mm0": forallxUbc,
   "gentzen-lk.mm0": gentzenLk,
+  "hardegree-sl.mm0": hardegreeSl,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
   "open-logic-modal-k.mm0": openLogicModalK,
   ...Object.fromEntries(
     Object.entries(MODAL_LOGICS).map(([name, fragments]) => [
       name,
       [openLogicModalK, ...fragments].join("\n"),
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(MONTAGUE_SYSTEMS).map(([name, parts]) => [
+      name,
+      parts.join("\n"),
     ]),
   ),
   "open-logic-simple-s5.mm0": openLogicSimpleS5,

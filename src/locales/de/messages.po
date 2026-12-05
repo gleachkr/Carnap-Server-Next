@@ -110,6 +110,10 @@ msgstr "„{token}“ bindet hier zu schwach; setzen Sie es in Klammern."
 msgid "“{token}” is not a line number or a subproof range like “a-b”."
 msgstr "„{token}“ ist weder eine Zeilennummer noch ein Teilbeweisbereich der Form „a-b“."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "“{token}” is not a line number."
+msgstr "„{token}“ ist keine Zeilennummer."
+
 #: src/worker/web/ui-strings.ts
 msgid "“{token}” is not declared — if it is a variable or a name, bind it in the theorem"
 msgstr "„{token}“ ist nicht deklariert – falls es eine Variable oder ein Name ist, binden Sie es im Theorem"
@@ -619,6 +623,10 @@ msgstr "Eine Kurzantwort-Übung braucht mindestens eine akzeptierte Antwort."
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A short-answer exercise requires answer or answers."
 msgstr "Eine Kurzantwort-Übung braucht answer oder answers."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "A Show line needs the formula it will show."
+msgstr "Eine Show-Zeile braucht die Formel, die sie zeigen soll."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A split's step is named once, on its first branch."
@@ -1381,6 +1389,10 @@ msgstr "Zurück zu den Fragen"
 msgid "Before you start"
 msgstr "Bevor Sie beginnen"
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Begin with a Show line, as in Show: P → Q, and indent the lines that establish it under it. Each is a formula, a colon, then the rule and the lines it cites, as in Q :MP 2 3."
+msgstr "Beginnen Sie mit einer Show-Zeile, etwa Show: P → Q, und rücken Sie die Zeilen, die sie begründen, darunter ein. Jede besteht aus einer Formel, einem Doppelpunkt, dann der Regel und den zitierten Zeilen, etwa Q :MP 2 3."
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "biconditional (connective name)"
 msgstr "Bikonditional"
@@ -1750,6 +1762,10 @@ msgstr "Schließen Sie einen Ast, der sich selbst widerspricht, und zitieren Sie
 #: src/worker/exercise-kit/help-strings.ts
 msgid "Close help"
 msgstr "Hilfe schließen"
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Close the box with a line at the Show line's indentation that has only a colon, the rule and the lines it cites, as in :CD 4. Once closed, the Show line can be cited like any other."
+msgstr "Schließen Sie den Kasten mit einer Zeile auf der Einrückung der Show-Zeile, die nur einen Doppelpunkt, die Regel und die zitierten Zeilen enthält, etwa :CD 4. Danach kann die Show-Zeile wie jede andere zitiert werden."
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Close the branch"
@@ -2658,6 +2674,7 @@ msgid "Error here."
 msgstr "Hier liegt ein Fehler."
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Error in the proof."
 msgstr "Fehler im Beweis."
@@ -2689,6 +2706,10 @@ msgstr "In diesem Modell haben alle Formeln denselben Wahrheitswert; es ist also
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Every given row must pin the formulas before the colon alike, because their values are shown."
 msgstr "Jede vorgegebene Zeile muss die Formeln vor dem Doppelpunkt gleich festlegen, da ihre Werte angezeigt werden."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Every line needs a justification: a colon, then the rule and the lines it cites."
+msgstr "Jede Zeile braucht eine Begründung: einen Doppelpunkt, dann die Regel und die zitierten Zeilen."
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "Every other line checks; a proof with lines admitted with sorry! cannot be submitted."
@@ -3074,6 +3095,7 @@ msgid "Go to your courses"
 msgstr "Zu Ihren Kursen"
 
 #: src/worker/exercises/aufbau-proof-fitch/assessment.ts
+#: src/worker/exercises/aufbau-proof-montague/assessment.ts
 #: src/worker/exercises/aufbau-proof-prawitz/assessment.ts
 #: src/worker/exercises/aufbau-proof-tree/assessment.ts
 #: src/worker/exercises/aufbau-proof/assessment.ts
@@ -3467,6 +3489,18 @@ msgstr "Zeile {line}"
 msgid "line {line}: {id} — {status}"
 msgstr "Zeile {line}: {id} — {status}"
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} closes a box and cannot be cited; cite its Show line instead."
+msgstr "Zeile {token} schließt einen Kasten und kann nicht zitiert werden; zitieren Sie stattdessen seine Show-Zeile."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} is inside a box that has already closed."
+msgstr "Zeile {token} liegt in einem bereits geschlossenen Kasten."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Line {token} is not an earlier line of the proof."
+msgstr "Zeile {token} ist keine frühere Zeile des Beweises."
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr "{variable} verknüpfen"
@@ -3749,6 +3783,14 @@ msgstr "MM0-Quelltext"
 #: src/worker/exercises/model/types.ts
 msgid "Model"
 msgstr "Modell"
+
+#: src/worker/exercises/aufbau-proof-montague/types.ts
+msgid "Montague proof"
+msgstr "Montague-Beweis"
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Montague proof editor"
+msgstr "Montague-Beweiseditor"
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "More than one line is uncited ({labels}); a proof tree must end at a single root."
@@ -4642,6 +4684,7 @@ msgstr "Beweisbaum"
 
 #: src/worker/exercise-kit/proof/goal-row.ts
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Prove"
@@ -5386,6 +5429,10 @@ msgstr "Kurzantwort-Übung"
 msgid "Show in student assignment lists"
 msgstr "In den Aufgabenlisten der Studierenden anzeigen"
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Show line {token} can be cited only once its box has closed."
+msgstr "Show-Zeile {token} kann erst zitiert werden, wenn ihr Kasten geschlossen ist."
+
 #: src/worker/web/ui-strings.ts
 msgid "Show time left"
 msgstr "Verbleibende Zeit anzeigen"
@@ -5646,6 +5693,7 @@ msgid "Submitted at {when}."
 msgstr "Abgegeben am {when}."
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "Submitted proof"
 msgstr "Abgegebener Beweis"
 
@@ -6092,6 +6140,10 @@ msgstr "Issuer und Client-ID lassen sich nicht ändern. Wenn das LMS neue vergib
 msgid "The justification after ':' must name a rule."
 msgstr "Die Begründung nach ':' muss eine Regel nennen."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "The justification after the colon must name a rule."
+msgstr "Die Begründung nach dem Doppelpunkt muss eine Regel nennen."
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "The label “{label}” is defined more than once."
 msgstr "Die Beschriftung „{label}“ ist mehr als einmal definiert."
@@ -6391,6 +6443,10 @@ msgstr "Der Satz ist in Welt A wahr und in Welt B falsch."
 msgid "The sentence is true in world B."
 msgstr "Der Satz ist in Welt B wahr."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "The Show line cites more lines than this rule has premises ({premises})."
+msgstr "Die Show-Zeile zitiert mehr Zeilen, als diese Regel Prämissen hat ({premises})."
+
 #: src/worker/web/content.tsx
 msgid "The source doesn't compile."
 msgstr "Der Quelltext lässt sich nicht kompilieren."
@@ -6561,6 +6617,10 @@ msgstr "Ich kann keinen Block für {variable} wählen, also gewinnen Sie."
 #: src/worker/exercises/world/strings.ts
 msgid "There is no block to choose for {variable}, so I win."
 msgstr "Es gibt keinen Block, den Sie für {variable} wählen könnten, also gewinne ich."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "There is no open Show line at this indentation for this line to close."
+msgstr "Auf dieser Einrückung gibt es keine offene Show-Zeile, die diese Zeile schließen könnte."
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 #: src/worker/exercises/truth-tree/strings.ts
@@ -6828,6 +6888,10 @@ msgstr "Diese Zeile ist nicht bündig mit ihrem Ast: Die Zeilen eines Astes steh
 msgid "This line's indentation does not match any open subproof level."
 msgstr "Die Einrückung dieser Zeile passt zu keiner offenen Teilbeweisebene."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This line's indentation does not match the other lines of its box."
+msgstr "Die Einrückung dieser Zeile passt nicht zu den anderen Zeilen ihres Kastens."
+
 #: src/worker/web/email-change.tsx
 msgid "This link can't be used"
 msgstr "Dieser Link kann nicht verwendet werden"
@@ -6900,9 +6964,21 @@ msgstr "Diese Zeile ist kein Gegenbeispiel."
 msgid "This row isn't filled in correctly yet."
 msgstr "Diese Zeile ist noch nicht richtig ausgefüllt."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This rule needs {lines} lines from its box, and the box has fewer."
+msgstr "Diese Regel braucht {lines} Zeilen aus ihrem Kasten, und der Kasten hat weniger."
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”."
 msgstr "Diese Regel bezieht ihre Prämissen aus einem Teilbeweis — zitieren Sie einen Bereich „a-b“, nicht die Zeile „{token}“."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions."
+msgstr "Diese Regel nimmt die ersten {lines} Zeilen ihres Kastens als Annahmen, und es sind nicht alle Annahmen."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "This Show line's box ends without being closed. Close it with a line at this indentation: a colon, the rule, and the lines it cites."
+msgstr "Der Kasten dieser Show-Zeile endet, ohne geschlossen zu werden. Schließen Sie ihn mit einer Zeile auf dieser Einrückung: einem Doppelpunkt, der Regel und den zitierten Zeilen."
 
 #: src/worker/exercises/translation/strings.ts
 msgid "This submission is not in Conjunctive Normal Form."
@@ -7350,6 +7426,10 @@ msgstr "Konten"
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "Using the Fitch proof editor"
 msgstr "Den Fitch-Beweiseditor benutzen"
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Using the Montague proof editor"
+msgstr "Den Montague-Beweiseditor benutzen"
 
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 msgid "Using the Prawitz proof editor"

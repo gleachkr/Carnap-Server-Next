@@ -83,6 +83,14 @@ export interface ExerciseReviewContext {
    */
   readonly revealCorrectness?: boolean;
   /**
+   * Whether an automatic check accepted this answer: supplied only where
+   * {@link revealCorrectness} lets the reader be told, and absent where it is
+   * unknown. For a review that draws finished work differently from
+   * unfinished work, as a Montague proof draws the boxes the end of its text
+   * closed, without re-checking anything.
+   */
+  readonly accepted?: boolean;
+  /**
    * The viewer's translator, for the summary, the detail labels, and the rich
    * review widget. Review text is computed at read time rather than stored, so
    * the same recorded answer reads in whatever language the viewer has chosen.

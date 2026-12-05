@@ -21,8 +21,9 @@ This reference follows the compiler in
 - [Linear proofs](#aufbau-proof-directive),
   [languages and theories](#languages-and-theories),
   [proof trees](#aufbau-proof-tree-directive),
-  [Fitch proofs](#aufbau-proof-fitch-directive), and
-  [Prawitz proofs](#aufbau-proof-prawitz-directive)
+  [Fitch proofs](#aufbau-proof-fitch-directive),
+  [Prawitz proofs](#aufbau-proof-prawitz-directive), and
+  [Montague proofs](#aufbau-proof-montague-directive)
 - [Styles](#style-directive), [answer data](#normalized-answer-contract),
   [diagnostics](#diagnostics), and [versioning](#versioning-notes)
 
@@ -269,6 +270,7 @@ There are eleven exercise directives:
 - `aufbau-proof-tree`
 - `aufbau-proof-fitch`
 - `aufbau-proof-prawitz`
+- `aufbau-proof-montague`
 
 `aufbau-mm0` declares a theory or language, and `style` supplies CSS. Neither
 is an exercise.
@@ -1582,7 +1584,7 @@ Use `src` to load a built-in into a named block:
 :::
 ```
 
-The seventeen built-in IDs are:
+The twenty-two built-in IDs are:
 
 - `forallx-calgary`: Calgary natural deduction, first-order syntax,
   basic rules.
@@ -1602,6 +1604,18 @@ The seventeen built-in IDs are:
   rules for S5, with whole-number prefixes.
 - `open-logic-intuitionistic`: the Open Logic Project's intuitionistic
   propositional language, and its prefixed tableau rules.
+- `carnap-book-prop`: the Carnap book's propositional system, for
+  [Montague proofs](#aufbau-proof-montague-directive); its ID is
+  constructive (affirming what was denied needs DN).
+- `kalish-montague-sc`: the same rules with Kalish and Montague's
+  classical ID.
+- `carnap-book-fol`: the Carnap book's first-order system, for Montague
+  proofs: UI, EG, UD, ED, QN, LL.
+- `hardegree-sl`: Hardegree's sentential logic, for Montague proofs written
+  with the rule on the Show line.
+- `bonevac-sl`: Bonevac's sentential logic, for Montague proofs whose boxes
+  close by their first line (ACP, AIP), with replacement rules that rewrite
+  inside a sentence.
 - `gentzen-lk`: classical multi-conclusion sequent calculus, suitable for
   proof trees. It has no student-language annotations.
 - `carnap-prop`: the default propositional signature, without proof rules.
@@ -2236,6 +2250,92 @@ therefore needs a detour that uses b, for example conjunction introduction
 followed by elimination, before discharge. Choose goals accordingly or teach
 that derivation. See
 [the Prawitz guide](../src/worker/exercises/aufbau-proof-prawitz/README.md).
+
+## Aufbau-proof-montague directive
+
+Montague proofs are the Kalish–Montague layout: a **Show line** states what
+the lines indented under it — its *box* — will establish, and the box
+closes once they have. Each other line has a formula, a colon, a rule and
+the lines it cites, as in Fitch. The directive's attributes and body
+(prompt, goal, `----`, starter; `playground`; `allow-sorry`) are Fitch's.
+
+How a box closes belongs to the theory, which declares it through roles.
+The built-in systems use three layouts.
+
+**A closing line** (`carnap-book-prop`, `kalish-montague-sc`,
+`carnap-book-fol`) holds only a colon, the rule and its citations, at the
+Show line's indentation:
+
+```md
+:::aufbau-proof-montague{system="carnap-book-prop" id="hs"}
+Derive P → R from P → Q and Q → R.
+
+theorem hs: $ P->Q, Q->R ⊢ P->R $
+----
+Show: P->R
+    P      :AS
+    P->Q   :PR
+    Q->R   :PR
+    Q      :MP 3,2
+    R      :MP 4,5
+:CD 6
+:::
+```
+
+**The rule on the Show line** (`hardegree-sl`): the box closes at the first
+line indented no deeper than the Show line, and its rule cites the box
+without line numbers. The rule's premises say which lines: those shaped
+like an assumption (`Γ , φ ⊢ φ`) take the box's first lines, and the rest
+take its last lines. Numbers written on the Show line are cited after
+those, as in `Show R :SC2 1`.
+
+```md
+:::aufbau-proof-montague{system="hardegree-sl" id="k"}
+theorem k: $ _ ⊢ P → (Q → P) $
+----
+Show P → (Q → P)  :CD
+    P             :AS
+    Show Q → P    :CD
+        Q         :AS
+        P         :REP 2
+:::
+```
+
+**No rule at all** (`bonevac-sl`): the box's first line decides. A box
+opened by an ACP line closes by conditional proof, one opened by AIP by
+indirect proof, and any other by direct proof from its last line.
+
+A theory sets these up with roles. Every rule with
+`@syntax role assumption` opens a box's context. A typed assumption's
+`@syntax role montague.closed-by.<rule>` names the rule that closes a box
+it opens. `@syntax role montague.default-closing` names the rule that
+closes any other box without a rule. A theory with neither needs closing
+lines or rules on its Show lines. A rule's premises are written in the
+order the format cites a box: assumption lines first, then the box's last
+lines, then lines from outside it.
+
+`@syntax role premise` marks the rule that cites one of the goal's premises
+(`PR`, Bonevac's `A`). The engine refuses such a line if its formula is not
+a premise. A cited line must lie in a box still open where it is cited. A
+Show line can be cited only once its box has closed. A closing line is
+never cited.
+
+A box that ends without a way to close, because a less-indented line
+follows it, is an error on its Show line. A box still open at the end of
+the proof is work in progress, and nothing about it is reported. In the
+layouts without closing lines, a box at the end is still tried, so a
+finished proof is accepted; one that does not close yet leaves the
+correctness mark empty, without an error.
+
+The editor draws each box as a bar from its Show line. Once a closing line
+or a less-indented line ends the box, it gets a corner under its last line
+and its "Show" is struck out, as in Kalish and Montague. The drawing is
+structural: whether the box closed correctly is the squiggles' business.
+Boxes still open at the end are drawn closed only when the whole proof is
+accepted. Like Fitch, the theory must declare the `assumption`,
+`turnstile` and `context-join` roles. Submission data contains
+`montagueText`, generated `proofText`, and `mmb`. See
+[the Montague reference](../src/worker/exercises/aufbau-proof-montague/README.md).
 
 ## Style directive
 

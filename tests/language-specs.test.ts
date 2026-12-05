@@ -118,7 +118,13 @@ describe("language specs", () => {
     ];
     const OLP_MODAL_NOTATIONS = ["_", "≜", "⟚", "closes", "focus", "at"];
     const engineOnly: Readonly<Record<string, readonly string[]>> = {
+      // The Montague system: the judgement layer with no substitution terms.
+      "carnap-book-fol": PROOF_THEORY_NOTATIONS,
+      "carnap-book-prop": ["_", "⟺", "≜", "⟚"],
       "carnap-prop": [],
+      "bonevac-sl": ["_", "⟺", "≜", "⟚"],
+      "hardegree-sl": ["_", "⟺", "≜", "⟚"],
+      "kalish-montague-sc": ["_", "⟺", "≜", "⟚"],
       "forallx-calgary": PROOF_THEORY_NOTATIONS,
       "forallx-magnus": PROOF_THEORY_NOTATIONS,
       // The same layer, with `_` declared first, the tree judgements and the

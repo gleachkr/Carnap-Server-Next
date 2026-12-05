@@ -1,0 +1,503 @@
+-- Bonevac's sentential logic (`SL` in the old Carnap,
+-- `Languages/PurePropositional/Logic/Bonevac.hs`, after Daniel Bonevac's
+-- *Deduction*), for the `aufbau-proof-montague` exercise type.
+--
+-- Served at `/theories/bonevac-sl.mm0`; `system="bonevac-sl"`.
+--
+-- ## The layout
+--
+-- Bonevac writes no rule on a Show line and no closing line. The box's first
+-- line says how it closes:
+--
+--   Show p → (q → p)
+--       p                ACP
+--       Show q → p
+--           q            ACP
+--           p            R 2
+--
+-- A box opened by an ACP line closes by conditional proof (its `closed-by`
+-- role names CP), one opened by AIP by indirect proof (IP), and any other by
+-- direct proof (DP, the `default-closing` role), each at the first line
+-- indented no deeper than its Show line, citing the box by the shape of its
+-- rule: CP's first premise is an assumption line, so it takes the box's first
+-- line and its last; IP takes its last two; DP its last. The old Carnap's
+-- `DeferTo` and `DeferredTo`, said in the theory.
+--
+-- ## The language and rules
+--
+-- Sentence letters a to z, `¬`, `&`, `∨`, `→`, `↔` with ASCII spellings, every
+-- binary connective at one precedence and none chaining or mixing unbracketed
+-- (the old Carnap's Gamut table). The rules are the old Carnap's under the
+-- book's names, citation orders and variants as `@fallback` chains; the
+-- replacement rules rewrite inside a sentence.
+
+--| @syntax delimiter $ ( ) , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => > ⊃ → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax display drop-outer-parens
+--| @syntax lint closed-sentences
+delimiter $ ( ) $ $ ( ) , $;
+
+--| @syntax role sentence
+-- `_0` is the hole the replacement rules bind (see forallx-magnus-plus): a
+-- token no student writes, refused as a free variable if one does.
+--| @vars _0
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+term a: wff;
+term b: wff;
+term c: wff;
+term d: wff;
+term e: wff;
+term f: wff;
+term g: wff;
+term h: wff;
+term i: wff;
+term j: wff;
+term k: wff;
+term l: wff;
+term m: wff;
+term n: wff;
+term o: wff;
+term p: wff;
+term q: wff;
+term r: wff;
+term s: wff;
+term t: wff;
+term u: wff;
+term v: wff;
+term w: wff;
+term x: wff;
+term y: wff;
+term z: wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+--| @syntax forbid chain mix
+term and (ph ps: wff): wff;
+infixr and: $/\$ prec 30;
+infixr and: $^$ prec 30;
+infixr and: $∧$ prec 30;
+infixr and: $&$ prec 30;
+
+--| @syntax role disjunction
+--| @syntax forbid chain mix
+term or (ph ps: wff): wff;
+infixr or: $\/$ prec 30;
+infixr or: $|$ prec 30;
+infixr or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 30;
+infixr imp: $=>$ prec 30;
+infixr imp: $>$ prec 30;
+infixr imp: $⊃$ prec 30;
+infixr imp: $→$ prec 30;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 30;
+infixr iff: $<=>$ prec 30;
+infixr iff: $<>$ prec 30;
+infixr iff: $≡$ prec 30;
+infixr iff: $↔$ prec 30;
+
+-- The judgement layer. Nothing below is student-writable: `⊢` lands in
+-- `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $,$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+-- `:|-:` is the old Carnap's ASCII turnstile; `⊢`, declared last, is what a
+-- goal prints in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+-- The equational layer the ACUI context needs: one @relation bundle per sort,
+-- with the transport on `judgement`, the only sort anything is asserted at.
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ga ≜ ga $;
+axiom ctx_trans (ga de si: ctx): $ ga ≜ de $ > $ de ≜ si $ > $ ga ≜ si $;
+axiom ctx_sym (ga de: ctx): $ ga ≜ de $ > $ de ≜ ga $;
+axiom ctx_assoc (ga de si: ctx): $ ((ga , de) , si) ≜ (ga , (de , si)) $;
+axiom ctx_comm (ga de: ctx): $ (ga , de) ≜ (de , ga) $;
+axiom ctx_idem (ga: ctx): $ (ga , ga) ≜ ga $;
+axiom ctx_unit (ga: ctx): $ (_ , ga) ≜ ga $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ga ≜ de $ > $ si ≜ ta $ > $ (ga , si) ≜ (de , ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ (hyp ph) ≜ (hyp ps) $;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ga ≜ de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ~ ph ⟺ ~ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph & ch) ⟺ (ps & th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+
+
+-- Plugging a sentence into a hole, pushed through the connectives so the
+-- normalizer can check a replacement's line against its context.
+term sbw (th: wff) {h: wff} (ph: wff h): wff;
+--| @rewrite
+axiom sbw_var (th: wff) {h: wff}: $ sbw th h h ⟺ th $;
+--| @rewrite
+axiom sbw_vac (th: wff) {h: wff} (ph: wff): $ sbw th h ph ⟺ ph $;
+--| @rewrite
+axiom sbw_not (th: wff) {h: wff} (ph: wff h):
+  $ sbw th h (~ ph) ⟺ ~ (sbw th h ph) $;
+--| @rewrite
+axiom sbw_and (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph & ps) ⟺ (sbw th h ph & sbw th h ps) $;
+--| @rewrite
+axiom sbw_or (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph ∨ ps) ⟺ (sbw th h ph ∨ sbw th h ps) $;
+--| @rewrite
+axiom sbw_imp (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph → ps) ⟺ (sbw th h ph → sbw th h ps) $;
+--| @rewrite
+axiom sbw_iff (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph ↔ ps) ⟺ (sbw th h ph ↔ sbw th h ps) $;
+
+-- ## The rules of Bonevac's SL
+
+-- Premises, which the old Carnap lets stand only at the top of a proof;
+-- here each must be one of the goal's premises, wherever it stands.
+--| @syntax role premise
+--| @syntax alias A
+axiom prem (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+
+-- The typed assumptions. A box whose first line is one closes, at the
+-- dedent, by the rule its role names: conditional proof from ACP's
+-- assumption and the box's last line, indirect proof from AIP's and the
+-- box's last two. A box opening any other way closes by direct proof,
+-- from its last line. The student writes none of the three.
+--| @syntax role assumption
+--| @syntax role montague.closed-by.CP
+--| @syntax alias ACP
+axiom acp (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+--| @syntax role assumption
+--| @syntax role montague.closed-by.IP
+--| @syntax alias AIP
+axiom aip (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+
+--| @syntax role montague.default-closing
+axiom DP (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+axiom CP (ga de si: ctx) (ph ps: wff):
+  $ si , ph ⊢ ph $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+-- Indirect proof: affirm what was denied, or deny what was assumed,
+-- from a sentence and its negation, in either order.
+axiom ip_swap (ga de: ctx) (ph ps: wff):
+  $ ga , ~ ph ⊢ ~ ps $ > $ ga , ~ ph ⊢ ps $ > $ ga , de ⊢ ph $;
+--| @fallback ip_swap
+axiom ip (ga de: ctx) (ph ps: wff):
+  $ ga , ~ ph ⊢ ps $ > $ ga , ~ ph ⊢ ~ ps $ > $ ga , de ⊢ ph $;
+--| @fallback ip
+axiom ip_neg_swap (ga de: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ~ ps $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ~ ph $;
+--| @fallback ip_neg_swap
+axiom IP (ga de: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ps $ > $ ga , ph ⊢ ~ ps $ > $ ga , de ⊢ ~ ph $;
+
+-- Reiteration.
+--| @syntax alias R
+axiom reit (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+
+-- The intelim rules, every citation order a fallback of the book's.
+axiom and_i_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph & ps $;
+--| @fallback and_i_21
+--| @syntax alias &I /\I ^I ∧I
+axiom and_i (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph & ps $;
+
+axiom and_e_right (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph & ps $ > $ ga , de ⊢ ps $;
+--| @fallback and_e_right
+--| @syntax alias &E /\E ^E ∧E
+axiom and_e (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph & ps $ > $ ga , de ⊢ ph $;
+
+axiom or_i_left (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ ga , de ⊢ ps ∨ ph $;
+--| @fallback or_i_left
+--| @syntax alias ∨I vI \/I
+axiom or_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ ga , de ⊢ ph ∨ ps $;
+
+axiom or_e_321 (ga de si ta: ctx) (ph ps ch: wff):
+  $ si ⊢ ps → ch $ > $ de ⊢ ph → ch $ > $ ga ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback or_e_321
+axiom or_e_312 (ga de si ta: ctx) (ph ps ch: wff):
+  $ si ⊢ ps → ch $ > $ ga ⊢ ph ∨ ps $ > $ de ⊢ ph → ch $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback or_e_312
+axiom or_e_231 (ga de si ta: ctx) (ph ps ch: wff):
+  $ de ⊢ ph → ch $ > $ si ⊢ ps → ch $ > $ ga ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback or_e_231
+axiom or_e_213 (ga de si ta: ctx) (ph ps ch: wff):
+  $ de ⊢ ph → ch $ > $ ga ⊢ ph ∨ ps $ > $ si ⊢ ps → ch $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback or_e_213
+axiom or_e_132 (ga de si ta: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ si ⊢ ps → ch $ > $ de ⊢ ph → ch $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback or_e_132
+--| @syntax alias ∨E vE \/E CD
+axiom or_e (ga de si ta: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ph → ch $ > $ si ⊢ ps → ch $ > $ ga , de , si , ta ⊢ ch $;
+
+axiom ds_right_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ps $ > $ ga ⊢ ph ∨ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback ds_right_21
+axiom ds_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ~ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback ds_right
+axiom ds_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ph $ > $ ga ⊢ ph ∨ ps $ > $ ga , de , si ⊢ ps $;
+--| @fallback ds_21
+--| @syntax alias ∨E* vE* \/E* DS
+axiom ds (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ~ ph $ > $ ga , de , si ⊢ ps $;
+
+axiom if_e_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ps $;
+--| @fallback if_e_21
+--| @syntax alias →E ->E MP
+axiom if_e (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ps $;
+
+axiom if_e_star_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ps $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ~ ph $;
+--| @fallback if_e_star_21
+--| @syntax alias →E* ->E* MT
+axiom if_e_star (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ~ ps $ > $ ga , de , si ⊢ ~ ph $;
+
+axiom iff_i_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
+--| @fallback iff_i_21
+--| @syntax alias ↔I <->I
+axiom iff_i (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;
+
+axiom iff_cond_converse (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ps → ph $;
+--| @fallback iff_cond_converse
+--| @syntax alias →↔ -><->
+axiom iff_cond (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ph → ps $;
+
+axiom iff_e_right_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph ↔ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback iff_e_right_21
+axiom iff_e_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback iff_e_right
+axiom iff_e_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph ↔ ps $ > $ ga , de , si ⊢ ps $;
+--| @fallback iff_e_21
+--| @syntax alias ↔E <->E
+axiom iff_e (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ps $;
+
+axiom iff_e_star_right_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ps $ > $ ga ⊢ ph ↔ ps $ > $ ga , de , si ⊢ ~ ph $;
+--| @fallback iff_e_star_right_21
+axiom iff_e_star_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ~ ps $ > $ ga , de , si ⊢ ~ ph $;
+--| @fallback iff_e_star_right
+axiom iff_e_star_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ph $ > $ ga ⊢ ph ↔ ps $ > $ ga , de , si ⊢ ~ ps $;
+--| @fallback iff_e_star_21
+--| @syntax alias ↔E* <->E*
+axiom iff_e_star (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ~ ph $ > $ ga , de , si ⊢ ~ ps $;
+
+-- Ex falso: anything from a sentence and its negation.
+axiom efq_21 (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ph $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback efq_21
+--| @syntax alias !
+axiom efq (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ~ ph $ > $ ga , de , si ⊢ ps $;
+
+-- The replacement rules rewrite inside a sentence, as forallx-magnus-plus's
+-- do (see its note): `r` is the line with a hole `h` where the exchange
+-- happens, `sbw φ h r` plugs φ into it, and `@abstract` finds the hole.
+-- Every rule runs both ways but the commutations, whose two sides are each
+-- other's instances; the book's name sits on the last of its chain.
+--| @view (ga de: ctx) {h: wff} (ph: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph $ $ ~ ~ ph $
+--| @fresh h
+axiom dn_intro (ga de: ctx) {h: wff} (ph: wff) (r: wff h):
+  $ ga ⊢ sbw (ph) h r $ > $ ga , de ⊢ sbw (~ ~ ph) h r $;
+--| @view (ga de: ctx) {h: wff} (ph: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ ~ ph $ $ ph $
+--| @fresh h
+--| @fallback dn_intro
+--| @syntax alias DN ~~ -- ¬¬
+axiom dn (ga de: ctx) {h: wff} (ph: wff) (r: wff h):
+  $ ga ⊢ sbw (~ ~ ph) h r $ > $ ga , de ⊢ sbw (ph) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ ph ∨ ~ ps $ $ ~ (ph & ps) $
+--| @fresh h
+axiom nand_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ ph ∨ ~ ps) h r $ > $ ga , de ⊢ sbw (~ (ph & ps)) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ (ph & ps) $ $ ~ ph ∨ ~ ps $
+--| @fresh h
+--| @fallback nand_join
+--| @syntax alias ¬& ~& -& ¬∧ ~/\ -/\ ~^
+axiom nand (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ (ph & ps)) h r $ > $ ga , de ⊢ sbw (~ ph ∨ ~ ps) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ ph & ~ ps $ $ ~ (ph ∨ ps) $
+--| @fresh h
+axiom nor_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ ph & ~ ps) h r $ > $ ga , de ⊢ sbw (~ (ph ∨ ps)) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ (ph ∨ ps) $ $ ~ ph & ~ ps $
+--| @fresh h
+--| @fallback nor_join
+--| @syntax alias ¬∨ ~∨ -∨ ~\/ -\/ ~v -v
+axiom nor (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ (ph ∨ ps)) h r $ > $ ga , de ⊢ sbw (~ ph & ~ ps) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph & ~ ps $ $ ~ (ph → ps) $
+--| @fresh h
+axiom nif_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph & ~ ps) h r $ > $ ga , de ⊢ sbw (~ (ph → ps)) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ (ph → ps) $ $ ph & ~ ps $
+--| @fresh h
+--| @fallback nif_join
+--| @syntax alias ¬→ ~→ ~-> -->
+axiom nif (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ (ph → ps)) h r $ > $ ga , de ⊢ sbw (ph & ~ ps) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ ph ↔ ps $ $ ~ (ph ↔ ps) $
+--| @fresh h
+axiom niff_left_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ ph ↔ ps) h r $ > $ ga , de ⊢ sbw (~ (ph ↔ ps)) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ (ph ↔ ps) $ $ ~ ph ↔ ps $
+--| @fresh h
+--| @fallback niff_left_join
+axiom niff_left (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ (ph ↔ ps)) h r $ > $ ga , de ⊢ sbw (~ ph ↔ ps) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph ↔ ~ ps $ $ ~ (ph ↔ ps) $
+--| @fresh h
+--| @fallback niff_left
+axiom niff_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph ↔ ~ ps) h r $ > $ ga , de ⊢ sbw (~ (ph ↔ ps)) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ (ph ↔ ps) $ $ ph ↔ ~ ps $
+--| @fresh h
+--| @fallback niff_join
+--| @syntax alias ¬↔ ~↔ ~<-> -<->
+axiom niff (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ (ph ↔ ps)) h r $ > $ ga , de ⊢ sbw (ph ↔ ~ ps) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ~ ph ∨ ps $ $ ph → ps $
+--| @fresh h
+axiom cond_disj_join (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (~ ph ∨ ps) h r $ > $ ga , de ⊢ sbw (ph → ps) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph → ps $ $ ~ ph ∨ ps $
+--| @fresh h
+--| @fallback cond_disj_join
+--| @syntax alias →∨ ->v ->\/
+axiom cond_disj (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph → ps) h r $ > $ ga , de ⊢ sbw (~ ph ∨ ps) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph & ps $ $ ps & ph $
+--| @fresh h
+--| @syntax alias &C /\C ^C ∧C
+axiom and_comm (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph & ps) h r $ > $ ga , de ⊢ sbw (ps & ph) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph & (ps & ch) $ $ (ph & ps) & ch $
+--| @fresh h
+axiom and_assoc_left (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h):
+  $ ga ⊢ sbw (ph & (ps & ch)) h r $ > $ ga , de ⊢ sbw ((ph & ps) & ch) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ (ph & ps) & ch $ $ ph & (ps & ch) $
+--| @fresh h
+--| @fallback and_assoc_left
+--| @syntax alias &A /\A ^A ∧A
+axiom and_assoc (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h):
+  $ ga ⊢ sbw ((ph & ps) & ch) h r $ > $ ga , de ⊢ sbw (ph & (ps & ch)) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph ∨ ps $ $ ps ∨ ph $
+--| @fresh h
+--| @syntax alias ∨C vC \/C
+axiom or_comm (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph ∨ ps) h r $ > $ ga , de ⊢ sbw (ps ∨ ph) h r $;
+
+--| @view (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ ph ∨ (ps ∨ ch) $ $ (ph ∨ ps) ∨ ch $
+--| @fresh h
+axiom or_assoc_left (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h):
+  $ ga ⊢ sbw (ph ∨ (ps ∨ ch)) h r $ > $ ga , de ⊢ sbw ((ph ∨ ps) ∨ ch) h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga , de ⊢ q $
+--| @abstract r p q h $ (ph ∨ ps) ∨ ch $ $ ph ∨ (ps ∨ ch) $
+--| @fresh h
+--| @fallback or_assoc_left
+--| @syntax alias ∨A vA \/A
+axiom or_assoc (ga de: ctx) {h: wff} (ph ps ch: wff) (r: wff h):
+  $ ga ⊢ sbw ((ph ∨ ps) ∨ ch) h r $ > $ ga , de ⊢ sbw (ph ∨ (ps ∨ ch)) h r $;
+

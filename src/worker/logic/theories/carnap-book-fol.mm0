@@ -1,0 +1,760 @@
+-- The Carnap book's first-order system (`FirstOrder` in the old Carnap,
+-- `Languages/PureFirstOrder/Logic/Carnap.hs`), for the `aufbau-proof-montague`
+-- exercise type: the book's `Prop` (`carnap-book-prop.mm0`, whose header
+-- explains the rules and their chains) lifted to first-order formulas, with
+-- the book's quantifier and identity rules.
+--
+-- Served at `/theories/carnap-book-fol.mm0`; `system="carnap-book-fol"`.
+--
+-- ## The language
+--
+-- The old Carnap's `folFormulaParser`: predicate letters F to O taking
+-- arguments, sentence letters P to W, names a to e, function symbols f, g
+-- and h, variables v to z, `=`, and `∀`/`∃` (typed `Ax`, `Ex` or `@x`,
+-- `3x`). A letter's arguments are an argument list, so `F`, `F(a)` and
+-- `F(a,b)` are one letter, as in forallx: Calgary, whose first-order
+-- apparatus (sorts, substitution, rewrite equations, congruences) this file
+-- repeats with the book's lexicon; its header is where that apparatus is
+-- explained. One consequence: the sentence letters take arguments too, which
+-- the book's parser would refuse.
+--
+-- Names and variables are distinct sorts, so the eigenvariable conditions of
+-- UD and ED are MM0 dependency typing, as they are for forallx's ∀I and ∃E.
+-- The context join is `;`, since the comma separates a letter's arguments.
+--
+-- ## The rules
+--
+-- Every rule of the book's `Prop`, under the same names, plus:
+--
+--   UI  universal instantiation        EG  existential generalization
+--   UD  universal derivation           ED  existential derivation
+--   QN  quantifier negation            LL  Leibniz's law
+--   Id  identity                       Sm  symmetry
+--
+-- UD and ED close Show boxes. ED cites three lines — the existential, the
+-- box's conclusion, and the assumption of the instance (`:ED 2 8 5`) — in any
+-- order: each order is its own axiom in the chain, as each of the old
+-- Carnap's two ED variants is. The book's Euclid's law (`EL`, from `t = u`
+-- to `f(t) = f(u)`) is not here: replacing a term inside a term wants a term
+-- context the engine's `@abstract` does not offer.
+
+--| @syntax delimiter $ A E F G H I J K L M N O P Q R S T U V W $
+--| @syntax delimiter $ a b c d e f g h v w x y z $
+--| @syntax delimiter $ ( ) [ ] , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = != ≠ $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax brackets ( ) [ ]
+--| @syntax lint closed-sentences
+--| @syntax display drop-outer-parens
+-- The engine's own delimiters, a separate matter: these split MM0 tokens in the
+-- math strings above and in a proof's goal declaration. `/` is deliberately
+-- not one of them, so `\/` and `/\` survive as the tokens `or` and `and`
+-- declare; the price is that the substitution notations below are spelled with
+-- spaces, `{x / te}`, since nothing splits `{x/te}` for us.
+-- The context join is a right delimiter only: a chunk breaks before it, not
+-- after, which is MM0's reading and also the display printer's layout,
+-- `A; B ⊢ C`. The comma stays two-sided, so arguments print tight, `R(a,b)`.
+delimiter $ ( ) [ ] , { } $ $ ( ) [ ] , { } ; $;
+
+-- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
+-- *this application* reads student input at, so the reader can name it instead
+-- of guessing from declaration order. See the note on `provable` in the header.
+--| @syntax role sentence
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+--| @vars v w x y z
+sort var;
+--| @vars a b c d e
+sort name;
+-- `individual` names the sort a model's domain interprets; `var` and `name`
+-- reach it by coercion, so a symbol over any of the three is first-order.
+--| @syntax role individual
+sort tm;
+-- `argument-list` tells the model and translation readers that a symbol's
+-- single `seq` binder is a variadic argument list to flatten, not one
+-- argument; how the list is built is read off its constructors below.
+--| @syntax role argument-list
+sort seq;
+
+term v2t (x: var): tm;
+coercion v2t: var > tm;
+term n2t (a: name): tm;
+coercion n2t: name > tm;
+term t2s (te: tm): seq;
+coercion t2s: tm > seq;
+
+-- Argument sequences, so a predicate or function letter is variadic: F(a),
+-- R(a,b), R(a,b,c) share one letter. The combiner is associative and nothing
+-- else — argument order and multiplicity are meaning-bearing — while contexts,
+-- which really are unordered, keep the full ACUI treatment. The empty sequence
+-- is elided: writing it is optional, printing it is suppressed.
+--| @syntax elided
+term snil: seq;
+--| @acui seq_assoc _ snil _
+term scomma (sq tq: seq): seq;
+infixl scomma: $,$ prec 10;
+
+-- The predicate letters; nullary use (a sentence letter) is the elided
+-- empty sequence.
+term F (sq: seq): wff;
+term G (sq: seq): wff;
+term H (sq: seq): wff;
+term I (sq: seq): wff;
+term J (sq: seq): wff;
+term K (sq: seq): wff;
+term L (sq: seq): wff;
+term M (sq: seq): wff;
+term N (sq: seq): wff;
+term O (sq: seq): wff;
+term P (sq: seq): wff;
+term Q (sq: seq): wff;
+term R (sq: seq): wff;
+term S (sq: seq): wff;
+term T (sq: seq): wff;
+term U (sq: seq): wff;
+term V (sq: seq): wff;
+term W (sq: seq): wff;
+
+-- The function letters; nullary use (a proper name in every respect but
+-- eigenvariable duty) likewise.
+term f (sq: seq): tm;
+term g (sq: seq): tm;
+term h (sq: seq): tm;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $&$ prec 30;
+infixl and: $∧$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $∨$ prec 30;
+
+-- The old Carnap's `standardOpTable`, as in the book's `Prop`: ∧ and ∨ on one
+-- rung associating left, → and ↔ on the rung below associating not at all.
+-- An unbracketed conditional operand may not be the same connective again
+-- (`chain`) or the other one on its rung (`mix`); a tighter one is fine.
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+-- `Ax` and `Ex` are the book's ASCII quantifier spellings. As in forallx:
+-- Calgary they are elaboration rules, stripped before the engine sees the file
+-- and marked input-only so `∀` is what a formula displays as. The dotted pair
+-- (`Ax.`) comes first: run after the undotted one, it would find `∀ x .`.
+--| @syntax elab $ A ?x:var . $ => $ ∀ ?x $ input-only
+--| @syntax elab $ E ?x:var . $ => $ ∃ ?x $ input-only
+--| @syntax elab $ A ?x:var $ => $ ∀ ?x $ input-only
+--| @syntax elab $ E ?x:var $ => $ ∃ ?x $ input-only
+
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $∃$ prec 40;
+
+--| @syntax role identity
+term ideq (te ue: tm): wff;
+infixl ideq: $=$ prec 50;
+
+--| @syntax role inequality
+def neq (te ue: tm): wff = $ ¬ (te = ue) $;
+infixl neq: $!=$ prec 50;
+infixl neq: $≠$ prec 50;
+
+
+-- Substitution as an ordinary term, pushed through the syntax by the @rewrite
+-- equations below so the normalizer can compute the instances the quantifier
+-- rules produce.
+term sb_t {x: var} (te: tm x) (ue: tm x): tm;
+notation sb_t {x: var} (te: tm x) (ue: tm x): tm =
+  ($tsub$:41) x ($/$:0) te ue;
+term sb_s {x: var} (te: tm x) (sq: seq x): seq;
+notation sb_s {x: var} (te: tm x) (sq: seq x): seq =
+  ($subst$:41) x ($/$:0) te sq;
+term sb_f {x: var} (te: tm x) (ph: wff x): wff;
+notation sb_f {x: var} (te: tm x) (ph: wff x): wff =
+  (${$:41) x ($/$:0) te ($}$:0) ph;
+
+-- The judgement layer. Nothing below is student-writable: every one of these
+-- lands in `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+-- `context-join` and `turnstile` are how the proof exercise types learn to
+-- write a sequent in *this* theory's notation rather than the house default.
+-- The join is `;` because the comma is already the student's argument
+-- separator above and MM0 gives a math token one meaning; a theory that is
+-- only a theory has no such collision and keeps `,`, which is why the default
+-- is what it is. Both are uninterpreted to @aufbau/syntax, like every role.
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $;$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+-- `:|-:` is old Carnap's ASCII turnstile, so a goal typed the way Carnap
+-- taught it reads. Not `|-`: `|` and `-` are already disjunction and
+-- negation, and `P |- Q` has to go on meaning P ∨ ¬Q. `⊢` stays last, the
+-- spelling goals and display text are printed in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term teq (te ue: tm): judgement;
+infixl teq: $≐$ prec 1;
+term sqeq (sq tq: seq): judgement;
+infixl sqeq: $≗$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+-- The equational layer: one @relation bundle per sort. Only `judgement` carries
+-- a transport member, since it is the only provable sort; a rewrite inside a
+-- formula lifts through hyp_congr and nd_congr to a `⟚` the transport can use.
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+
+--| @relation tm teq teq_refl teq_trans teq_sym _
+axiom teq_refl (te: tm): $ te ≐ te $;
+axiom teq_trans (te ue ve: tm): $ te ≐ ue $ > $ ue ≐ ve $ > $ te ≐ ve $;
+axiom teq_sym (te ue: tm): $ te ≐ ue $ > $ ue ≐ te $;
+
+--| @relation seq sqeq sqeq_refl sqeq_trans sqeq_sym _
+axiom sqeq_refl (sq: seq): $ sq ≗ sq $;
+axiom sqeq_trans (sq tq uq: seq): $ sq ≗ tq $ > $ tq ≗ uq $ > $ sq ≗ uq $;
+axiom sqeq_sym (sq tq: seq): $ sq ≗ tq $ > $ tq ≗ sq $;
+axiom seq_assoc (sq tq uq: seq): $ ((sq , tq) , uq) ≗ (sq , (tq , uq)) $;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ctx_eq ga ga $;
+axiom ctx_trans (ga de si: ctx):
+  $ ctx_eq ga de $ > $ ctx_eq de si $ > $ ctx_eq ga si $;
+axiom ctx_sym (ga de: ctx): $ ctx_eq ga de $ > $ ctx_eq de ga $;
+axiom ctx_assoc (ga de si: ctx):
+  $ ctx_eq ((ga ; de) ; si) (ga ; (de ; si)) $;
+axiom ctx_comm (ga de: ctx): $ ctx_eq (ga ; de) (de ; ga) $;
+axiom ctx_idem (ga: ctx): $ ctx_eq (ga ; ga) ga $;
+axiom ctx_unit (ga: ctx): $ ctx_eq (_ ; ga) ga $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ ctx_eq (ga ; si) (de ; ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ ctx_eq (hyp ph) (hyp ps) $;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ctx_eq ga de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+--| @congr
+axiom scomma_congr (sq tq uq vq: seq):
+  $ sq ≗ tq $ > $ uq ≗ vq $ > $ (sq , uq) ≗ (tq , vq) $;
+--| @congr
+axiom t2s_congr (te ue: tm): $ te ≐ ue $ > $ (t2s te) ≗ (t2s ue) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ¬ ph ⟺ ¬ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∧ ch) ⟺ (ps ∧ th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+--| @congr
+axiom ideq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te = ve) ⟺ (ue = we) $;
+--| @congr
+axiom neq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te ≠ ve) ⟺ (ue ≠ we) $;
+--| @congr
+axiom all_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∀ x ph ⟺ ∀ x ps $;
+--| @congr
+axiom ex_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∃ x ph ⟺ ∃ x ps $;
+--| @congr
+axiom F_congr (sq tq: seq): $ sq ≗ tq $ > $ F sq ⟺ F tq $;
+--| @congr
+axiom G_congr (sq tq: seq): $ sq ≗ tq $ > $ G sq ⟺ G tq $;
+--| @congr
+axiom H_congr (sq tq: seq): $ sq ≗ tq $ > $ H sq ⟺ H tq $;
+--| @congr
+axiom I_congr (sq tq: seq): $ sq ≗ tq $ > $ I sq ⟺ I tq $;
+--| @congr
+axiom J_congr (sq tq: seq): $ sq ≗ tq $ > $ J sq ⟺ J tq $;
+--| @congr
+axiom K_congr (sq tq: seq): $ sq ≗ tq $ > $ K sq ⟺ K tq $;
+--| @congr
+axiom L_congr (sq tq: seq): $ sq ≗ tq $ > $ L sq ⟺ L tq $;
+--| @congr
+axiom M_congr (sq tq: seq): $ sq ≗ tq $ > $ M sq ⟺ M tq $;
+--| @congr
+axiom N_congr (sq tq: seq): $ sq ≗ tq $ > $ N sq ⟺ N tq $;
+--| @congr
+axiom O_congr (sq tq: seq): $ sq ≗ tq $ > $ O sq ⟺ O tq $;
+--| @congr
+axiom P_congr (sq tq: seq): $ sq ≗ tq $ > $ P sq ⟺ P tq $;
+--| @congr
+axiom Q_congr (sq tq: seq): $ sq ≗ tq $ > $ Q sq ⟺ Q tq $;
+--| @congr
+axiom R_congr (sq tq: seq): $ sq ≗ tq $ > $ R sq ⟺ R tq $;
+--| @congr
+axiom S_congr (sq tq: seq): $ sq ≗ tq $ > $ S sq ⟺ S tq $;
+--| @congr
+axiom T_congr (sq tq: seq): $ sq ≗ tq $ > $ T sq ⟺ T tq $;
+--| @congr
+axiom U_congr (sq tq: seq): $ sq ≗ tq $ > $ U sq ⟺ U tq $;
+--| @congr
+axiom V_congr (sq tq: seq): $ sq ≗ tq $ > $ V sq ⟺ V tq $;
+--| @congr
+axiom W_congr (sq tq: seq): $ sq ≗ tq $ > $ W sq ⟺ W tq $;
+--| @congr
+axiom f_congr (sq tq: seq): $ sq ≗ tq $ > $ f sq ≐ f tq $;
+--| @congr
+axiom g_congr (sq tq: seq): $ sq ≗ tq $ > $ g sq ≐ g tq $;
+--| @congr
+axiom h_congr (sq tq: seq): $ sq ≗ tq $ > $ h sq ≐ h tq $;
+-- The substitutions need congruences too. Normalizing a binding written out by
+-- hand, such as `ph := $ {x / c1} P (x , y) $` on a nested ∀E, rewrites inside
+-- an outer substitution.
+--| @congr
+axiom sb_t_congr {x: var} (te ue: tm x) (se ve: tm x):
+  $ te ≐ ue $ > $ se ≐ ve $ > $ (tsub x / te se) ≐ (tsub x / ue ve) $;
+--| @congr
+axiom sb_s_congr {x: var} (te ue: tm x) (sq tq: seq x):
+  $ te ≐ ue $ > $ sq ≗ tq $ > $ (subst x / te sq) ≗ (subst x / ue tq) $;
+--| @congr
+axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
+  $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
+
+-- Alpha-renaming, for @freshen when a context already binds the variable a
+-- quantifier rule wants.
+--| @alpha x y
+axiom all_alpha {x y: var} (ph: wff x y): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
+--| @alpha x y
+axiom ex_alpha {x y: var} (ph: wff x y): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
+
+-- Push {x / te} through the syntax. At a predicate or function the substitution
+-- moves onto the argument sequence, then distributes over `,` one at a time.
+--| @rewrite
+axiom sb_f_not {x: var} (te: tm x) (ph: wff x): $ {x / te} (¬ ph) ⟺ ¬ ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_and {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ∧ ps) ⟺ ({x / te} ph ∧ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_or {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ∨ ps) ⟺ ({x / te} ph ∨ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_imp {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph → ps) ⟺ ({x / te} ph → {x / te} ps) $;
+--| @rewrite
+axiom sb_f_iff {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ↔ ps) ⟺ ({x / te} ph ↔ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_ideq {x: var} (te: tm x) (ue ve: tm x):
+  $ {x / te} (ue = ve) ⟺ ((tsub x / te ue) = (tsub x / te ve)) $;
+-- `≠` is a def, which matching sees through but normalization does not: it
+-- keys on the head constructor, and a def is one, so `≠` needs its own
+-- substitution and congruence rules (`neq_congr`). Both hold by unfolding.
+--| @rewrite
+axiom sb_f_neq {x: var} (te: tm x) (ue ve: tm x):
+  $ {x / te} (ue ≠ ve) ⟺ ((tsub x / te ue) ≠ (tsub x / te ve)) $;
+--| @rewrite
+axiom sb_f_all {x y: var} (te: tm x) (ph: wff x y):
+  $ {x / te} (∀ y ph) ⟺ ∀ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_ex {x y: var} (te: tm x) (ph: wff x y):
+  $ {x / te} (∃ y ph) ⟺ ∃ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_id {x: var} (ph: wff x): $ {x / x} ph ⟺ ph $;
+--| @rewrite
+axiom sb_f_irrel {x: var} (te: tm x) (ph: wff): $ {x / te} ph ⟺ ph $;
+--| @rewrite
+axiom sb_f_F {x: var} (te: tm x) (sq: seq x): $ {x / te} (F sq) ⟺ F (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_G {x: var} (te: tm x) (sq: seq x): $ {x / te} (G sq) ⟺ G (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_H {x: var} (te: tm x) (sq: seq x): $ {x / te} (H sq) ⟺ H (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_I {x: var} (te: tm x) (sq: seq x): $ {x / te} (I sq) ⟺ I (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_J {x: var} (te: tm x) (sq: seq x): $ {x / te} (J sq) ⟺ J (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_K {x: var} (te: tm x) (sq: seq x): $ {x / te} (K sq) ⟺ K (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_L {x: var} (te: tm x) (sq: seq x): $ {x / te} (L sq) ⟺ L (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_M {x: var} (te: tm x) (sq: seq x): $ {x / te} (M sq) ⟺ M (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_N {x: var} (te: tm x) (sq: seq x): $ {x / te} (N sq) ⟺ N (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_O {x: var} (te: tm x) (sq: seq x): $ {x / te} (O sq) ⟺ O (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_P {x: var} (te: tm x) (sq: seq x): $ {x / te} (P sq) ⟺ P (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_Q {x: var} (te: tm x) (sq: seq x): $ {x / te} (Q sq) ⟺ Q (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_R {x: var} (te: tm x) (sq: seq x): $ {x / te} (R sq) ⟺ R (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_S {x: var} (te: tm x) (sq: seq x): $ {x / te} (S sq) ⟺ S (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_T {x: var} (te: tm x) (sq: seq x): $ {x / te} (T sq) ⟺ T (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_U {x: var} (te: tm x) (sq: seq x): $ {x / te} (U sq) ⟺ U (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_V {x: var} (te: tm x) (sq: seq x): $ {x / te} (V sq) ⟺ V (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_W {x: var} (te: tm x) (sq: seq x): $ {x / te} (W sq) ⟺ W (subst x / te sq) $;
+--| @rewrite
+axiom sb_t_f {x: var} (te: tm x) (sq: seq x): $ (tsub x / te (f sq)) ≐ f (subst x / te sq) $;
+--| @rewrite
+axiom sb_t_g {x: var} (te: tm x) (sq: seq x): $ (tsub x / te (g sq)) ≐ g (subst x / te sq) $;
+--| @rewrite
+axiom sb_t_h {x: var} (te: tm x) (sq: seq x): $ (tsub x / te (h sq)) ≐ h (subst x / te sq) $;
+--| @rewrite
+axiom sb_s_comma {x: var} (te: tm x) (sq tq: seq x):
+  $ (subst x / te (sq , tq)) ≗ ((subst x / te sq) , (subst x / te tq)) $;
+--| @rewrite
+axiom sb_s_t2s {x: var} (te: tm x) (ue: tm x):
+  $ (subst x / te (t2s ue)) ≗ (t2s (tsub x / te ue)) $;
+--| @rewrite
+axiom sb_t_var {x: var} (te: tm x): $ (tsub x / te x) ≐ te $;
+--| @rewrite
+axiom sb_t_irrel {x: var} (te: tm x) (ue: tm): $ (tsub x / te ue) ≐ ue $;
+
+-- ## The rules of the book's `Prop`, lifted
+
+-- Assumptions and premises (see the header).
+--| @syntax role assumption
+axiom AS (ga: ctx) (ph: wff): $ ga ; ph ⊢ ph $;
+--| @syntax role premise
+axiom PR (ga: ctx) (ph: wff): $ ga ; ph ⊢ ph $;
+
+-- Direct derivation: the Show line's formula, already on a line of its box.
+axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Modus ponens and tollens, each in either citation order.
+axiom mp_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ps $;
+--| @fallback mp_swap
+axiom MP (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ; si ⊢ ps $;
+
+axiom mt_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback mt_swap
+axiom MT (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+
+-- Double negation. `DN` is either direction, so it is its own pair rather
+-- than a fallback between `DNE` and `DNI`, which must each mean one thing.
+axiom DNE (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
+axiom DNI (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ¬ ¬ ph $;
+axiom dn_intro (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ¬ ¬ ph $;
+--| @fallback dn_intro
+axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
+
+-- Conditional derivation: discharge the box's assumption, or (the second
+-- variant) conclude a conditional whose antecedent was never assumed.
+axiom cd_vacuous (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
+--| @fallback cd_vacuous
+axiom CD (ga de: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
+
+-- Indirect derivation, constructive as the book's `Prop` has it: from a
+-- contradictory pair, deny the assumption. The old Carnap's four variants say
+-- which of the pair depends on the assumption; each is here in both citation
+-- orders, the formula before its negation first. The chain's head — the
+-- first form tried, and the one a proof cites as `ID` — is not here but in
+-- the closing fragment, `id-constructive.mm0` for the book and
+-- `id-classical.mm0` for Kalish–Montague, which is where the two systems
+-- part company (see the header).
+axiom id_4_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_4_swap
+axiom id_4 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_4
+axiom id_3_swap (ga de si: ctx) (ph ps: wff):
+  $ de ; ph ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_3_swap
+axiom id_3 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_3
+axiom id_2_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ; ph ⊢ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_2_swap
+axiom id_2 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_2
+axiom id_1_swap (ga de si: ctx) (ph ps: wff):
+  $ de ; ph ⊢ ¬ ps $ > $ ga ; ph ⊢ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+
+-- Adjunction, in either citation order: the first line cited is not always
+-- the left conjunct.
+axiom adj_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga ; de ; si ⊢ ph ∧ ps $;
+--| @fallback adj_swap
+axiom ADJ (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ph ∧ ps $;
+
+-- Simplification, to either conjunct.
+axiom s_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ps $;
+--| @fallback s_right
+axiom S (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ph $;
+
+-- Addition, on either side.
+axiom add_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ps ∨ ph $;
+--| @fallback add_left
+axiom ADD (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∨ ps $;
+
+-- Modus tollendo ponens: deny either disjunct, in either citation order.
+axiom mtp_right_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps ∨ ph $ > $ ga ⊢ ¬ ph $ > $ ga ; de ; si ⊢ ps $;
+--| @fallback mtp_right_swap
+axiom mtp_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ¬ ph $ > $ de ⊢ ps ∨ ph $ > $ ga ; de ; si ⊢ ps $;
+--| @fallback mtp_right
+axiom mtp_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph ∨ ps $ > $ ga ⊢ ¬ ph $ > $ ga ; de ; si ⊢ ps $;
+--| @fallback mtp_swap
+axiom MTP (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ¬ ph $ > $ de ⊢ ph ∨ ps $ > $ ga ; de ; si ⊢ ps $;
+
+-- Biconditional to conditional, in either direction.
+axiom bc_converse (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ ps → ph $;
+--| @fallback bc_converse
+axiom BC (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ ph → ps $;
+
+-- Conditionals to biconditional, in either citation order.
+axiom cb_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ph ↔ ps $;
+--| @fallback cb_swap
+axiom CB (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga ; de ; si ⊢ ph ↔ ps $;
+
+-- The head of the ID chain.
+--| @fallback id_1_swap
+--| @syntax alias ID
+axiom id_1 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+
+-- ## Quantifiers
+--
+-- UI and EG name their instance by `@recover`, as forallx's ∀E and ∃I do.
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ps $
+--| @recover te ps ph x
+axiom UI {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ {x / te} ph $;
+
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∃ x ph $
+--| @recover te ps ph x
+axiom EG {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ {x / te} ph $ > $ ga ; de ⊢ ∃ x ph $;
+
+-- Universal derivation, closing a Show box: the instance for a name that
+-- occurs in no open assumption and not in the generalization. The binder
+-- list is the proviso: `ga`, `de` and `ph` may not depend on `a`.
+--| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∀ x ph $
+--| @recover a ps ph x
+axiom UD {x: var} {a: name} (ga de: ctx x) (ph: wff x):
+  $ ga ⊢ {x / a} ph $ > $ ga ; de ⊢ ∀ x ph $;
+
+-- Existential derivation, closing a Show box. The first variant's conclusion
+-- depends on the instance's assumption, the second's does not; each comes in
+-- all six citation orders, and the book's (existential, conclusion,
+-- instance) is the head. The name may not occur in the contexts, the
+-- existential's matrix or the conclusion: the binder list again.
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+axiom ed_2_ecu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_ecu
+axiom ed_2_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_euc
+axiom ed_2_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_ceu
+axiom ed_2_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_cue
+axiom ed_2_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_uec
+axiom ed_2_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_uce
+axiom ed_1_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_euc
+axiom ed_1_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_ceu
+axiom ed_1_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_cue
+axiom ed_1_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_uec
+axiom ed_1_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_uce
+axiom ED {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+
+-- Quantifier negation, the old Carnap's four exchanges in both directions.
+axiom qn_8 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∀ x ¬ ph $ > $ ga ; de ⊢ ∃ x ph $;
+--| @fallback qn_8
+axiom qn_7 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∃ x ph $ > $ ga ; de ⊢ ¬ ∀ x ¬ ph $;
+--| @fallback qn_7
+axiom qn_6 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ¬ ∃ x ¬ ph $;
+--| @fallback qn_6
+axiom qn_5 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ¬ ph $ > $ ga ; de ⊢ ∀ x ph $;
+--| @fallback qn_5
+axiom qn_4 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∀ x ph $ > $ ga ; de ⊢ ∃ x ¬ ph $;
+--| @fallback qn_4
+axiom qn_3 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∃ x ¬ ph $ > $ ga ; de ⊢ ¬ ∀ x ph $;
+--| @fallback qn_3
+axiom qn_2 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∀ x ¬ ph $ > $ ga ; de ⊢ ¬ ∃ x ph $;
+--| @fallback qn_2
+axiom QN {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ph $ > $ ga ; de ⊢ ∀ x ¬ ph $;
+
+-- ## Identity
+--
+-- Leibniz's law replaces a term by one it is identical to, either way about,
+-- with the identity cited second or first; its converse denies an identity
+-- between terms one formula holds of and another does not. Each finds the
+-- formula with the term abstracted out by `@abstract`, as forallx's =E does.
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ ¬ ch $ > $ ga ; de ; si ⊢ ¬ (ue = te) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+axiom ll_anti_2_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ {z / te} ph $ > $ ga ⊢ ¬ {z / ue} ph $ > $ ga ; de ; si ⊢ ¬ (ue = te) $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ ¬ ch $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ¬ (ue = te) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback ll_anti_2_swap
+axiom ll_anti_2 (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ ¬ {z / ue} ph $ > $ de ⊢ {z / te} ph $ > $ ga ; de ; si ⊢ ¬ (ue = te) $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ ¬ ch $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ¬ (te = ue) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback ll_anti_2
+axiom ll_anti_1_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ ¬ {z / ue} ph $ > $ de ⊢ {z / te} ph $ > $ ga ; de ; si ⊢ ¬ (te = ue) $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ ¬ ch $ > $ ga ; de ; si ⊢ ¬ (te = ue) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback ll_anti_1_swap
+axiom ll_anti_1 (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ {z / te} ph $ > $ ga ⊢ ¬ {z / ue} ph $ > $ ga ; de ; si ⊢ ¬ (te = ue) $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ te = ue $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @abstract ph ch ps z te ue
+--| @fresh z
+--| @fallback ll_anti_1
+axiom ll_back_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ te = ue $ > $ de ⊢ {z / ue} ph $ > $ ga ; de ; si ⊢ {z / te} ph $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ ch $
+--| @abstract ph ch ps z te ue
+--| @fresh z
+--| @fallback ll_back_swap
+axiom ll_back (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ {z / ue} ph $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ {z / te} ph $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ te = ue $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback ll_back
+axiom ll_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ te = ue $ > $ de ⊢ {z / te} ph $ > $ ga ; de ; si ⊢ {z / ue} ph $;
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback ll_swap
+axiom LL (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ {z / te} ph $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ {z / ue} ph $;
+
+-- Identity and symmetry.
+axiom Id (ga: ctx) (te: tm): $ ga ⊢ te = te $;
+axiom Sm (ga de: ctx) (te ue: tm): $ ga ⊢ te = ue $ > $ ga ; de ⊢ ue = te $;

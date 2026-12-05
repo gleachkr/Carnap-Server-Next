@@ -143,6 +143,16 @@ theorem fitch_id: $ P ⊢ P $
 P :AS
 :::
 
+:::aufbau-proof-montague{system="carnap-book-prop" id="mo" points="1"}
+Prove P from P.
+
+theorem montague_id: $ P ⊢ P $
+----
+Show: P
+    P :PR
+:DD 2
+:::
+
 ::::model{#md points="1"}
 Build a model in which this is true.
 

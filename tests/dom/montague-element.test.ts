@@ -1,0 +1,266 @@
+import { describe, expect, test } from "bun:test";
+import { forEachDiagnostic } from "@codemirror/lint";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
+import { dom } from "../helpers/dom";
+import {
+  compileExercise,
+  type MountedExercise,
+  markState,
+  mountExercise,
+  until,
+} from "./mount-exercise";
+import { mockProofCompiler } from "./proof-compiler-mock";
+
+/**
+ * `<carnap-aufbau-proof-montague>` under jsdom: it upgrades into a CodeMirror
+ * seeded with the starter, mirrors `{montagueText, proofText, mmb}` into the
+ * form, hands the compiler the translation (each Show line's step emitted at
+ * its closing line, every line's context starting from the goal's premises),
+ * draws a box from each Show line to its closing line, indents the line after
+ * a Show line, and underlines the translator's own problems without
+ * compiling. The compiler is mocked; that the translations verify for real is
+ * `tests/montague-verify.test.ts`'s.
+ */
+
+const compile = await mockProofCompiler();
+
+await import("../../src/client/components/carnap-aufbau-proof-montague-v1");
+
+const GOAL = "theorem hs: $ P->Q, Q->R ⊢ P->R $";
+const PROOF = [
+  "Show: P->R",
+  "    P      :AS",
+  "    P->Q   :PR",
+  "    Q->R   :PR",
+  "    Q      :MP 3,2",
+  "    R      :MP 4,5",
+  ":CD 6",
+].join("\n");
+const STARTER = PROOF.split("\n").slice(0, 2).join("\n");
+
+function montague(body = `${GOAL}\n----\n${STARTER}`): string {
+  return `:::aufbau-proof-montague{system="carnap-book-prop" id="m1"}\nProve it.\n\n${body}\n:::`;
+}
+
+function editorOf(mounted: MountedExercise): EditorView {
+  const view = EditorView.findFromDOM(
+    mounted.root.querySelector(".cm-editor") as HTMLElement,
+  );
+  if (view === null) {
+    throw new Error("no editor");
+  }
+  return view;
+}
+
+function textOf(mounted: MountedExercise): string {
+  return editorOf(mounted).state.doc.toString();
+}
+
+function replaceText(mounted: MountedExercise, text: string): void {
+  const view = editorOf(mounted);
+  view.dispatch({
+    changes: { from: 0, insert: text, to: view.state.doc.length },
+  });
+}
+
+interface MontagueAnswer {
+  readonly mmb: string;
+  readonly montagueText: string;
+  readonly proofText: string;
+}
+
+function answerOf(mounted: MountedExercise): MontagueAnswer {
+  return JSON.parse(mounted.answerData.value) as MontagueAnswer;
+}
+
+function squiggles(mounted: MountedExercise): [string, string][] {
+  const found: [string, string][] = [];
+  const text = textOf(mounted);
+  forEachDiagnostic(editorOf(mounted).state, (diagnostic, from, to) => {
+    found.push([diagnostic.message, text.slice(from, to)]);
+  });
+  return found;
+}
+
+/** Lines drawn with a struck-out Show: a layer positioned halfway down. */
+function struck(mounted: MountedExercise): number {
+  return [...mounted.root.querySelectorAll(".cm-line")].filter((line) =>
+    /background-position:[^;]*\d+px 50%/.test(
+      line.getAttribute("style") ?? "",
+    ),
+  ).length;
+}
+
+describe("upgrading", () => {
+  test("the editor holds the starter, and the translation is mirrored and compiled", async () => {
+    const mounted = mountExercise(await compileExercise(montague()));
+
+    expect(mounted.element.dataset.enhanced).toBe("true");
+    expect(textOf(mounted)).toBe(STARTER);
+    expect(
+      mounted.root.querySelector(".cm-content")?.getAttribute("aria-label"),
+    ).toBe("Montague proof editor");
+    expect(
+      mounted.root.querySelector("dialog.help-dialog h2")?.textContent,
+    ).toBe("Using the Montague proof editor");
+    expect(answerOf(mounted).montagueText).toBe(STARTER);
+
+    await until(() => markState(mounted) === "ok");
+    expect(answerOf(mounted).mmb).toBe("AQID");
+  });
+
+  test("a closed box's step reaches the compiler in the goal's premises", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
+    );
+    await until(() => markState(mounted) === "ok");
+
+    const [, proof] = compile.mock.calls.at(-1) as [string, string];
+    const lines = proof.split("\n").slice(2);
+    expect(lines[0]).toBe("l2: $ ((P → Q) , (Q → R)) , P ⊢ P $ by AS []");
+    expect(lines.at(-1)).toBe(
+      "l1: $ ((P → Q) , (Q → R)) ⊢ (P → R) $ by CD [l6]",
+    );
+  });
+
+  test("a prior answer restores its text, not its translation", async () => {
+    const mounted = mountExercise(await compileExercise(montague()), {
+      priorAnswer: { mmb: "", montagueText: PROOF, proofText: "stale" },
+    });
+
+    expect(textOf(mounted)).toBe(PROOF);
+    expect(answerOf(mounted).proofText).not.toBe("stale");
+  });
+});
+
+describe("the boxes", () => {
+  test("every line of a box carries its bar, and the closing line its rule", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
+    );
+    const styles = [...mounted.root.querySelectorAll(".cm-line")].map(
+      (line) => line.getAttribute("style") ?? "",
+    );
+
+    expect(styles).toHaveLength(7);
+    // The Show line opens its bar halfway down; the box's lines run it full
+    // height; the closing line adds the rule along its foot.
+    expect(styles[0]).toContain("1px 50%");
+    for (const style of styles.slice(1, 6)) {
+      expect(style).toContain("1px 100%");
+    }
+    expect(styles[6]).toContain("1px 100%");
+    expect(styles[6]).toMatch(/\d+px 1px/);
+  });
+
+  test("a box its closing line ends has its Show struck out", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
+    );
+    // Its compile, settled here so it cannot take the next test's mock.
+    await until(() => markState(mounted) === "ok");
+    expect(struck(mounted)).toBe(1);
+  });
+
+  test("a box still open at the end is drawn open until the proof is complete", async () => {
+    // The unfinished starter, refused: no corner, Show not struck.
+    const before = compile.mock.calls.length;
+    compile.mockImplementationOnce(() => ({ diagnostics: [], ok: false }));
+    const mounted = mountExercise(await compileExercise(montague()));
+    await until(() => compile.mock.calls.length > before);
+    await until(() => markState(mounted) === "idle");
+    const corners = () =>
+      // A rule along a line's foot; the strike is a rule halfway up.
+      [...mounted.root.querySelectorAll(".cm-line")].filter((line) => {
+        const style = line.getAttribute("style") ?? "";
+        return (
+          /\d+px 1px/.test(style) &&
+          !/background-position:[^;]*\d+px 50%/.test(style)
+        );
+      }).length;
+    expect(corners()).toBe(0);
+    expect(struck(mounted)).toBe(0);
+
+    // Certified, as a finished Hardegree or Bonevac proof would be: the box
+    // the end of the text closed is drawn closed, beside the ✓.
+    replaceText(mounted, `${STARTER}\n    P->Q   :PR`);
+    await until(() => markState(mounted) === "ok");
+    await until(() => corners() === 1);
+    expect(struck(mounted)).toBe(1);
+  });
+
+  test("an unfinished box at the end is not told its last line misses the goal", async () => {
+    const finalLine = () => ({
+      diagnostics: [
+        {
+          error: "FinalLineMismatch",
+          message: "last proof line does not prove the theorem conclusion",
+          severity: "error",
+        },
+      ],
+      ok: false,
+    });
+    const before = compile.mock.calls.length;
+    compile.mockImplementationOnce(finalLine);
+    const open = mountExercise(await compileExercise(montague()));
+    await until(() => compile.mock.calls.length > before);
+    await until(() => markState(open) === "idle");
+    expect(squiggles(open)).toEqual([]);
+
+    // Once the box is closed, the same complaint is the student's to see.
+    const closed = compile.mock.calls.length;
+    compile.mockImplementationOnce(finalLine);
+    const done = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
+    );
+    await until(() => compile.mock.calls.length > closed);
+    await until(() => squiggles(done).length > 0);
+  });
+
+  test("Enter after a Show line opens its box one step in", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\nShow: P->R`)),
+    );
+    const view = editorOf(mounted);
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    runScopeHandlers(
+      view,
+      new dom.window.KeyboardEvent("keydown", { key: "Enter" }),
+      "editor",
+    );
+
+    expect(textOf(mounted)).toBe("Show: P->R\n    ");
+  });
+});
+
+describe("the translator's own problems", () => {
+  test("a citation of a box's Show line from inside it is underlined, and nothing is compiled", async () => {
+    const mounted = mountExercise(await compileExercise(montague()));
+    await until(() => markState(mounted) === "ok");
+    const calls = compile.mock.calls.length;
+
+    replaceText(mounted, `${STARTER}\n    P->R   :DD 1`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(squiggles(mounted)).toEqual([
+      [
+        "Show line 1 can be cited only once its box has closed.",
+        "    P->R   :DD 1",
+      ],
+    ]);
+    expect(markState(mounted)).toBe("idle");
+    expect(compile.mock.calls.length).toBe(calls);
+  });
+});
+
+describe("review", () => {
+  test("the submitted text is drawn read-only, boxes and all", async () => {
+    const mounted = mountExercise(
+      await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
+      { mode: "review" },
+    );
+
+    expect(mounted.element.dataset.enhanced).toBe("true");
+    expect(struck(mounted)).toBe(1);
+  });
+});

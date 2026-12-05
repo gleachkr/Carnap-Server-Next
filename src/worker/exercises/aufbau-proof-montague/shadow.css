@@ -1,0 +1,21 @@
+/*
+ * Shadow-DOM chrome styles for the Montague proof element, server-rendered
+ * into its Declarative Shadow Root so author `:::style` CSS cannot reach the
+ * chrome. The prompt is slotted from light DOM so author CSS and the
+ * document's math font still reach it. The client element replaces the inert
+ * `<pre>` with a CodeMirror editor that draws the Show boxes; the inert view
+ * is just the source text.
+ */
+
+.proof-source {
+  background: var(--_inset-bg);
+  border: 1px solid var(--_border);
+  border-radius: 0.4rem;
+  font-family: var(--_mono-font);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0.75rem 0 0;
+  overflow-x: auto;
+  padding: 0.75rem 0.9rem;
+  white-space: pre;
+}

@@ -1,0 +1,42 @@
+
+-- ## Kalish–Montague's indirect derivation
+--
+-- The ending that makes `kalish-montague-sc.mm0` of the shared text: ID
+-- classical, as Kalish and Montague have it (and as the old Carnap's
+-- `MontagueSC` and `PropNonC` have it). Besides denying an assumption that
+-- led to a contradictory pair, ID may *affirm* the formula whose negation was
+-- assumed: the old Carnap's four `nonConstructiveReductioVariations`, each in
+-- both citation orders.
+--
+-- The constructive chain is finished first, without the name, and the
+-- classical forms are chained after it; the last of them carries the `ID`
+-- alias. So a line citing `ID` tries the classical forms, then the
+-- constructive ones.
+--| @fallback id_1_swap
+axiom id_1 (ga de si: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ps $ > $ de , ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
+--| @fallback id_1
+axiom id_nc_4_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_4_swap
+axiom id_nc_4 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_4
+axiom id_nc_3_swap (ga de si: ctx) (ph ps: wff):
+  $ de , ¬ ph ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_3_swap
+axiom id_nc_3 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de , ¬ ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_3
+axiom id_nc_2_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga , ¬ ph ⊢ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_2_swap
+axiom id_nc_2 (ga de si: ctx) (ph ps: wff):
+  $ ga , ¬ ph ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_2
+axiom id_nc_1_swap (ga de si: ctx) (ph ps: wff):
+  $ de , ¬ ph ⊢ ¬ ps $ > $ ga , ¬ ph ⊢ ps $ > $ ga , de , si ⊢ ph $;
+--| @fallback id_nc_1_swap
+--| @syntax alias ID
+axiom id_nc_1 (ga de si: ctx) (ph ps: wff):
+  $ ga , ¬ ph ⊢ ps $ > $ de , ¬ ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ph $;

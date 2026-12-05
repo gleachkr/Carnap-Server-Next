@@ -1,0 +1,9 @@
+
+-- ## The book's indirect derivation
+--
+-- The head of the constructive ID chain above, and the name a proof cites it
+-- by. Kalish–Montague end the same text with `id-classical.mm0` instead.
+--| @fallback id_1_swap
+--| @syntax alias ID
+axiom id_1 (ga de si: ctx) (ph ps: wff):
+  $ ga , ph ⊢ ps $ > $ de , ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;

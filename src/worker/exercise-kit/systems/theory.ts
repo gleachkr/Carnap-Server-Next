@@ -97,6 +97,12 @@ export interface DeclaredNotations {
   readonly assumptionRule: string | null;
   readonly contextSymbol: string | null;
   /**
+   * `@syntax role premise`: the rule that cites a premise of the problem
+   * rather than assuming a formula (the Carnap book's `PR`). Only the
+   * Montague format reads it, and a theory without one is still complete.
+   */
+  readonly premiseRule: string | null;
+  /**
    * Every spelling of the turnstile, `sequentSymbol` first: a starter is
    * recognized in any of them and written back in the canonical one.
    */
@@ -128,6 +134,7 @@ function declaredNotations(source: string): DeclaredNotations | null {
   return {
     assumptionRule: index.ruleFor("assumption"),
     contextSymbol: index.spellingFor("context-join"),
+    premiseRule: index.ruleFor("premise"),
     sequentSpellings: index.spellingsFor("turnstile"),
     sequentSymbol: index.spellingFor("turnstile"),
   };

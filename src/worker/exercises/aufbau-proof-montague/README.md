@@ -1,0 +1,166 @@
+# Montague proof exercise (`aufbau-proof-montague@1`)
+
+The Kalish–Montague layout the Carnap book teaches. A **Show line** says what
+the lines indented under it — its *box* — will establish; a **closing line**
+at the Show line's own indentation, holding only a colon, a rule and the lines
+it cites, finishes the box. Students write the proof as text in CodeMirror;
+the editor draws each box as a bar from its Show line down to a corner under
+its closing line. `montagueToAuf` translates the text into sequents for the
+Aufbau compiler, and the server verifies the resulting MMB certificate
+against the saved theory and goal, exactly as for the
+[Fitch type](../aufbau-proof-fitch/README.md).
+
+```md
+:::aufbau-proof-montague{system="carnap-book-prop" id="hs"}
+Derive P → R from P → Q and Q → R.
+
+theorem hs: $ P->Q, Q->R ⊢ P->R $
+----
+Show: P->R
+    P      :AS
+    P->Q   :PR
+    Q->R   :PR
+    Q      :MP 3,2
+    R      :MP 4,5
+:CD 6
+:::
+```
+
+The attributes, the body (prompt, goal, `----`, starter), `playground` and
+`allow-sorry` are the Fitch directive's.
+
+## The format and the system
+
+The format owns layout: lines, boxes, how citations are written, which lines
+are accessible. The **system** owns every rule — names, variants, what each
+needs — as an MM0 theory, and the format adds none of its own. The built-in
+systems are the Carnap book's `carnap-book-prop` and `carnap-book-fol`,
+Kalish and Montague's `kalish-montague-sc` (the book's rules with a
+classical ID; both assembled from `logic/theories/montague/`), Hardegree's
+`hardegree-sl` and Bonevac's `bonevac-sl`. Each file's header says what it
+follows and where it departs.
+
+What the format needs from a theory, it reads by role:
+
+- `assumption`: the rule that assumes a formula in the box it sits in (`AS`);
+- `premise`, optionally: the rule that cites one of the problem's premises
+  (`PR`), checked against the goal by the engine;
+- `turnstile` and `context-join`: how a sequent is written;
+- `montague.closed-by.<rule>` and `montague.default-closing`, optionally: how
+  a box closes without a closing line (below).
+
+Rule variants (CD's vacuous discharge, ID's four forms) and the freedom to
+cite a rule's premises in any order are `@fallback` chains in the theory, not
+a search in the format.
+
+## Translating boxes into contexts
+
+The Fitch translator's scope machinery, with a different parser:
+
+- A Show line opens a scope. An assumption line adds its formula to the
+  scope it sits in, and every line carries its *ambient* context: the goal's
+  premises and the assumptions of every box still open around it. The
+  theory's slack context variables absorb what a cited line's smaller context
+  lacks.
+- A Show line emits nothing where it stands. Its closing line emits the Show
+  line's step — `l<show>: $ Γ ⊢ φ $ by RULE [refs]` — in the context
+  *outside* the box, so the closing rule (CD, ID, DD, …) must account for the
+  box's assumptions. The step keeps the Show line's label, which is what later
+  lines cite, and compiler problems with it land on the closing line.
+- A premise line's formula is not assumed anywhere: every context already
+  starts from the goal's premises (`goalContextText`), and the engine refuses
+  a `PR` line whose formula is not among them. A playground has no goal, so
+  there the `PR` lines' formulas are the premises.
+
+Citations follow the old Carnap's discipline: a cited line must lie in a box
+still open at the citing line; a Show line can be cited only once its box has
+closed; a closing line is never cited. A closing line sees its own box.
+
+A box ends at the first line indented no deeper than its Show line. If that
+is a closing line at the Show line's indentation, the box closes; otherwise
+the Show line is **unclosed**, an error on that line. A box still open at the
+end of the text is work in progress, not an error.
+
+## Three ways to close a box
+
+The old Carnap's Montague family differs in how a box closes, and every
+variant is the same walk:
+
+- **A closing line** (Kalish–Montague, the Carnap book): `:RULE refs` at the
+  Show line's indentation, as above.
+- **The rule on the Show line** (Hardegree): `Show P → Q :CD`. The box
+  closes at the first line indented no deeper than its Show line, or at the
+  end of the text, and its step is emitted right after the box's last line.
+- **No rule** (Bonevac): `Show P → Q`. The box's first line decides: a line
+  citing a rule with `montague.closed-by.<rule>` (ACP, AIP) closes it by that
+  rule, and any other box closes by the `montague.default-closing` rule.
+  Without either role a rule-less box needs its closing line.
+
+A box that closes without a closing line cites its own lines, which the
+rule's signature counts (`box-rules.ts`, the old Carnap's `ProofType` derived
+rather than declared). A leading premise shaped like an assumption,
+`Γ , φ ⊢ φ` with φ absent from the conclusion, takes one of the box's first
+lines, which must be assumptions. The remaining premises take the box's last
+lines, less any the Show line cites itself, which come last. So a theory
+orders a box rule's premises as assumption lines, then the box's
+conclusions, then lines from outside.
+
+## Unfinished boxes and the drawing
+
+The end of the text is not something the student wrote, so it is never
+taken as a claim that a box is done:
+
+- A box with a closing line, or one a less-indented line ends, is the
+  student's claim: its closing is checked and any problem is reported (in
+  the Carnap book a dedent without a closing line is `unclosed_show`).
+- A box still open at the end is quiet. With a closing line to come, nothing
+  is emitted for it. Where the end closes it (Hardegree, Bonevac) its
+  closing is tried only if the box is long enough and opens with the
+  assumptions its rule takes; the source lines of those tried closings are
+  `quietLines`, whose compiler problems the editor drops. A finished proof
+  is certified; an unfinished one leaves the mark empty, with no message.
+
+The drawing follows the same line (`montagueBoxGeometry`). A box something
+ended gets a corner under its last line and its "Show" struck out, whether
+or not it closed correctly: the squiggles say that. A box still open at the
+end is drawn open, unless `complete` says the whole proof is certified. The
+editor passes the ✓ (withheld under `feedback="none"`), and the review page
+the recorded verdict (`ExerciseReviewContext.accepted`, given only where
+correctness may be revealed, as `data-complete`). No theory is needed.
+
+## Implementation
+
+- `types.ts`: kind, answer kind, public/answer shapes and guards.
+- `translate.ts`: the walk, the translation, `montagueBoxGeometry`.
+- `box-rules.ts`: a theory's typed assumptions, closing roles and box rule
+  shapes, read once per theory text.
+- `authoring.ts`: directive compilation, role checks, starter warnings.
+- `assessment.ts`: normalization, certificate verification, review.
+- `read-only-view.ts`: inert markup and the review element.
+- `strings.ts`, `diagnostic-messages.ts`: interface text, and the
+  code-to-sentence map the editor needs (its own module, so the browser bundle
+  does not reach the string builders).
+- `src/client/components/carnap-aufbau-proof-montague-v1.ts`: the editor.
+
+The answer is `{ montagueText, proofText, mmb }` (plus `goal` in a
+playground); the stored answer drops `mmb`.
+
+Tests: `montague-translate`, `montague-verify` (the Carnap book's worked
+derivations and problem solutions, compiled and verified for real),
+`montague-exercise`, and `dom/montague-element`.
+
+## Not yet
+
+- Rules that need a condition on the whole derivation, not one sequent:
+  Kalish–Montague `QC`'s direct existential instantiation (EI, a name new
+  to the derivation), and Hardegree's modal systems, whose □O, ◇I and
+  ordinary rules may only name a world already in use. Without that check,
+  `□⊥ ⊢ ⊥` is derivable in K. New-world conditions (□D, ◇D) are
+  eigenvariable conditions and would be expressible.
+- Euclid's law (`EL`) in `carnap-book-fol`: rewriting a term in context
+  needs a term-level `@abstract`, which the engine lacks.
+- Bonevac's rule that premises stand only at the top of a proof: each `A`
+  line must be one of the goal's premises, wherever it stands.
+- A rule that closes a box is not refused on an ordinary line, as the old
+  Carnap refused it; the engine accepts such a line only where it is sound.
+- `D-` derived rules.

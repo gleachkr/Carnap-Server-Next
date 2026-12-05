@@ -37,6 +37,7 @@ const WITH_STRINGS = createDefaultExerciseRegistry()
 const HELP_KINDS: readonly string[] = [
   "aufbau-proof",
   "aufbau-proof-fitch",
+  "aufbau-proof-montague",
   "aufbau-proof-prawitz",
   "aufbau-proof-tree",
   "model",
@@ -52,6 +53,7 @@ describe("widget string maps", () => {
     expect(WITH_STRINGS.map((type) => type.directiveName).sort()).toEqual([
       "aufbau-proof",
       "aufbau-proof-fitch",
+      "aufbau-proof-montague",
       "aufbau-proof-prawitz",
       "aufbau-proof-tree",
       "model",

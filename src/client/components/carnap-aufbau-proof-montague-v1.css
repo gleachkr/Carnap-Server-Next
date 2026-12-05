@@ -1,0 +1,5 @@
+/* The editor's look is proof-editor.css, shared with the linear widget. */
+.proof-editor .cm-content {
+  /* Roomier lines, so each box's closing rule has clear air under it. */
+  line-height: 1.7;
+}

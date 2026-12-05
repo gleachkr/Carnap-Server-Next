@@ -1,0 +1,382 @@
+-- Hardegree's sentential logic (`SL` in the old Carnap,
+-- `Languages/PurePropositional/Logic/Hardegree.hs`, after Gary Hardegree's
+-- *Modal Logic*), for the `aufbau-proof-montague` exercise type.
+--
+-- Served at `/theories/hardegree-sl.mm0`; `system="hardegree-sl"`.
+--
+-- ## The layout
+--
+-- Hardegree writes the rule on the Show line and no closing line:
+--
+--   Show P → (Q → P)  :CD
+--       P             :AS
+--       Show Q → P    :CD
+--           Q         :AS
+--           P         :REP 2
+--
+-- A box ends at the first line indented no deeper than its Show line, and
+-- its rule cites the box without line numbers: the format reads how many of
+-- the rule's premises are assumption lines off the rule's signature (CD's
+-- first premise is `Γ , φ ⊢ φ`), takes that many from the top of the box and
+-- the rest from its bottom, and appends any lines the Show line cites itself
+-- (`Show R :SC2 1`). So a rule's premises are written in that order:
+-- assumption lines, the box's last lines, then lines from outside it.
+--
+-- ## The language and rules
+--
+-- Sentence letters A to Z, `~`, `&`, `∨`, `→`, `↔` (with ASCII spellings),
+-- and Hardegree's ⨳ for the contradiction (`!?`, `_|_`, `⊥`). Precedence is
+-- the old Carnap's standard table, as in the Carnap book. The rules are the
+-- old Carnap's Hardegree `SL` under Hardegree's names: an I and an O rule for
+-- each connective and its negation, CD, ID and ~D, the box-closing &D, ↔D, DD,
+-- separation of cases `SC n` and `∨D n` for two and three cases, REP, DN.
+-- Variants and citation orders are `@fallback` chains, as everywhere.
+
+--| @syntax delimiter $ ( ) , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => > ⊃ → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ !? _|_ ⊥ ⨳ $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax display drop-outer-parens
+delimiter $ ( ) $ $ ( ) , $;
+
+--| @syntax role sentence
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+term A: wff;
+term B: wff;
+term C: wff;
+term D: wff;
+term E: wff;
+term F: wff;
+term G: wff;
+term H: wff;
+term I: wff;
+term J: wff;
+term K: wff;
+term L: wff;
+term M: wff;
+term N: wff;
+term O: wff;
+term P: wff;
+term Q: wff;
+term R: wff;
+term S: wff;
+term T: wff;
+term U: wff;
+term V: wff;
+term W: wff;
+term X: wff;
+term Y: wff;
+term Z: wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $¬$ prec 40;
+prefix not: $~$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $∧$ prec 30;
+infixl and: $&$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+--| @syntax role falsum
+term bot: wff;
+notation bot: wff = ($!?$:max);
+notation bot: wff = ($_|_$:max);
+notation bot: wff = ($⊥$:max);
+notation bot: wff = ($⨳$:max);
+
+-- The judgement layer. Nothing below is student-writable: `⊢` lands in
+-- `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $,$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+-- `:|-:` is the old Carnap's ASCII turnstile; `⊢`, declared last, is what a
+-- goal prints in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+-- The equational layer the ACUI context needs: one @relation bundle per sort,
+-- with the transport on `judgement`, the only sort anything is asserted at.
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ga ≜ ga $;
+axiom ctx_trans (ga de si: ctx): $ ga ≜ de $ > $ de ≜ si $ > $ ga ≜ si $;
+axiom ctx_sym (ga de: ctx): $ ga ≜ de $ > $ de ≜ ga $;
+axiom ctx_assoc (ga de si: ctx): $ ((ga , de) , si) ≜ (ga , (de , si)) $;
+axiom ctx_comm (ga de: ctx): $ (ga , de) ≜ (de , ga) $;
+axiom ctx_idem (ga: ctx): $ (ga , ga) ≜ ga $;
+axiom ctx_unit (ga: ctx): $ (_ , ga) ≜ ga $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ga ≜ de $ > $ si ≜ ta $ > $ (ga , si) ≜ (de , ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ (hyp ph) ≜ (hyp ps) $;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ga ≜ de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ~ ph ⟺ ~ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph & ch) ⟺ (ps & th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+
+-- ## The rules of Hardegree's SL
+
+-- Assumptions and premises, as in the Carnap book's systems.
+--| @syntax role assumption
+--| @syntax alias AS As
+axiom as_ (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+--| @syntax role premise
+axiom PR (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
+
+-- Reiteration, and direct derivation, which closes a box on its last line.
+axiom REP (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+
+-- Conjunction. &D is &I closing a box on its last two lines.
+axiom and_i_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph & ps $;
+--| @fallback and_i_swap
+--| @syntax alias &I
+axiom and_i (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph & ps $;
+
+axiom and_d_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph & ps $;
+--| @fallback and_d_swap
+--| @syntax alias &D
+axiom and_d (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph & ps $;
+
+axiom and_o_right (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph & ps $ > $ ga , de ⊢ ps $;
+--| @fallback and_o_right
+--| @syntax alias &O
+axiom and_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph & ps $ > $ ga , de ⊢ ph $;
+
+--| @syntax alias ~&I
+axiom nand_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ~ ps $ > $ ga , de ⊢ ~ (ph & ps) $;
+
+--| @syntax alias ~&O
+axiom nand_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ (ph & ps) $ > $ ga , de ⊢ ph → ~ ps $;
+
+-- Disjunction. ∨O denies either disjunct, the denial cited first or second.
+axiom or_i_left (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ ga , de ⊢ ps ∨ ph $;
+--| @fallback or_i_left
+--| @syntax alias ∨I \/I vI
+axiom or_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ ga , de ⊢ ph ∨ ps $;
+
+axiom or_o_right_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps ∨ ph $ > $ ga ⊢ ~ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback or_o_right_swap
+axiom or_o_right (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ~ ph $ > $ de ⊢ ps ∨ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback or_o_right
+axiom or_o_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph ∨ ps $ > $ ga ⊢ ~ ph $ > $ ga , de , si ⊢ ps $;
+--| @fallback or_o_swap
+--| @syntax alias ∨O \/O vO
+axiom or_o (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ~ ph $ > $ de ⊢ ph ∨ ps $ > $ ga , de , si ⊢ ps $;
+
+--| @syntax alias ~∨I ~\/I ~vI
+axiom nor_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ ph & ~ ps $ > $ ga , de ⊢ ~ (ph ∨ ps) $;
+
+--| @syntax alias ~∨O ~\/O ~vO
+axiom nor_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ (ph ∨ ps) $ > $ ga , de ⊢ ~ ph & ~ ps $;
+
+-- The conditional. →O is modus ponens or tollens, in either citation order.
+axiom if_i_neg (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ ph $ > $ ga , de ⊢ ph → ps $;
+--| @fallback if_i_neg
+--| @syntax alias →I ->I
+axiom if_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+
+axiom if_o_mt_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ~ ps $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ~ ph $;
+--| @fallback if_o_mt_swap
+axiom if_o_mt (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ~ ps $ > $ ga , de , si ⊢ ~ ph $;
+--| @fallback if_o_mt
+axiom if_o_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ps $;
+--| @fallback if_o_swap
+--| @syntax alias →O ->O
+axiom if_o (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ps $;
+
+--| @syntax alias ~→I ~->I
+axiom nif_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph & ~ ps $ > $ ga , de ⊢ ~ (ph → ps) $;
+
+--| @syntax alias ~→O ~->O
+axiom nif_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ (ph → ps) $ > $ ga , de ⊢ ph & ~ ps $;
+
+-- Conditional derivation, on the Show line: the box's first line is the
+-- assumption, its last the consequent (the old Carnap's explicit CD). The
+-- assumption premise comes first, as the format cites a box's lines.
+axiom cd_vacuous (ga de si: ctx) (ph ps: wff):
+  $ si , ph ⊢ ph $ > $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+--| @fallback cd_vacuous
+--| @syntax alias CD
+axiom cd (ga de si: ctx) (ph ps: wff):
+  $ si , ph ⊢ ph $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
+
+-- Indirect derivation (affirm what was denied) and ~D (deny what was
+-- assumed), each from an assumption that led to ⨳.
+axiom id_vacuous (ga de si: ctx) (ph: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ga ⊢ ⨳ $ > $ ga , de ⊢ ph $;
+--| @fallback id_vacuous
+--| @syntax alias ID
+axiom id (ga de si: ctx) (ph: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ga , ~ ph ⊢ ⨳ $ > $ ga , de ⊢ ph $;
+
+axiom neg_d_vacuous (ga de si: ctx) (ph: wff):
+  $ si , ph ⊢ ph $ > $ ga ⊢ ⨳ $ > $ ga , de ⊢ ~ ph $;
+--| @fallback neg_d_vacuous
+--| @syntax alias ~D
+axiom neg_d (ga de si: ctx) (ph: wff):
+  $ si , ph ⊢ ph $ > $ ga , ph ⊢ ⨳ $ > $ ga , de ⊢ ~ ph $;
+
+-- The biconditional. ↔D is ↔I closing a box on its last two lines.
+axiom iff_i_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
+--| @fallback iff_i_swap
+--| @syntax alias ↔I <->I
+axiom iff_i (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;
+
+axiom iff_d_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
+--| @fallback iff_d_swap
+--| @syntax alias ↔D <->D
+axiom iff_d (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;
+
+axiom iff_o_converse (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ps → ph $;
+--| @fallback iff_o_converse
+--| @syntax alias ↔O <->O
+axiom iff_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ph → ps $;
+
+--| @syntax alias ~↔I ~<->I
+axiom niff_i (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ ph ↔ ps $ > $ ga , de ⊢ ~ (ph ↔ ps) $;
+
+--| @syntax alias ~↔O ~<->O
+axiom niff_o (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ~ (ph ↔ ps) $ > $ ga , de ⊢ ~ ph ↔ ps $;
+
+-- ⨳, from a sentence and its negation, and anything from it.
+axiom bot_i_swap (ga de si: ctx) (ph: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ~ ph $ > $ ga , de , si ⊢ ⨳ $;
+--| @fallback bot_i_swap
+--| @syntax alias ⨳I !?I
+axiom bot_i (ga de si: ctx) (ph: wff):
+  $ ga ⊢ ~ ph $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ⨳ $;
+
+--| @syntax alias ⨳O !?O
+axiom bot_o (ga de: ctx) (ph: wff):
+  $ ga ⊢ ⨳ $ > $ ga , de ⊢ ph $;
+
+axiom dn_intro (ga de: ctx) (ph: wff):
+  $ ga ⊢ ph $ > $ ga , de ⊢ ~ ~ ph $;
+--| @fallback dn_intro
+--| @syntax alias DN
+axiom dn (ga de: ctx) (ph: wff):
+  $ ga ⊢ ~ ~ ph $ > $ ga , de ⊢ ph $;
+
+-- Numbered families, one axiom per arity, each under its own name, as
+-- the old Carnap's `SC n` and `∨D n` are one rule per n. Separation of
+-- cases closes a box on its last n lines, the conditionals, and cites the
+-- disjunction on its Show line; ∨D assumes the denial of each disjunct in
+-- the box's first n lines and closes on ⨳.
+--| @syntax alias SC2
+axiom sc2 (ga de si ta: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+--| @syntax alias SC3
+axiom sc3 (ga de si ta ze: ctx) (ph ps th ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
+  $ ga , de , ze , si , ta ⊢ ch $;
+--| @syntax alias ∨D2 \/D2 vD2
+axiom or_d2 (ga de si ta: ctx) (ph ps: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ga , ~ ph , ~ ps ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps $;
+--| @syntax alias ∨D3 \/D3 vD3
+axiom or_d3 (ga de si ta ze: ctx) (ph ps th: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
+  $ ga , ~ ph , ~ ps , ~ th ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps ∨ th $;

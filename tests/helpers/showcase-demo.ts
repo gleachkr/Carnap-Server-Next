@@ -786,6 +786,106 @@ to the quantifier that binds it.
 - ∀x(F(x,a) → ∃y R(x,y))
 :::
 
+## 23. A Montague-style proof
+
+\`aufbau-proof-montague\` is the layout the Carnap book teaches, after Kalish
+and Montague. A **Show line** says what the lines indented under it will
+establish; a **closing line** at the Show line's own indentation, holding only
+a colon, a rule and the lines it cites, finishes that box. The rule that closes
+a box discharges its assumption (here CD discharges \`P\`), and once the box
+is closed its Show line can be cited like any other line. This one is set in the
+book's own system, \`carnap-book-prop\`, whose rules go by the book's names;
+\`PR\` cites a premise of the problem, and the engine checks that it is one.
+
+\`\`\`md
+:::aufbau-proof-montague{system="carnap-book-prop" id="pf_montague" title="Conditional derivation" points="3"}
+Derive P → R from P → Q and Q → R. Try dedenting the last line by one space.
+
+theorem hs: $ P->Q, Q->R ⊢ P->R $
+----
+Show: P->R
+    P      :AS
+    P->Q   :PR
+    Q->R   :PR
+    Q      :MP 3,2
+    R      :MP 4,5
+:CD 6
+:::
+\`\`\`
+
+:::aufbau-proof-montague{system="carnap-book-prop" id="pf_montague" title="Conditional derivation" points="3"}
+Derive P → R from P → Q and Q → R. Try dedenting the last line by one space.
+
+theorem hs: $ P->Q, Q->R ⊢ P->R $
+----
+Show: P->R
+    P      :AS
+    P->Q   :PR
+    Q->R   :PR
+    Q      :MP 3,2
+    R      :MP 4,5
+:CD 6
+:::
+
+The same format serves books that close boxes differently, and the theory
+says which. Hardegree writes the rule on the Show line and no closing line:
+the box ends where the indentation does, and CD takes the box's first line as
+its assumption and its last as the consequent. Bonevac writes no rule at all:
+a box opened by an \`AIP\` line closes by indirect proof, one opened by
+\`ACP\` by conditional proof, and any other directly from its last line.
+
+\`\`\`md
+:::aufbau-proof-montague{system="hardegree-sl" id="pf_hardegree" title="Hardegree's layout" points="2"}
+Prove P → (Q → P), Hardegree's way.
+
+theorem k: $ _ ⊢ P → (Q → P) $
+----
+Show P → (Q → P)  :CD
+    P             :AS
+    Show Q → P    :CD
+        Q         :AS
+        P         :REP 2
+:::
+
+:::aufbau-proof-montague{system="bonevac-sl" id="pf_bonevac" title="Bonevac's layout" points="2"}
+Derive ~p from p → q and ~q, Bonevac's way.
+
+theorem mt: $ p → q , ~q ⊢ ~p $
+----
+p → q    :A
+~q       :A
+Show ~p
+    p    :AIP
+    q    :→E 1 4
+    ~q   :R 2
+:::
+\`\`\`
+
+:::aufbau-proof-montague{system="hardegree-sl" id="pf_hardegree" title="Hardegree's layout" points="2"}
+Prove P → (Q → P), Hardegree's way.
+
+theorem k: $ _ ⊢ P → (Q → P) $
+----
+Show P → (Q → P)  :CD
+    P             :AS
+    Show Q → P    :CD
+        Q         :AS
+        P         :REP 2
+:::
+
+:::aufbau-proof-montague{system="bonevac-sl" id="pf_bonevac" title="Bonevac's layout" points="2"}
+Derive ~p from p → q and ~q, Bonevac's way.
+
+theorem mt: $ p → q , ~q ⊢ ~p $
+----
+p → q    :A
+~q       :A
+Show ~p
+    p    :AIP
+    q    :→E 1 4
+    ~q   :R 2
+:::
+
 ## What else the format does
 
 - \`points\` on any exercise, and \`exam="true"\` when a submission should be

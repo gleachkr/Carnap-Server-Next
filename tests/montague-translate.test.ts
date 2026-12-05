@@ -1,0 +1,406 @@
+import { describe, expect, test } from "bun:test";
+import {
+  montagueBoxGeometry,
+  montagueToAuf,
+} from "../src/worker/exercises/aufbau-proof-montague/translate";
+
+/**
+ * The Montague translator's structure, over engine text and with no theory:
+ * what it emits, and every structural problem it names. Whether the emitted
+ * proofs verify is `montague-verify.test.ts`.
+ */
+const NOTATIONS = {
+  assumptionRule: "AS",
+  contextSymbol: ",",
+  premiseRule: "PR",
+  sequentSymbol: "⊢",
+} as const;
+
+function translate(text: string, premises: string | null = "") {
+  return montagueToAuf(text, "t", NOTATIONS, { premises });
+}
+
+function codes(text: string, premises: string | null = ""): string[] {
+  return translate(text, premises).diagnostics.map(
+    (one) => `${one.sourceLine}:${one.code}`,
+  );
+}
+
+function body(text: string, premises: string | null = ""): string[] {
+  return translate(text, premises).proofText.split("\n").slice(2);
+}
+
+describe("Montague translation", () => {
+  test("a Show line's step is emitted at its closing line, outside the box", () => {
+    expect(
+      body(
+        ["Show: p → q", "    p :AS", "    q :PR", ":CD 3"].join("\n"),
+        "q",
+      ),
+    ).toEqual([
+      "l2: $ q , p ⊢ p $ by AS []",
+      "l3: $ q , p ⊢ q $ by PR []",
+      "l1: $ q ⊢ p → q $ by CD [l3]",
+    ]);
+  });
+
+  test("the compiler's complaint about a Show line's step lands on its closing line", () => {
+    const { lineSpans } = translate(
+      ["Show: p → p", "    p :AS", ":CD 2"].join("\n"),
+    );
+    expect(lineSpans.map((span) => span.sourceLine)).toEqual([1, 2]);
+  });
+
+  test("citations may be separated by commas, with or without spaces", () => {
+    const text = [
+      "Show: r",
+      "    p :PR",
+      "    q :PR",
+      "    r :MP 2,3",
+      "    r :MP 2, 3",
+      ":DD 4",
+    ].join("\n");
+    expect(codes(text)).toEqual([]);
+    expect(body(text)[2]).toEndWith("by MP [l2, l3]");
+  });
+
+  test("show, Show and SHOW all open a box, with or without the colon", () => {
+    for (const keyword of ["show", "Show", "SHOW", "Show:", "show:"]) {
+      expect(
+        codes([`${keyword} p`, "    p :PR", ":DD 2"].join("\n")),
+        keyword,
+      ).toEqual([]);
+    }
+  });
+
+  test("a closing line at a deeper indentation closes the nested box only", () => {
+    const text = [
+      "Show: p → (q → p)",
+      "    p :AS",
+      "    Show: q → p",
+      "        q :AS",
+      "        p :DD 2",
+      "    :CD 5",
+      ":CD 3",
+    ].join("\n");
+    expect(codes(text)).toEqual([]);
+    expect(body(text)).toEqual([
+      "l2: $ p ⊢ p $ by AS []",
+      "l4: $ p , q ⊢ q $ by AS []",
+      "l5: $ p , q ⊢ p $ by DD [l2]",
+      "l3: $ p ⊢ q → p $ by CD [l5]",
+      "l1: $ _ ⊢ p → (q → p) $ by CD [l3]",
+    ]);
+  });
+
+  test("a box that ends without its closing line is an error on its Show line", () => {
+    const text = [
+      "Show: p → p",
+      "    Show: p",
+      "        p :AS",
+      "    p :DD 3",
+      ":CD 4",
+    ].join("\n");
+    expect(codes(text)).toContain("1:unclosed_show");
+  });
+
+  test("a box still open at the end is work in progress, not an error", () => {
+    const text = [
+      "Show: p → q",
+      "    p :AS",
+      "    Show: q",
+      "        q :PR",
+    ].join("\n");
+    expect(codes(text, "q")).toEqual([]);
+    expect(body(text, "q")).toEqual([
+      "l2: $ q , p ⊢ p $ by AS []",
+      "l4: $ q , p ⊢ q $ by PR []",
+    ]);
+  });
+
+  test("a closing line with no Show line at its indentation is named", () => {
+    expect(
+      codes(["Show: p", "    p :PR", "    :DD 2"].join("\n"), "p"),
+    ).toEqual(["2:unmatched_closing"]);
+  });
+
+  test("a Show line cannot be cited until its box has closed", () => {
+    const text = ["Show: p", "    p :DD 1", ":DD 2"].join("\n");
+    expect(codes(text)).toEqual(["1:open_show_cited"]);
+  });
+
+  test("a closing line cannot close its box by citing its own Show line", () => {
+    expect(codes(["Show: p", "    p :PR", ":DD 1"].join("\n"))).toEqual([
+      "2:open_show_cited",
+    ]);
+  });
+
+  test("a closing line is never cited", () => {
+    const text = [
+      "Show: p → p",
+      "    Show: p → p",
+      "        p :AS",
+      "    :CD 3",
+      "    p → p :DD 4",
+      ":DD 3",
+    ].join("\n");
+    expect(codes(text)).toContain("4:closing_line_cited");
+  });
+
+  test("a line inside a closed box is out of reach; its Show line is not", () => {
+    const text = [
+      "Show: p → p",
+      "    Show: p → p",
+      "        p :AS",
+      "    :CD 3",
+      "    p → p :DD 2",
+      "    p → p :DD 3",
+      ":DD 5",
+    ].join("\n");
+    expect(codes(text)).toEqual(["5:inaccessible_reference"]);
+  });
+
+  test("references must be earlier step numbers", () => {
+    expect(
+      codes(
+        [
+          "Show: p",
+          "    p :DD 3",
+          "    p :DD x",
+          "    p :DD 2-3",
+          ":DD 2",
+        ].join("\n"),
+      ),
+    ).toEqual(["2:bad_reference", "3:bad_reference", "1:unknown_reference"]);
+  });
+
+  test("a line needs a justification, a Show line a formula", () => {
+    expect(codes(["Show:", "    p", "    q :", ":DD 3"].join("\n"))).toEqual([
+      "0:missing_show_formula",
+      "1:missing_justification",
+      "2:missing_rule",
+    ]);
+  });
+
+  test("lines of one box share an indentation", () => {
+    expect(
+      codes(
+        ["Show: p", "    p :PR", "      p :DD 2", ":DD 3"].join("\n"),
+        "p",
+      ),
+    ).toEqual(["2:inconsistent_indentation"]);
+  });
+
+  test("a premise line is checked against the goal, not assumed in its box", () => {
+    // The goal supplies `q`; the PR line's formula joins no context of its own.
+    expect(
+      body(
+        ["Show: p → q", "    p :AS", "    r :PR", ":CD 3"].join("\n"),
+        "q",
+      ),
+    ).toEqual([
+      "l2: $ q , p ⊢ p $ by AS []",
+      "l3: $ q , p ⊢ r $ by PR []",
+      "l1: $ q ⊢ p → q $ by CD [l3]",
+    ]);
+  });
+
+  test("in a playground, the premise lines are the premises", () => {
+    const translated = translate(
+      [
+        "Show: q",
+        "    p :PR",
+        "    p → q :PR",
+        "    q :MP 3 2",
+        ":DD 4",
+      ].join("\n"),
+      null,
+    );
+    expect(translated.statement?.text).toBe("p , p → q ⊢ q");
+  });
+
+  test("the box geometry draws each box from its Show line to its closing line", () => {
+    expect(
+      montagueBoxGeometry(
+        [
+          "Show: p → (q → p)",
+          "    p :AS",
+          "    Show: q → p",
+          "",
+          "        p :DD 2",
+          "    :CD 5",
+          ":CD 3",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      { bars: [], closes: [], opens: 0, struck: true },
+      { bars: [0], closes: [], opens: null, struck: false },
+      { bars: [0], closes: [], opens: 4, struck: true },
+      null,
+      { bars: [0, 4], closes: [], opens: null, struck: false },
+      { bars: [0], closes: [4], opens: null, struck: false },
+      { bars: [], closes: [0], opens: null, struck: false },
+    ]);
+  });
+
+  test("the translation says whether the text ends inside a box", () => {
+    const ends = (text: string) =>
+      montagueToAuf(text, "t", NOTATIONS, { premises: "" }).endsInBox;
+    expect(ends(["Show: p", "    p :PR"].join("\n"))).toBe(true);
+    expect(ends(["Show: p", "    p :PR", ":DD 2"].join("\n"))).toBe(false);
+    expect(ends("p :PR")).toBe(false);
+  });
+
+  test("a box nothing has ended yet is drawn open, its Show not struck", () => {
+    const text = ["Show: p → q", "    p :AS", "    q :PR"].join("\n");
+    expect(montagueBoxGeometry(text)).toEqual([
+      { bars: [], closes: [], opens: 0, struck: false },
+      { bars: [0], closes: [], opens: null, struck: false },
+      { bars: [0], closes: [], opens: null, struck: false },
+    ]);
+  });
+
+  test("a dedent ends a box, drawn closed whether or not it closes", () => {
+    // In the Carnap book this is an unclosed Show line, reported as such; the
+    // drawing says only that the student has left the box.
+    expect(
+      montagueBoxGeometry(["Show: q", "    q :PR", "r :PR"].join("\n")),
+    ).toEqual([
+      { bars: [], closes: [], opens: 0, struck: true },
+      { bars: [0], closes: [0], opens: null, struck: false },
+      { bars: [], closes: [], opens: null, struck: false },
+    ]);
+  });
+
+  describe("boxes that close without a closing line", () => {
+    /** CD takes an assumption line then a conclusion; SC2 two lines and a
+     *  cited disjunction; ACP's boxes close by CD; anything else by DD. */
+    const boxRules = {
+      assumptions: new Set(["AS", "ACP"]),
+      closedBy: new Map([["ACP", "CD"]]),
+      defaultClosing: "DD",
+      shapes: new Map([
+        ["CD", { assumptions: 1, premises: 2 }],
+        ["DD", { assumptions: 0, premises: 1 }],
+        ["SC2", { assumptions: 0, premises: 3 }],
+      ]),
+    };
+
+    function closing(text: string) {
+      return montagueToAuf(text, "t", NOTATIONS, { boxRules, premises: "" });
+    }
+
+    test("a rule on the Show line closes its box at the dedent, citing the box", () => {
+      const translated = closing(
+        ["Show: p → q :CD", "    p :AS", "    q :DD 2", "r :DD 1"].join("\n"),
+      );
+      expect(translated.diagnostics).toEqual([]);
+      expect(translated.proofText.split("\n").slice(2)).toEqual([
+        "l2: $ p ⊢ p $ by AS []",
+        "l3: $ p ⊢ q $ by DD [l2]",
+        "l1: $ _ ⊢ p → q $ by CD [l2, l3]",
+        "l4: $ _ ⊢ r $ by DD [l1]",
+      ]);
+    });
+
+    test("the lines a Show line cites itself follow the ones its box supplies", () => {
+      const translated = closing(
+        ["p :PR", "Show r :SC2 1", "    s :PR", "    t :PR"].join("\n"),
+      );
+      expect(translated.proofText).toEndWith("by SC2 [l3, l4, l1]");
+    });
+
+    test("a Show line's own citations must be earlier and in reach", () => {
+      expect(
+        closing(
+          ["Show r :SC2 3", "    s :PR", "    t :PR"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["unknown_reference"]);
+    });
+
+    test("a box with no rule closes by its first line's typed assumption, or by default", () => {
+      const typed = closing(
+        ["Show p → q", "    p :ACP", "    q :PR"].join("\n"),
+      );
+      expect(typed.proofText).toEndWith("by CD [l2, l3]");
+
+      const plain = closing(["Show q", "    q :PR"].join("\n"));
+      expect(plain.proofText).toEndWith("by DD [l2]");
+    });
+
+    test("a closing line still closes a box in a theory that has a default", () => {
+      expect(
+        closing(["Show q", "    q :PR", ":DD 2"].join("\n")).proofText,
+      ).toEndWith("l1: $ _ ⊢ q $ by DD [l2]");
+    });
+
+    test("a box ended too short for its rule, or missing its assumption, is named", () => {
+      expect(
+        closing(
+          ["Show p → q :CD", "    q :PR", "r :PR"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["box_too_short"]);
+      expect(
+        closing(
+          ["Show p → q :CD", "    q :PR", "    q :DD 2", "r :PR"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["box_needs_assumptions"]);
+    });
+
+    test("a box is drawn closed under its last line, nested boxes together", () => {
+      expect(
+        montagueBoxGeometry(
+          ["Show p :DD", "    Show p :DD", "        p :PR", "q :PR"].join(
+            "\n",
+          ),
+        ),
+      ).toEqual([
+        { bars: [], closes: [], opens: 0, struck: true },
+        { bars: [0], closes: [], opens: 4, struck: true },
+        { bars: [0, 4], closes: [4, 0], opens: null, struck: false },
+        { bars: [], closes: [], opens: null, struck: false },
+      ]);
+    });
+
+    test("boxes still open at the end are drawn closed only once the proof is complete", () => {
+      const text = ["Show p :DD", "    Show p :DD", "        p :PR"].join(
+        "\n",
+      );
+      expect(montagueBoxGeometry(text)[2]).toEqual({
+        bars: [0, 4],
+        closes: [],
+        opens: null,
+        struck: false,
+      });
+      expect(montagueBoxGeometry(text, true)).toEqual([
+        { bars: [], closes: [], opens: 0, struck: true },
+        { bars: [0], closes: [], opens: 4, struck: true },
+        { bars: [0, 4], closes: [4, 0], opens: null, struck: false },
+      ]);
+    });
+
+    test("a box the end of the text closes reports nothing, and is tried only once it could close", () => {
+      // Too short for CD: not tried, not reported.
+      const short = closing(["Show p → q :CD", "    p :AS"].join("\n"));
+      expect(short.diagnostics).toEqual([]);
+      expect(short.quietLines).toEqual([]);
+      expect(short.proofText).not.toContain("by CD");
+
+      // Long enough: tried, so a finished proof certifies, but its line is
+      // quiet — the editor drops what the compiler says about it.
+      const tried = closing(
+        ["Show p → q :CD", "    p :AS", "    q :PR"].join("\n"),
+      );
+      expect(tried.diagnostics).toEqual([]);
+      expect(tried.quietLines).toEqual([0]);
+      expect(tried.proofText).toEndWith("by CD [l2, l3]");
+
+      // The same box ended by a line is the student's claim, and is reported.
+      expect(
+        closing(
+          ["Show p → q :CD", "    p :AS", "r :PR"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["box_too_short"]);
+    });
+  });
+});
