@@ -63,6 +63,10 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
         "This rule needs {lines} lines from its box, and the box has fewer.",
         placeholders("lines"),
       ),
+    "Lines indented under this one open a box of their own, which only an assumption can head.":
+      i18n.t(
+        "Lines indented under this one open a box of their own, which only an assumption can head.",
+      ),
     "The Show line cites more lines than this rule has premises ({premises}).":
       i18n.t(
         "The Show line cites more lines than this rule has premises ({premises}).",

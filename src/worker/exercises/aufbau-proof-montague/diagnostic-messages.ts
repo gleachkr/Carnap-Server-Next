@@ -20,6 +20,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
     "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions.",
   box_too_short:
     "This rule needs {lines} lines from its box, and the box has fewer.",
+  case_needs_assumption:
+    "Lines indented under this one open a box of their own, which only an assumption can head.",
   closing_line_cited:
     "Line {token} closes a box and cannot be cited; cite its Show line instead.",
   inaccessible_reference:

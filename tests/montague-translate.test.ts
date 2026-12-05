@@ -184,11 +184,52 @@ describe("Montague translation", () => {
 
   test("lines of one box share an indentation", () => {
     expect(
-      codes(
-        ["Show: p", "    p :PR", "      p :DD 2", ":DD 3"].join("\n"),
-        "p",
-      ),
+      codes(["Show: p", "    p :PR", "  p :DD 2", ":DD 3"].join("\n"), "p"),
     ).toEqual(["2:inconsistent_indentation"]);
+  });
+
+  test("lines indented under an assumption are a case box holding it alone", () => {
+    // Each case's assumption is its own: case 2 does not carry p.
+    expect(
+      body(
+        [
+          "Show: r",
+          "    p :AS",
+          "        r :PR",
+          "    q :AS",
+          "        r :PR",
+          ":SC2 3 5",
+        ].join("\n"),
+        "r",
+      ),
+    ).toEqual([
+      "l2: $ r , p ⊢ p $ by AS []",
+      "l3: $ r , p ⊢ r $ by PR []",
+      "l4: $ r , q ⊢ q $ by AS []",
+      "l5: $ r , q ⊢ r $ by PR []",
+      "l1: $ r ⊢ r $ by SC2 [l3, l5]",
+    ]);
+  });
+
+  test("a case box is closed to the lines after it, and only an assumption heads one", () => {
+    expect(
+      codes(
+        [
+          "Show: q",
+          "    p :AS",
+          "        q :PR",
+          "    q :PR 3",
+          ":DD 4",
+        ].join("\n"),
+        "q",
+      ),
+    ).toEqual(["3:inaccessible_reference"]);
+    expect(
+      codes(
+        ["Show: q", "    p :PR", "        q :PR", ":DD 3"].join("\n"),
+        "p , q",
+      ),
+    ).toEqual(["1:case_needs_assumption", "3:inaccessible_reference"]);
   });
 
   test("a premise line is checked against the goal, not assumed in its box", () => {
@@ -345,6 +386,45 @@ describe("Montague translation", () => {
           ["Show p → q :CD", "    q :PR", "    q :DD 2", "r :PR"].join("\n"),
         ).diagnostics.map((one) => one.code),
       ).toEqual(["box_needs_assumptions"]);
+    });
+
+    test("a box rule cites each case box by its last line", () => {
+      const translated = closing(
+        [
+          "p :PR",
+          "Show r :SC2 1",
+          "    s :AS",
+          "        r :PR",
+          "    t :AS",
+          "        u :PR",
+          "        r :PR",
+        ].join("\n"),
+      );
+      expect(translated.diagnostics).toEqual([]);
+      expect(translated.proofText).toEndWith("by SC2 [l4, l7, l1]");
+    });
+
+    test("a case box can be both a rule's assumption and its conclusion", () => {
+      const translated = closing(
+        ["Show p → q :CD", "    p :AS", "        q :PR", "r :PR"].join("\n"),
+      );
+      expect(translated.diagnostics).toEqual([]);
+      expect(translated.proofText).toContain("by CD [l2, l3]");
+    });
+
+    test("a case box is drawn from its assumption, with no Show to strike", () => {
+      expect(
+        montagueBoxGeometry(
+          ["Show r :SC2", "    p :AS", "        r :PR", "    q :AS"].join(
+            "\n",
+          ),
+        ),
+      ).toEqual([
+        { bars: [], closes: [], opens: 0, struck: false },
+        { bars: [0], closes: [], opens: 4, struck: false },
+        { bars: [0, 4], closes: [4], opens: null, struck: false },
+        { bars: [0], closes: [], opens: null, struck: false },
+      ]);
     });
 
     test("a box is drawn closed under its last line, nested boxes together", () => {

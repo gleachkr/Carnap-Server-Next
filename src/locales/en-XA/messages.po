@@ -3501,6 +3501,10 @@ msgstr ""
 msgid "Line {token} is not an earlier line of the proof."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Lines indented under this one open a box of their own, which only an assumption can head."
+msgstr ""
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr ""

@@ -3501,6 +3501,10 @@ msgstr "Zeile {token} liegt in einem bereits geschlossenen Kasten."
 msgid "Line {token} is not an earlier line of the proof."
 msgstr "Zeile {token} ist keine frühere Zeile des Beweises."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "Lines indented under this one open a box of their own, which only an assumption can head."
+msgstr "Zeilen, die unter dieser eingerückt sind, öffnen einen eigenen Kasten, und den kann nur eine Annahme eröffnen."
+
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Link {variable}"
 msgstr "{variable} verknüpfen"

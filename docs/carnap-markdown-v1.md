@@ -2301,6 +2301,34 @@ Show P → (Q → P)  :CD
 :::
 ```
 
+**Cases as boxes.** An assumption line with lines indented deeper under it
+opens a *case box* of its own, with no Show line: its assumption holds only
+for the lines under it, and its last line is its conclusion. Hardegree
+writes separation of cases this way, one case box per disjunct:
+
+```md
+:::aufbau-proof-montague{system="hardegree-sl" id="sc"}
+theorem sc: $ P ∨ Q , P → R , Q → R ⊢ R $
+----
+P ∨ Q        :PR
+P → R        :PR
+Q → R        :PR
+Show R :SC2 1
+    P        :AS
+        R    :→O 2 5
+    Q        :AS
+        R    :→O 3 7
+:::
+```
+
+A rule that closes a box cites each case box as one item: the case box's
+last line where the rule wants a conclusion (`Γ , φ ⊢ χ`, its assumption
+still open), its assumption where the rule wants an assumption. So CD's box
+may also be one case box. The lines inside a case box cannot be cited from
+outside it, and only an assumption may head one. `hardegree-sl` takes SC's
+cases in the disjunction's order, as boxes or as the conditionals
+`φ → χ`.
+
 **No rule at all** (`bonevac-sl`): the box's first line decides. A box
 opened by an ACP line closes by conditional proof, one opened by AIP by
 indirect proof, and any other by direct proof from its last line.
@@ -2327,7 +2355,8 @@ layouts without closing lines, a box at the end is still tried, so a
 finished proof is accepted; one that does not close yet leaves the
 correctness mark empty, without an error.
 
-The editor draws each box as a bar from its Show line. Once a closing line
+The editor draws each box as a bar from its Show line, and each case box
+as a bar from its assumption. Once a closing line
 or a less-indented line ends the box, it gets a corner under its last line
 and its "Show" is struck out, as in Kalish and Montague. The drawing is
 structural: whether the box closed correctly is the squiggles' business.

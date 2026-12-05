@@ -62,6 +62,13 @@ The Fitch translator's scope machinery, with a different parser:
   premises and the assumptions of every box still open around it. The
   theory's slack context variables absorb what a cited line's smaller context
   lacks.
+- An assumption line with lines indented deeper under it opens a **case
+  box**, the Fitch rule that indentation is scope: a box with no Show line,
+  whose scope holds that assumption alone, so cases written one after
+  another do not stack (Hardegree's separation of cases). It closes nothing
+  and emits nothing of its own; it ends at the first line indented no
+  deeper than its assumption. Any other line with deeper lines under it is
+  `case_needs_assumption`.
 - A Show line emits nothing where it stands. Its closing line emits the Show
   line's step — `l<show>: $ Γ ⊢ φ $ by RULE [refs]` — in the context
   *outside* the box, so the closing rule (CD, ID, DD, …) must account for the
@@ -96,14 +103,18 @@ variant is the same walk:
   rule, and any other box closes by the `montague.default-closing` rule.
   Without either role a rule-less box needs its closing line.
 
-A box that closes without a closing line cites its own lines, which the
+A box that closes without a closing line cites its own *items*, which the
 rule's signature counts (`box-rules.ts`, the old Carnap's `ProofType` derived
-rather than declared). A leading premise shaped like an assumption,
-`Γ , φ ⊢ φ` with φ absent from the conclusion, takes one of the box's first
-lines, which must be assumptions. The remaining premises take the box's last
-lines, less any the Show line cites itself, which come last. So a theory
-orders a box rule's premises as assumption lines, then the box's
-conclusions, then lines from outside.
+rather than declared). An item is a line directly in the box, or a case box
+directly in it. A leading premise shaped like an assumption, `Γ , φ ⊢ φ`
+with φ absent from the conclusion, takes one of the box's first items, which
+must be assumptions (a case box offers its assumption line). The remaining
+premises take the box's last items, less any the Show line cites itself,
+which come last; a case box offers its last line, `Γ , φ ⊢ χ` with its
+assumption still open. The two ends may share an item only if it is a case
+box, so CD's box may be a single case box. So a theory orders a box rule's
+premises as assumption lines, then the box's conclusions, then lines from
+outside.
 
 ## Unfinished boxes and the drawing
 
@@ -120,7 +131,9 @@ taken as a claim that a box is done:
   `quietLines`, whose compiler problems the editor drops. A finished proof
   is certified; an unfinished one leaves the mark empty, with no message.
 
-The drawing follows the same line (`montagueBoxGeometry`). A box something
+The drawing follows the same line (`montagueBoxGeometry`). A case box is
+drawn as a bar from its assumption line, with no top edge since it has no
+"Show" to strike. A box something
 ended gets a corner under its last line and its "Show" struck out, whether
 or not it closed correctly: the squiggles say that. A box still open at the
 end is drawn open, unless `complete` says the whole proof is certified. The
@@ -161,4 +174,8 @@ derivations and problem solutions, compiled and verified for real),
   line must be one of the goal's premises, wherever it stands.
 - A rule that closes a box is not refused on an ordinary line, as the old
   Carnap refused it; the engine accepts such a line only where it is sound.
+- Case boxes are read in every theory; they belong to Hardegree's layout and
+  should be scoped to it once the layouts are per theory (#553). In the
+  Carnap book a line indented under a premise is `case_needs_assumption`,
+  not `inconsistent_indentation`.
 - `D-` derived rules.

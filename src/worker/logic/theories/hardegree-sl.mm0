@@ -22,6 +22,16 @@
 -- (`Show R :SC2 1`). So a rule's premises are written in that order:
 -- assumption lines, the box's last lines, then lines from outside it.
 --
+-- An assumption with lines indented under it opens a case box, which holds
+-- that assumption alone and stands for its last line. Separation of cases is
+-- written with one per disjunct, in the disjunction's order:
+--
+--   Show R  :SC2 1
+--       P   :AS
+--           R  :→O 2 5
+--       Q   :AS
+--           R  :→O 3 7
+--
 -- ## The language and rules
 --
 -- Sentence letters A to Z, `~`, `&`, `∨`, `→`, `↔` (with ASCII spellings),
@@ -363,15 +373,26 @@ axiom dn (ga de: ctx) (ph: wff):
 
 -- Numbered families, one axiom per arity, each under its own name, as
 -- the old Carnap's `SC n` and `∨D n` are one rule per n. Separation of
--- cases closes a box on its last n lines, the conditionals, and cites the
--- disjunction on its Show line; ∨D assumes the denial of each disjunct in
--- the box's first n lines and closes on ⨳.
+-- cases cites the disjunction on its Show line and closes on its box's
+-- last n items, the cases. Hardegree writes each case as a box of its own,
+-- headed by the disjunct it assumes and ending in the conclusion
+-- (`Γ , φ ⊢ χ`), "a series of conditional derivations … in which the
+-- conditional show-lines are omitted" (*Modal Logic*, ch. 2 §10); the
+-- conditionals themselves, `φ → χ`, are taken too. ∨D assumes the denial of
+-- each disjunct in the box's first n lines and closes on ⨳.
+axiom sc2_cond (ga de si ta: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback sc2_cond
 --| @syntax alias SC2
 axiom sc2 (ga de si ta: ctx) (ph ps ch: wff):
-  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+  $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+axiom sc3_cond (ga de si ta ze: ctx) (ph ps th ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
+  $ ga , de , ze , si , ta ⊢ ch $;
+--| @fallback sc3_cond
 --| @syntax alias SC3
 axiom sc3 (ga de si ta ze: ctx) (ph ps th ch: wff):
-  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
+  $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
   $ ga , de , ze , si , ta ⊢ ch $;
 --| @syntax alias ∨D2 \/D2 vD2
 axiom or_d2 (ga de si ta: ctx) (ph ps: wff):

@@ -34,6 +34,11 @@
  *    *outside* the box, so the box's assumptions are gone from it and the
  *    rule (CD, ID, …) must account for them. The step keeps the Show line's
  *    label, which is what later lines cite.
+ *  - An assumption line with lines indented deeper under it opens a **case
+ *    box** instead (indentation is scope, as in Fitch): a box with no Show
+ *    line, whose scope holds that assumption alone, so cases written one
+ *    after another do not stack. It emits nothing of its own; a box rule
+ *    cites it as one item (`boxItems`), its last line or its assumption.
  *  - The theory's `@syntax role premise` rule (the book's `PR`) is not an
  *    assumption. Its formula is a premise of the problem, available to every
  *    line wherever it is written, so every line's context starts from the
@@ -87,6 +92,7 @@ export type MontagueDiagnosticCode =
   | "bad_reference"
   | "box_needs_assumptions"
   | "box_too_short"
+  | "case_needs_assumption"
   | "closing_line_cited"
   | "inaccessible_reference"
   | "inconsistent_indentation"
@@ -227,6 +233,13 @@ export interface MontagueLine {
    *  adds its formula to its box's context. */
   readonly isAssumption: boolean;
   readonly kind: LineKind;
+  /**
+   * An ordinary line with lines indented deeper under it, which opens a box
+   * of its own — a *case box* with no Show line — as indentation opens a
+   * subproof in Fitch. Its formula, if it is an assumption, is assumed in
+   * that box alone, so cases written one after another do not stack.
+   */
+  readonly opensCase: boolean;
   readonly refs: readonly number[];
   readonly rule: string;
   /**
@@ -242,6 +255,9 @@ export interface MontagueLine {
 }
 
 interface Frame {
+  /** A case box, opened by an ordinary line: it has no Show line and no
+   *  closing of its own (its `showStep` is the line that opened it). */
+  readonly case: boolean;
   /** The indentation of the box's lines, fixed by its first. */
   contentWidth: number | null;
   /** The rule the box's first line cites (`""` for none), once it has one. */
@@ -360,6 +376,8 @@ export function walkMontague(
   readonly ruleProblems: MontagueRuleProblem[];
   /** The formulas each scope assumes, by scope id; scope 0 is outermost. */
   readonly scopeAssumptions: ReadonlyMap<number, readonly string[]>;
+  /** The scopes that are case boxes. */
+  readonly caseScopes: ReadonlySet<number>;
   /** Where each Show line's box closed, by the Show line's step. */
   readonly closedAt: ReadonlyMap<number, number>;
   /** Boxes that closed without a closing line, innermost first per step. */
@@ -395,6 +413,7 @@ export function walkMontague(
   const closedAt = new Map<number, number>();
   const implicitClosings: ImplicitClosing[] = [];
   const boxEnds: MontagueBoxEnd[] = [];
+  const caseScopes = new Set<number>();
   let nextScopeId = 1;
 
   const markEnd = (step: number, frame: Frame, atEnd: boolean): void => {
@@ -417,6 +436,9 @@ export function walkMontague(
    */
   const endBox = (frame: Frame, lastStep: number, atEnd: boolean): void => {
     markEnd(lastStep, frame, atEnd);
+    if (frame.case) {
+      return;
+    }
     const rule =
       frame.rule !== ""
         ? frame.rule
@@ -543,6 +565,7 @@ export function walkMontague(
         formula: "",
         isAssumption: false,
         kind,
+        opensCase: false,
         refs: justification.refs,
         rule,
         scopePath:
@@ -632,6 +655,7 @@ export function walkMontague(
       nextScopeId += 1;
       scopeAssumptions.set(scopeId, []);
       frames.push({
+        case: false,
         contentWidth: null,
         firstRule: null,
         refs: justification.refs,
@@ -649,6 +673,7 @@ export function walkMontague(
         formula,
         isAssumption: false,
         kind,
+        opensCase: false,
         refs: justification.refs,
         rule,
         scopePath,
@@ -687,14 +712,50 @@ export function walkMontague(
     const { formula, variables } = read(formulaText, indent, line.sourceLine);
 
     const isAssumption = rule.length > 0 && assumptions.has(rule);
+    // A line with deeper lines under it opens a case box, which holds the
+    // line itself: its assumption is the box's, not the enclosing box's.
+    const next = proofLines[index + 1];
+    const opensCase =
+      next !== undefined &&
+      !next.raw.trim().startsWith(":") &&
+      leadingWidth(next.raw) > indent;
+    let linePath = scopePath;
+
+    noteFirstRule(frames, rule);
+
+    if (opensCase) {
+      const scopeId = nextScopeId;
+      nextScopeId += 1;
+      scopeAssumptions.set(scopeId, []);
+      caseScopes.add(scopeId);
+      linePath = [...scopePath, scopeId];
+      frames.push({
+        case: true,
+        contentWidth: null,
+        firstRule: null,
+        refs: [],
+        rule: "",
+        scopeId,
+        scopePath,
+        showStep: step,
+        sourceLine: line.sourceLine,
+        width,
+      });
+
+      if (!isAssumption) {
+        diagnostics.push({
+          code: "case_needs_assumption",
+          sourceLine: line.sourceLine,
+        });
+      }
+    }
 
     if (isAssumption) {
-      scopeAssumptions.get(scopePath.at(-1) ?? 0)?.push(formula);
+      scopeAssumptions.get(linePath.at(-1) ?? 0)?.push(formula);
     } else if (rule.length > 0 && rule === premise) {
       scopeAssumptions.get(0)?.push(formula);
     }
 
-    noteFirstRule(frames, rule);
     lines.push({
       bars,
       closes: null,
@@ -702,9 +763,10 @@ export function walkMontague(
       formula,
       isAssumption,
       kind,
+      opensCase,
       refs: justification.refs,
       rule,
-      scopePath,
+      scopePath: linePath,
       sourceLine: line.sourceLine,
       step,
       variables,
@@ -721,6 +783,7 @@ export function walkMontague(
 
   return {
     boxEnds,
+    caseScopes,
     closedAt,
     diagnostics,
     formulaProblems,
@@ -738,6 +801,81 @@ function noteFirstRule(frames: readonly Frame[], rule: string): void {
   if (box !== undefined && box.firstRule === null) {
     box.firstRule = rule;
   }
+}
+
+/**
+ * One thing a box rule can cite from a box: a line directly in it, or a case
+ * box directly in it. A case box stands for its last line, `Γ , φ ⊢ χ` with
+ * its assumption still open, where the rule wants a conclusion, and for its
+ * first line, the assumption, where the rule wants an assumption.
+ */
+interface BoxItem {
+  /** Whether the item can stand for an assumption: an assumption line, or a
+   *  case box headed by one. */
+  readonly isAssumption: boolean;
+  /** What a conclusion premise cites: the line, or the case box's last. */
+  readonly step: number;
+  /** What an assumption premise cites: the line, or the case box's first. */
+  readonly top: number;
+  readonly isCase: boolean;
+}
+
+/** A box's own items, in order (see {@link BoxItem}). */
+function boxItems(
+  lines: readonly MontagueLine[],
+  caseScopes: ReadonlySet<number>,
+  boxPath: readonly number[],
+  after: number,
+  through: number,
+): BoxItem[] {
+  const items: BoxItem[] = [];
+  const caseItems = new Map<number, number>();
+  const within = (path: readonly number[]): boolean =>
+    boxPath.every((scope, i) => path[i] === scope);
+
+  for (const line of lines) {
+    if (
+      line.kind === "closing" ||
+      line.step <= after ||
+      line.step > through ||
+      !within(line.scopePath)
+    ) {
+      continue;
+    }
+
+    if (line.scopePath.length === boxPath.length) {
+      items.push({
+        isAssumption: line.isAssumption,
+        isCase: false,
+        step: line.step,
+        top: line.step,
+      });
+      continue;
+    }
+
+    const scope = line.scopePath[boxPath.length] ?? -1;
+    if (
+      line.scopePath.length === boxPath.length + 1 &&
+      caseScopes.has(scope)
+    ) {
+      const index = caseItems.get(scope);
+      const item = index === undefined ? undefined : items[index];
+      if (index === undefined || item === undefined) {
+        // The case box's first line is the one that opened it.
+        caseItems.set(scope, items.length);
+        items.push({
+          isAssumption: line.isAssumption,
+          isCase: true,
+          step: line.step,
+          top: line.step,
+        });
+      } else {
+        items[index] = { ...item, step: line.step };
+      }
+    }
+  }
+
+  return items;
 }
 
 /** Whether every scope of `cited` is still open on `citing`. */
@@ -887,13 +1025,12 @@ export function montagueToAuf(
   }
 
   const impliedCitations = (closing: ImplicitClosing): number[] | null => {
-    const boxLines = lines.filter(
-      (line) =>
-        line.kind !== "closing" &&
-        line.step > closing.showStep &&
-        line.step <= closing.afterStep &&
-        line.scopePath.length === closing.boxPath.length &&
-        line.scopePath.every((scope, i) => closing.boxPath[i] === scope),
+    const items = boxItems(
+      lines,
+      walk.caseScopes,
+      closing.boxPath,
+      closing.showStep,
+      closing.afterStep,
     );
     const shape = boxRules?.shapes.get(closing.rule) ?? {
       assumptions: 0,
@@ -912,9 +1049,21 @@ export function montagueToAuf(
       return [];
     }
 
+    // The first items stand for the rule's assumptions and the last for its
+    // conclusions. A case box may be both, its top line the assumption and
+    // its last the conclusion (CD written as a case box), so the two ends may
+    // share items only where those items are case boxes.
+    const shared = Math.max(0, fromBox - items.length);
+    const fits =
+      shared === 0 ||
+      (shared <= Math.min(leading, trailing) &&
+        items
+          .slice(leading - shared, leading)
+          .every((item) => item.isCase));
+
     // A box the end of the text closed is still being written: one too short
     // for its rule, or not yet opened by its assumptions, is not tried.
-    if (boxLines.length < fromBox) {
+    if (!fits) {
       if (closing.atEnd) {
         return null;
       }
@@ -926,7 +1075,7 @@ export function montagueToAuf(
       return [];
     }
 
-    const first = boxLines.slice(0, leading);
+    const first = items.slice(0, leading);
     if (first.some((line) => !line.isAssumption)) {
       if (closing.atEnd) {
         return null;
@@ -939,8 +1088,8 @@ export function montagueToAuf(
     }
 
     return [
-      ...first.map((line) => line.step),
-      ...boxLines.slice(boxLines.length - trailing).map((line) => line.step),
+      ...first.map((item) => item.top),
+      ...items.slice(items.length - trailing).map((item) => item.step),
     ];
   };
 
@@ -1063,7 +1212,7 @@ export function montagueBoxGeometry(
       closes: drawn
         .filter((end) => end.lastLine === line.sourceLine)
         .map((end) => end.column),
-      opens: line.kind === "show" ? line.column : null,
+      opens: line.kind === "show" || line.opensCase ? line.column : null,
       struck: line.kind === "show" && struck.has(line.sourceLine),
     };
   }
