@@ -30,13 +30,12 @@
 --   UD  universal derivation           ED  existential derivation
 --   QN  quantifier negation            LL  Leibniz's law
 --   Id  identity                       Sm  symmetry
+--   EL  Euclid's law
 --
 -- UD and ED close Show boxes. ED cites three lines — the existential, the
 -- box's conclusion, and the assumption of the instance (`:ED 2 8 5`) — in any
 -- order: each order is its own axiom in the chain, as each of the old
--- Carnap's two ED variants is. The book's Euclid's law (`EL`, from `t = u`
--- to `f(t) = f(u)`) is not here: replacing a term inside a term wants a term
--- context the engine's `@abstract` does not offer.
+-- Carnap's two ED variants is.
 
 --| @syntax delimiter $ A E F G H I J K L M N O P Q R S T U V W $
 --| @syntax delimiter $ a b c d e f g h v w x y z $
@@ -754,6 +753,23 @@ axiom ll_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
 --| @fallback ll_swap
 axiom LL (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
   $ de ⊢ {z / te} ph $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ {z / ue} ph $;
+
+-- Euclid's law: from `t = u`, a term with `t` in it is identical to the same
+-- term with `u` there instead, written either way about (`f(t) = f(u)` or
+-- `f(u) = f(t)`). As LL finds a formula, `@abstract` finds the term with the
+-- replaced occurrences abstracted out, here comparing the identity's two
+-- sides. Occurrences of `t` left alone stay on both sides.
+--| @view (ga de: ctx) {z: var} (te ue: tm) (th: tm z) (le re: tm): $ ga ⊢ te = ue $ > $ ga ; de ⊢ le = re $
+--| @abstract th le re z ue te
+--| @fresh z
+axiom el_swap (ga de: ctx) {z: var} (te ue: tm) (th: tm z):
+  $ ga ⊢ te = ue $ > $ ga ; de ⊢ (tsub z / ue th) = (tsub z / te th) $;
+--| @view (ga de: ctx) {z: var} (te ue: tm) (th: tm z) (le re: tm): $ ga ⊢ te = ue $ > $ ga ; de ⊢ le = re $
+--| @abstract th le re z te ue
+--| @fresh z
+--| @fallback el_swap
+axiom EL (ga de: ctx) {z: var} (te ue: tm) (th: tm z):
+  $ ga ⊢ te = ue $ > $ ga ; de ⊢ (tsub z / te th) = (tsub z / ue th) $;
 
 -- Identity and symmetry.
 axiom Id (ga: ctx) (te: tm): $ ga ⊢ te = te $;

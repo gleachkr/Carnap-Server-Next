@@ -1610,7 +1610,7 @@ The twenty-two built-in IDs are:
 - `kalish-montague-sc`: the same rules with Kalish and Montague's
   classical ID.
 - `carnap-book-fol`: the Carnap book's first-order system, for Montague
-  proofs: UI, EG, UD, ED, QN, LL.
+  proofs: UI, EG, UD, ED, QN, LL, EL.
 - `hardegree-sl`: Hardegree's sentential logic, for Montague proofs written
   with the rule on the Show line.
 - `bonevac-sl`: Bonevac's sentential logic, for Montague proofs whose boxes

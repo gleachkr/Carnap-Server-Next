@@ -157,8 +157,6 @@ derivations and problem solutions, compiled and verified for real),
   ordinary rules may only name a world already in use. Without that check,
   `□⊥ ⊢ ⊥` is derivable in K. New-world conditions (□D, ◇D) are
   eigenvariable conditions and would be expressible.
-- Euclid's law (`EL`) in `carnap-book-fol`: rewriting a term in context
-  needs a term-level `@abstract`, which the engine lacks.
 - Bonevac's rule that premises stand only at the top of a proof: each `A`
   line must be one of the goal's premises, wherever it stands.
 - A rule that closes a box is not refused on an ordinary line, as the old
