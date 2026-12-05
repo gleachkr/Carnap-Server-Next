@@ -49,6 +49,18 @@ describe("ruleShapeReader", () => {
     );
   });
 
+  test("a chain through rules with names of their own shows only the named rule's part", () => {
+    const hardegree = THEORY_SOURCES["hardegree-sl.mm0"];
+    const labels = (rule: string) =>
+      ruleShapeReader(hardegree, "sequent")(rule)?.map(({ label }) => label);
+    // SC4 falls back to its conditional form, then on to SC3, which has a
+    // name of its own: the shape is SC4's two forms.
+    expect(labels("sc4")).toEqual(["SC4", "SC4"]);
+    expect(labels("or_d4")).toEqual(["∨D4"]);
+    // An unnamed rule goes by the name of the rule falling back to it.
+    expect(labels("sc4_cond")).toEqual(["SC4"]);
+  });
+
   test("a linear proof names each axiom as it cites it", () => {
     expect(
       shapeOf(FORALLX_THEORY_SOURCE, "sequent", "and_elim_r", "axiom"),

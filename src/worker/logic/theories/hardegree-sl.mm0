@@ -39,7 +39,7 @@
 -- the old Carnap's standard table, as in the Carnap book. The rules are the
 -- old Carnap's Hardegree `SL` under Hardegree's names: an I and an O rule for
 -- each connective and its negation, CD, ID and ~D, the box-closing &D, ↔D, DD,
--- separation of cases `SC n` and `∨D n` for two and three cases, REP, DN.
+-- separation of cases `SC n` and `∨D n` for two to six cases, REP, DN.
 -- Variants and citation orders are `@fallback` chains, as everywhere.
 -- Hardegree's show-rules (DD, CD, ID, ~D, &D, ↔D, SC n, ∨D n) carry
 -- `montague.closes-box`, and none of them justifies an ordinary line, so
@@ -388,15 +388,28 @@ axiom dn_intro (ga de: ctx) (ph: wff):
 axiom dn (ga de: ctx) (ph: wff):
   $ ga ⊢ ~ ~ ph $ > $ ga , de ⊢ ph $;
 
--- Numbered families, one axiom per arity, each under its own name, as
--- the old Carnap's `SC n` and `∨D n` are one rule per n. Separation of
--- cases cites the disjunction on its Show line and closes on its box's
--- last n items, the cases. Hardegree writes each case as a box of its own,
+-- Numbered families, one axiom per arity, for n from two to six (the old
+-- Carnap had no cap; with the cases in disjunct order, each n is one axiom
+-- and costs no search). Each n answers to its own name, as in the old
+-- Carnap (`SC3`, `∨D3`), and the family to Hardegree's unnumbered one
+-- (`SC`, `∨D`, `∨ID`): that names the six-case axiom, whose `@fallback`
+-- chain runs down through every smaller n, and the format cites a Show
+-- line's box by the first rule along the chain the box can supply — the
+-- one with as many cases, or denials, as the box has. A number is an upper
+-- bound, then: `SC3` on a box of two cases falls back to `SC2`. Separation of cases cites the
+-- disjunction on its Show line and closes on its box's last n items, the
+-- cases. Hardegree writes each case as a box of its own,
 -- headed by the disjunct it assumes and ending in the conclusion
 -- (`Γ , φ ⊢ χ`), "a series of conditional derivations … in which the
 -- conditional show-lines are omitted" (*Modal Logic*, ch. 2 §10); the
 -- conditionals themselves, `φ → χ`, are taken too. ∨D assumes the denial of
 -- each disjunct in the box's first n lines and closes on ⨳.
+--
+-- Cases and denials come in disjunct order, and the disjunction is nested
+-- as the language reads it unbracketed, to the left: `P ∨ Q ∨ R` is
+-- `(P ∨ Q) ∨ R`. The old Carnap tried every order (n! variants) and built
+-- its disjunction to the right; as `@fallback` chains, any order or any
+-- nesting would cost 720 and 42 variants at n = 6, so every n takes one.
 axiom sc2_cond (ga de si ta: ctx) (ph ps ch: wff):
   $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
 --| @fallback sc2_cond
@@ -404,6 +417,7 @@ axiom sc2_cond (ga de si ta: ctx) (ph ps ch: wff):
 --| @syntax role montague.closes-box
 axiom sc2 (ga de si ta: ctx) (ph ps ch: wff):
   $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
+--| @fallback sc2
 axiom sc3_cond (ga de si ta ze: ctx) (ph ps th ch: wff):
   $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
   $ ga , de , ze , si , ta ⊢ ch $;
@@ -413,12 +427,70 @@ axiom sc3_cond (ga de si ta ze: ctx) (ph ps th ch: wff):
 axiom sc3 (ga de si ta ze: ctx) (ph ps th ch: wff):
   $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
   $ ga , de , ze , si , ta ⊢ ch $;
+--| @fallback sc3
+axiom sc4_cond (ga de si ta ze ka: ctx) (ph ps th al ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ ka ⊢ al → ch $ >
+  $ si ⊢ ph ∨ ps ∨ th ∨ al $ > $ ga , de , ze , ka , si , ta ⊢ ch $;
+--| @fallback sc4_cond
+--| @syntax alias SC4
+--| @syntax role montague.closes-box
+axiom sc4 (ga de si ta ze ka: ctx) (ph ps th al ch: wff):
+  $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ ka , al ⊢ ch $ >
+  $ si ⊢ ph ∨ ps ∨ th ∨ al $ > $ ga , de , ze , ka , si , ta ⊢ ch $;
+--| @fallback sc4
+axiom sc5_cond (ga de si ta ze ka la: ctx) (ph ps th al be ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ ka ⊢ al → ch $ >
+  $ la ⊢ be → ch $ > $ si ⊢ ph ∨ ps ∨ th ∨ al ∨ be $ >
+  $ ga , de , ze , ka , la , si , ta ⊢ ch $;
+--| @fallback sc5_cond
+--| @syntax alias SC5
+--| @syntax role montague.closes-box
+axiom sc5 (ga de si ta ze ka la: ctx) (ph ps th al be ch: wff):
+  $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ ka , al ⊢ ch $ >
+  $ la , be ⊢ ch $ > $ si ⊢ ph ∨ ps ∨ th ∨ al ∨ be $ >
+  $ ga , de , ze , ka , la , si , ta ⊢ ch $;
+--| @fallback sc5
+axiom sc6_cond (ga de si ta ze ka la mu: ctx) (ph ps th al be et ch: wff):
+  $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ ze ⊢ th → ch $ > $ ka ⊢ al → ch $ >
+  $ la ⊢ be → ch $ > $ mu ⊢ et → ch $ > $ si ⊢ ph ∨ ps ∨ th ∨ al ∨ be ∨ et $ >
+  $ ga , de , ze , ka , la , mu , si , ta ⊢ ch $;
+--| @fallback sc6_cond
+--| @syntax alias SC6 SC
+--| @syntax role montague.closes-box
+axiom sc6 (ga de si ta ze ka la mu: ctx) (ph ps th al be et ch: wff):
+  $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ ka , al ⊢ ch $ >
+  $ la , be ⊢ ch $ > $ mu , et ⊢ ch $ > $ si ⊢ ph ∨ ps ∨ th ∨ al ∨ be ∨ et $ >
+  $ ga , de , ze , ka , la , mu , si , ta ⊢ ch $;
 --| @syntax alias ∨D2 \/D2 vD2
 --| @syntax role montague.closes-box
 axiom or_d2 (ga de si ta: ctx) (ph ps: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ga , ~ ph , ~ ps ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps $;
+--| @fallback or_d2
 --| @syntax alias ∨D3 \/D3 vD3
 --| @syntax role montague.closes-box
 axiom or_d3 (ga de si ta ze: ctx) (ph ps th: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
   $ ga , ~ ph , ~ ps , ~ th ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps ∨ th $;
+--| @fallback or_d3
+--| @syntax alias ∨D4 \/D4 vD4
+--| @syntax role montague.closes-box
+axiom or_d4 (ga de si ta ze ka: ctx) (ph ps th al: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
+  $ ka , ~ al ⊢ ~ al $ > $ ga , ~ ph , ~ ps , ~ th , ~ al ⊢ ⨳ $ >
+  $ ga , de ⊢ ph ∨ ps ∨ th ∨ al $;
+--| @fallback or_d4
+--| @syntax alias ∨D5 \/D5 vD5
+--| @syntax role montague.closes-box
+axiom or_d5 (ga de si ta ze ka la: ctx) (ph ps th al be: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
+  $ ka , ~ al ⊢ ~ al $ > $ la , ~ be ⊢ ~ be $ >
+  $ ga , ~ ph , ~ ps , ~ th , ~ al , ~ be ⊢ ⨳ $ >
+  $ ga , de ⊢ ph ∨ ps ∨ th ∨ al ∨ be $;
+--| @fallback or_d5
+--| @syntax alias ∨D6 \/D6 vD6 ∨D \/D vD ∨ID \/ID vID
+--| @syntax role montague.closes-box
+axiom or_d6 (ga de si ta ze ka la mu: ctx) (ph ps th al be et: wff):
+  $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
+  $ ka , ~ al ⊢ ~ al $ > $ la , ~ be ⊢ ~ be $ > $ mu , ~ et ⊢ ~ et $ >
+  $ ga , ~ ph , ~ ps , ~ th , ~ al , ~ be , ~ et ⊢ ⨳ $ >
+  $ ga , de ⊢ ph ∨ ps ∨ th ∨ al ∨ be ∨ et $;

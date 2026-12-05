@@ -22,7 +22,10 @@
  * conclusion is an assumption the rule's own conclusion does not carry, cites
  * an assumption line. That is the old Carnap's `ProofType` (k, j), derived
  * rather than declared: the box's first k lines and its last j, where the
- * Show line's explicit citations fill the rest.
+ * Show line's explicit citations fill the rest. A rule stands for its
+ * `@fallback` chain: the box is cited by the first rule along it whose shape
+ * the box supplies, so a chain may join shapes, the most demanding first
+ * (Hardegree's unnumbered `∨D` and `SC`, n from six down to two).
  *
  * Facts about the whole system rather than any rule are roles on the sort its
  * turnstile yields: `montague.case-boxes`, whether a line with lines indented
@@ -81,9 +84,13 @@ function readBoxRules(source: string): MontagueBoxRules | null {
   const assumptions = new Set<string>();
   const closedBy = new Map<string, string>();
   const closers = new Set<string>();
+  const fallbacks = new Map<string, string>();
   let defaultClosing: string | null = null;
 
   for (const [name, info] of language.spec.rules) {
+    if (info.fallback !== null && info.fallback !== undefined) {
+      fallbacks.set(name, info.fallback);
+    }
     for (const role of info.roles) {
       if (role === "assumption") {
         assumptions.add(name);
@@ -146,6 +153,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     closers,
     closingLines: either || closingLines,
     defaultClosing,
+    fallbacks,
     premisesAtTop: systemRoles.includes(PREMISES_AT_TOP),
     ruleOnShow: either || ruleOnShow,
     shapes,

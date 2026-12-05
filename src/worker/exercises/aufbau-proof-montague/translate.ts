@@ -237,6 +237,13 @@ export interface MontagueBoxRules {
   /** The rule a rule-less box closes with otherwise (`montague.default-closing`). */
   readonly defaultClosing: string | null;
   /**
+   * Each rule's `@fallback`, by name. A box closing without a closing line
+   * is cited by the first rule along its rule's chain whose shape the box
+   * can supply, so a chain may join rules of different shapes, the most
+   * demanding first (Hardegree's unnumbered `∨D`: `or_d6`, …, `or_d2`).
+   */
+  readonly fallbacks: ReadonlyMap<string, string>;
+  /**
    * Whether premise lines (the `premise` role's rule) must open the proof,
    * before any other line (`montague.premises-at-top` on the turnstile's
    * sort: Bonevac, as the old Carnap reads him). Otherwise a premise line may
@@ -1120,15 +1127,18 @@ export function montagueToAuf(
     closingsAfter.set(closing.afterStep, after);
   }
 
-  const impliedCitations = (closing: ImplicitClosing): number[] | null => {
-    const items = boxItems(
-      lines,
-      walk.caseScopes,
-      closing.boxPath,
-      closing.showStep,
-      closing.afterStep,
-    );
-    const shape = boxRules?.shapes.get(closing.rule) ?? {
+  /**
+   * How the box `items` supplies `rule`'s premises: its first assumption
+   * lines and its last lines, then whatever its Show line cites explicitly.
+   * A problem says why the box does not fit the rule's shape; the
+   * citations are what the line cites all the same.
+   */
+  const citeBox = (
+    items: readonly BoxItem[],
+    rule: string,
+    closing: ImplicitClosing,
+  ): { problem: MontagueDiagnostic | null; refs: number[] } => {
+    const shape = boxRules?.shapes.get(rule) ?? {
       assumptions: 0,
       premises: closing.refs.length + 1,
     };
@@ -1137,12 +1147,14 @@ export function montagueToAuf(
     const trailing = fromBox - leading;
 
     if (fromBox < 0) {
-      diagnostics.push({
-        code: "too_many_citations",
-        params: { premises: `${shape.premises}` },
-        sourceLine: closing.sourceLine,
-      });
-      return [];
+      return {
+        problem: {
+          code: "too_many_citations",
+          params: { premises: `${shape.premises}` },
+          sourceLine: closing.sourceLine,
+        },
+        refs: [],
+      };
     }
 
     // The first items stand for the rule's assumptions and the last for its
@@ -1155,36 +1167,73 @@ export function montagueToAuf(
       (shared <= Math.min(leading, trailing) &&
         items.slice(leading - shared, leading).every((item) => item.isCase));
 
-    // A box the end of the text closed is still being written: one too short
-    // for its rule, or not yet opened by its assumptions, is not tried.
     if (!fits) {
-      if (closing.atEnd) {
-        return null;
-      }
-      diagnostics.push({
-        code: "box_too_short",
-        params: { lines: `${fromBox}` },
-        sourceLine: closing.sourceLine,
-      });
-      return [];
+      return {
+        problem: {
+          code: "box_too_short",
+          params: { lines: `${fromBox}` },
+          sourceLine: closing.sourceLine,
+        },
+        refs: [],
+      };
     }
 
     const first = items.slice(0, leading);
-    if (first.some((line) => !line.isAssumption)) {
-      if (closing.atEnd) {
-        return null;
+
+    return {
+      problem: first.every((line) => line.isAssumption)
+        ? null
+        : {
+            code: "box_needs_assumptions",
+            params: { lines: `${leading}` },
+            sourceLine: closing.sourceLine,
+          },
+      refs: [
+        ...first.map((item) => item.top),
+        ...items.slice(items.length - trailing).map((item) => item.step),
+      ],
+    };
+  };
+
+  /**
+   * The rule a box closing without a closing line is cited by, and its
+   * citations: the first rule along the closing rule's `@fallback` chain
+   * whose shape the box supplies, or else the closing rule itself, with the
+   * reason it does not fit. A box the end of the text closed is still being
+   * written: one too short for its rule, or not yet opened by its
+   * assumptions, is not tried (`null`).
+   */
+  const impliedCitations = (
+    closing: ImplicitClosing,
+  ): { refs: number[]; rule: string } | null => {
+    const items = boxItems(
+      lines,
+      walk.caseScopes,
+      closing.boxPath,
+      closing.showStep,
+      closing.afterStep,
+    );
+    const head = citeBox(items, closing.rule, closing);
+
+    for (
+      let rule = boxRules?.fallbacks.get(closing.rule);
+      head.problem !== null && rule !== undefined;
+      rule = boxRules?.fallbacks.get(rule)
+    ) {
+      const tried = citeBox(items, rule, closing);
+      if (tried.problem === null) {
+        return { refs: tried.refs, rule };
       }
-      diagnostics.push({
-        code: "box_needs_assumptions",
-        params: { lines: `${leading}` },
-        sourceLine: closing.sourceLine,
-      });
     }
 
-    return [
-      ...first.map((item) => item.top),
-      ...items.slice(items.length - trailing).map((item) => item.step),
-    ];
+    if (head.problem !== null) {
+      if (closing.atEnd && head.problem.code !== "too_many_citations") {
+        return null;
+      }
+      diagnostics.push(head.problem);
+    }
+
+    return { refs: head.refs, rule: closing.rule };
   };
 
   const quietLines: number[] = [];
@@ -1200,8 +1249,8 @@ export function montagueToAuf(
           show.step,
           show.scopePath,
           show.formula,
-          closing.rule,
-          [...implied, ...closing.refs],
+          implied.rule,
+          [...implied.refs, ...closing.refs],
           closing.sourceLine,
         );
       }

@@ -27,6 +27,7 @@ const CASE_BOXES: MontagueBoxRules = {
   closers: new Set(["CD", "DD", "SC2"]),
   closingLines: true,
   defaultClosing: null,
+  fallbacks: new Map<string, string>(),
   premisesAtTop: false,
   ruleOnShow: true,
   shapes: new Map(),
@@ -364,6 +365,7 @@ describe("Montague translation", () => {
       closers: new Set(["CD", "DD", "SC2"]),
       closingLines: true,
       defaultClosing: "DD",
+      fallbacks: new Map<string, string>(),
       premisesAtTop: false,
       ruleOnShow: true,
       shapes: new Map([
@@ -414,6 +416,52 @@ describe("Montague translation", () => {
       expect(codes(["Show q", "    q :PR", ":R 2"].join("\n"))).toEqual([
         "2:rule_does_not_close:R",
       ]);
+    });
+
+    test("a Show line's rule is cited by the first rule along its fallback chain the box fits", () => {
+      // OR3 takes three denials then the box's last line; it falls back to
+      // OR2, which takes two.
+      const chained = (text: string) =>
+        montagueToAuf(text, "t", NOTATIONS, {
+          boxRules: {
+            ...boxRules,
+            closers: new Set([...boxRules.closers, "OR2", "OR3"]),
+            fallbacks: new Map([["OR3", "OR2"]]),
+            shapes: new Map([
+              ...boxRules.shapes,
+              ["OR2", { assumptions: 2, premises: 3 }],
+              ["OR3", { assumptions: 3, premises: 4 }],
+            ]),
+          },
+          premises: "",
+        });
+      const last = (text: string) => {
+        const translated = chained(text);
+        expect(translated.diagnostics).toEqual([]);
+        return translated.proofText.split("\n").at(-1);
+      };
+      expect(
+        last(
+          [
+            "Show r :OR3",
+            "    p :AS",
+            "    q :AS",
+            "    s :AS",
+            "    r :R 4",
+          ].join("\n"),
+        ),
+      ).toEndWith("by OR3 [l2, l3, l4, l5]");
+      expect(
+        last(
+          ["Show r :OR3", "    p :AS", "    q :AS", "    r :R 3"].join("\n"),
+        ),
+      ).toEndWith("by OR2 [l2, l3, l4]");
+      // Nothing along the chain fits: the problem is the named rule's.
+      expect(
+        chained(
+          ["Show r :OR3", "    p :AS", "    r :R 2", "q :R 1"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["box_too_short"]);
     });
 
     test("premise lines may stand anywhere unless the theory keeps them at the top", () => {

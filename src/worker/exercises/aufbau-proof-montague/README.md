@@ -72,7 +72,11 @@ What the format needs from a theory, it reads by role:
 
 Rule variants (CD's vacuous discharge, ID's four forms) and the freedom to
 cite a rule's premises in any order are `@fallback` chains in the theory, not
-a search in the format.
+a search in the format. A box that closes without a closing line is cited by
+the first rule along its rule's chain whose shape the box supplies (enough
+lines, its leading lines assumptions), so one name can cover rules of
+different sizes, the most demanding first: Hardegree's unnumbered `SC` and
+`∨D` name the six-case axiom, falling back through every smaller n.
 
 ## Translating boxes into contexts
 

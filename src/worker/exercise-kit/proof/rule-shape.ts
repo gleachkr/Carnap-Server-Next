@@ -34,6 +34,10 @@
  * named as the proof cites it: where a proof cites by alias, by the pair's
  * first `@syntax alias` (the textbook's name), or the rule's own where it has
  * none; in a linear `.auf` proof, which cites axioms by name, by each one's.
+ * A chain may run on through rules with names of their own (Hardegree's
+ * `SC6`, falling back to `SC5`, …): a name covers its rule and the unnamed
+ * rules after it, up to the next rule with a name, and an unnamed rule goes
+ * by the name of the nearest rule that falls back to it.
  */
 
 import {
@@ -168,9 +172,11 @@ function readShape(
 }
 
 /**
- * The rule and every rule its `@fallback` chain reaches, in declaration
- * order. A fallback always names an earlier rule (the reader refuses any
- * other), so the chain ends, and reversed it is in declaration order.
+ * The rule and the rules its `@fallback` chain reaches before the next one
+ * with a `@syntax alias` of its own, in declaration order: what one name in
+ * the proof stands for. A fallback always names an earlier rule (the reader
+ * refuses any other), so the chain ends, and reversed it is in declaration
+ * order.
  */
 function fallbackPair(
   spec: SurfaceLanguage["spec"],
@@ -183,20 +189,36 @@ function fallbackPair(
     name !== null && name !== undefined;
     name = spec.rules.get(name)?.fallback
   ) {
+    if (name !== rule && (spec.rules.get(name)?.aliases.length ?? 0) > 0) {
+      break;
+    }
     chain.push(name);
   }
 
   return chain.reverse();
 }
 
-/** The textbook's name for a `@fallback` pair: its first `@syntax alias`. */
+/**
+ * The textbook's name for a `@fallback` pair: the first `@syntax alias` of
+ * the rule the proof cites by name — the pair's last, since a fallback names
+ * an earlier rule — or of the nearest rule falling back to it.
+ */
 function pairAlias(
   spec: SurfaceLanguage["spec"],
   pair: readonly string[],
 ): string | undefined {
-  return pair
-    .map((name) => spec.rules.get(name)?.aliases[0])
-    .find((first) => first !== undefined);
+  for (
+    let name = pair.at(-1);
+    name !== undefined;
+    name = [...spec.rules].find(([, info]) => info.fallback === name)?.[0]
+  ) {
+    const alias = spec.rules.get(name)?.aliases[0];
+    if (alias !== undefined) {
+      return alias;
+    }
+  }
+
+  return undefined;
 }
 
 function shapeLine(

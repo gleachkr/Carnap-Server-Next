@@ -2356,7 +2356,13 @@ it opens. `@syntax role montague.default-closing` names the rule that
 closes any other box without a rule. A theory with neither needs closing
 lines or rules on its Show lines. A rule's premises are written in the
 order the format cites a box: assumption lines first, then the box's last
-lines, then lines from outside it.
+lines, then lines from outside it. A box closing without a closing line is
+cited by the first rule along its rule's `@fallback` chain that the box can
+supply — enough lines, its leading lines assumptions — so one name can cover
+rules of several sizes if the chain puts the most demanding first.
+`hardegree-sl`'s `SC` and `∨D` (also `∨ID`) name the six-case rule, falling
+back through every smaller number of cases; `SC2` to `SC6` and `∨D2` to `∨D6`
+name one size each.
 
 `@syntax role premise` marks the rule that cites one of the goal's premises
 (`PR`, Bonevac's `A`). The engine refuses such a line if its formula is not
