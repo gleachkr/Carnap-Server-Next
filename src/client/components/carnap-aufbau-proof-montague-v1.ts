@@ -571,6 +571,10 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       this.cancelCompile();
       this.setMark("idle");
       this.applyStructuralDiagnostics(translation);
+      // No compile follows to say the proof is no longer finished, so say it
+      // here — after this update, since CodeMirror refuses a dispatch from
+      // inside its update listener.
+      queueMicrotask(() => this.setComplete(false));
       return;
     }
 
