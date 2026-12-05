@@ -38,5 +38,6 @@ axiom id_nc_1_swap (ga de si: ctx) (ph ps: wff):
   $ de , ¬ ph ⊢ ¬ ps $ > $ ga , ¬ ph ⊢ ps $ > $ ga , de , si ⊢ ph $;
 --| @fallback id_nc_1_swap
 --| @syntax alias ID
+--| @syntax role montague.closes-box
 axiom id_nc_1 (ga de si: ctx) (ph ps: wff):
   $ ga , ¬ ph ⊢ ps $ > $ de , ¬ ph ⊢ ¬ ps $ > $ ga , de , si ⊢ ph $;

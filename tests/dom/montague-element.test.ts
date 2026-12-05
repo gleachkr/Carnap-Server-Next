@@ -239,13 +239,13 @@ describe("the translator's own problems", () => {
     await until(() => markState(mounted) === "ok");
     const calls = compile.mock.calls.length;
 
-    replaceText(mounted, `${STARTER}\n    P->R   :DD 1`);
+    replaceText(mounted, `${STARTER}\n    P->R   :DNE 1`);
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     expect(squiggles(mounted)).toEqual([
       [
         "Show line 1 can be cited only once its box has closed.",
-        "    P->R   :DD 1",
+        "    P->R   :DNE 1",
       ],
     ]);
     expect(markState(mounted)).toBe("idle");

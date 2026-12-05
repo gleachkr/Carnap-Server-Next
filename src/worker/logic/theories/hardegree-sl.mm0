@@ -41,6 +41,11 @@
 -- each connective and its negation, CD, ID and ~D, the box-closing &D, ↔D, DD,
 -- separation of cases `SC n` and `∨D n` for two and three cases, REP, DN.
 -- Variants and citation orders are `@fallback` chains, as everywhere.
+-- Hardegree's show-rules (DD, CD, ID, ~D, &D, ↔D, SC n, ∨D n) carry
+-- `montague.closes-box`, and none of them justifies an ordinary line, so
+-- reiteration is REP, not DD. Any other rule may close a box too, citing the
+-- box's last lines (`Show P & Q :&I`): the old Carnap's "Hardegree allows
+-- this, and it's rather nice in his notation".
 
 --| @syntax delimiter $ ( ) , $
 --| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
@@ -55,9 +60,10 @@ provable sort wff;
 sort ctx;
 -- The layout above: a box closes by the rule on its Show line, never by a
 -- closing line, and an assumption with lines indented under it opens a case
--- box.
+-- box. Any rule may close a box, not only the show-rules.
 --| @syntax role montague.rule-on-show
 --| @syntax role montague.case-boxes
+--| @syntax role montague.any-rule-closes
 provable sort judgement;
 
 term A: wff;
@@ -211,6 +217,7 @@ axiom PR (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
 
 -- Reiteration, and direct derivation, which closes a box on its last line.
 axiom REP (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+--| @syntax role montague.closes-box
 axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
 
 -- Conjunction. &D is &I closing a box on its last two lines.
@@ -225,6 +232,7 @@ axiom and_d_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph & ps $;
 --| @fallback and_d_swap
 --| @syntax alias &D
+--| @syntax role montague.closes-box
 axiom and_d (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph & ps $;
 
@@ -308,6 +316,7 @@ axiom cd_vacuous (ga de si: ctx) (ph ps: wff):
   $ si , ph ⊢ ph $ > $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 --| @fallback cd_vacuous
 --| @syntax alias CD
+--| @syntax role montague.closes-box
 axiom cd (ga de si: ctx) (ph ps: wff):
   $ si , ph ⊢ ph $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 
@@ -317,6 +326,7 @@ axiom id_vacuous (ga de si: ctx) (ph: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ga ⊢ ⨳ $ > $ ga , de ⊢ ph $;
 --| @fallback id_vacuous
 --| @syntax alias ID
+--| @syntax role montague.closes-box
 axiom id (ga de si: ctx) (ph: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ga , ~ ph ⊢ ⨳ $ > $ ga , de ⊢ ph $;
 
@@ -324,6 +334,7 @@ axiom neg_d_vacuous (ga de si: ctx) (ph: wff):
   $ si , ph ⊢ ph $ > $ ga ⊢ ⨳ $ > $ ga , de ⊢ ~ ph $;
 --| @fallback neg_d_vacuous
 --| @syntax alias ~D
+--| @syntax role montague.closes-box
 axiom neg_d (ga de si: ctx) (ph: wff):
   $ si , ph ⊢ ph $ > $ ga , ph ⊢ ⨳ $ > $ ga , de ⊢ ~ ph $;
 
@@ -339,6 +350,7 @@ axiom iff_d_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
 --| @fallback iff_d_swap
 --| @syntax alias ↔D <->D
+--| @syntax role montague.closes-box
 axiom iff_d (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;
 
@@ -389,6 +401,7 @@ axiom sc2_cond (ga de si ta: ctx) (ph ps ch: wff):
   $ ga ⊢ ph → ch $ > $ de ⊢ ps → ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
 --| @fallback sc2_cond
 --| @syntax alias SC2
+--| @syntax role montague.closes-box
 axiom sc2 (ga de si ta: ctx) (ph ps ch: wff):
   $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ si ⊢ ph ∨ ps $ > $ ga , de , si , ta ⊢ ch $;
 axiom sc3_cond (ga de si ta ze: ctx) (ph ps th ch: wff):
@@ -396,13 +409,16 @@ axiom sc3_cond (ga de si ta ze: ctx) (ph ps th ch: wff):
   $ ga , de , ze , si , ta ⊢ ch $;
 --| @fallback sc3_cond
 --| @syntax alias SC3
+--| @syntax role montague.closes-box
 axiom sc3 (ga de si ta ze: ctx) (ph ps th ch: wff):
   $ ga , ph ⊢ ch $ > $ de , ps ⊢ ch $ > $ ze , th ⊢ ch $ > $ si ⊢ ph ∨ ps ∨ th $ >
   $ ga , de , ze , si , ta ⊢ ch $;
 --| @syntax alias ∨D2 \/D2 vD2
+--| @syntax role montague.closes-box
 axiom or_d2 (ga de si ta: ctx) (ph ps: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ga , ~ ph , ~ ps ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps $;
 --| @syntax alias ∨D3 \/D3 vD3
+--| @syntax role montague.closes-box
 axiom or_d3 (ga de si ta ze: ctx) (ph ps th: wff):
   $ si , ~ ph ⊢ ~ ph $ > $ ta , ~ ps ⊢ ~ ps $ > $ ze , ~ th ⊢ ~ th $ >
   $ ga , ~ ph , ~ ps , ~ th ⊢ ⨳ $ > $ ga , de ⊢ ph ∨ ps ∨ th $;

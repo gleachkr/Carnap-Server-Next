@@ -26,6 +26,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
     "Line {token} closes a box and cannot be cited; cite its Show line instead.",
   closing_line_not_taken:
     "This system writes a box's rule on its Show line, not on a closing line.",
+  closing_rule_on_line:
+    "{rule} closes a box, so it belongs where a box closes, not on an ordinary line.",
   inaccessible_reference:
     "Line {token} is inside a box that has already closed.",
   inconsistent_indentation:
@@ -36,6 +38,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   missing_show_formula: "A Show line needs the formula it will show.",
   open_show_cited:
     "Show line {token} can be cited only once its box has closed.",
+  rule_does_not_close:
+    "{rule} does not close a box; it justifies ordinary lines only.",
   rule_on_show_not_taken:
     "This system closes a box with a closing line, not a rule on its Show line.",
   show_needs_rule:

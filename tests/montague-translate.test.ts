@@ -17,11 +17,14 @@ const NOTATIONS = {
   sequentSymbol: "⊢",
 } as const;
 
-/** A theory that says `montague.case-boxes` and nothing else about boxes. */
+/** A theory that says `montague.case-boxes`, and which rules close a box,
+ *  and nothing else about boxes. */
 const CASE_BOXES: MontagueBoxRules = {
+  anyRuleCloses: false,
   assumptions: new Set<string>(),
   caseBoxes: true,
   closedBy: new Map<string, string>(),
+  closers: new Set(["CD", "DD", "SC2"]),
   closingLines: true,
   defaultClosing: null,
   ruleOnShow: true,
@@ -353,9 +356,11 @@ describe("Montague translation", () => {
     /** CD takes an assumption line then a conclusion; SC2 two lines and a
      *  cited disjunction; ACP's boxes close by CD; anything else by DD. */
     const boxRules = {
+      anyRuleCloses: false,
       assumptions: new Set(["AS", "ACP"]),
       caseBoxes: true,
       closedBy: new Map([["ACP", "CD"]]),
+      closers: new Set(["CD", "DD", "SC2"]),
       closingLines: true,
       defaultClosing: "DD",
       ruleOnShow: true,
@@ -372,15 +377,57 @@ describe("Montague translation", () => {
 
     test("a rule on the Show line closes its box at the dedent, citing the box", () => {
       const translated = closing(
-        ["Show: p → q :CD", "    p :AS", "    q :DD 2", "r :DD 1"].join("\n"),
+        ["Show: p → q :CD", "    p :AS", "    q :R 2", "r :R 1"].join("\n"),
       );
       expect(translated.diagnostics).toEqual([]);
       expect(translated.proofText.split("\n").slice(2)).toEqual([
         "l2: $ p ⊢ p $ by AS []",
-        "l3: $ p ⊢ q $ by DD [l2]",
+        "l3: $ p ⊢ q $ by R [l2]",
         "l1: $ _ ⊢ p → q $ by CD [l2, l3]",
-        "l4: $ _ ⊢ r $ by DD [l1]",
+        "l4: $ _ ⊢ r $ by R [l1]",
       ]);
+    });
+
+    test("a rule that closes a box is refused on an ordinary line", () => {
+      const translated = closing(
+        ["Show q :DD", "    q :PR", "r :DD 1"].join("\n"),
+      );
+      expect(translated.diagnostics).toEqual([
+        {
+          code: "closing_rule_on_line",
+          params: { rule: "DD" },
+          sourceLine: 2,
+        },
+      ]);
+    });
+
+    test("only a rule that closes a box may close one, on a Show or closing line", () => {
+      const codes = (text: string) =>
+        closing(text).diagnostics.map(
+          (one) => `${one.sourceLine}:${one.code}:${one.params?.rule}`,
+        );
+      expect(codes(["Show q :R", "    q :PR"].join("\n"))).toEqual([
+        "0:rule_does_not_close:R",
+      ]);
+      expect(codes(["Show q", "    q :PR", ":R 2"].join("\n"))).toEqual([
+        "2:rule_does_not_close:R",
+      ]);
+    });
+
+    test("in a theory where any rule closes a box, closing rules still keep off ordinary lines", () => {
+      const anyRule = (text: string) =>
+        montagueToAuf(text, "t", NOTATIONS, {
+          boxRules: { ...boxRules, anyRuleCloses: true },
+          premises: "",
+        });
+      const closed = anyRule(["Show q :R", "    q :PR"].join("\n"));
+      expect(closed.diagnostics).toEqual([]);
+      expect(closed.proofText).toEndWith("l1: $ _ ⊢ q $ by R [l2]");
+      expect(
+        anyRule(
+          ["Show q :DD", "    q :PR", "r :DD 1"].join("\n"),
+        ).diagnostics.map((one) => one.code),
+      ).toEqual(["closing_rule_on_line"]);
     });
 
     test("the lines a Show line cites itself follow the ones its box supplies", () => {
@@ -452,7 +499,7 @@ describe("Montague translation", () => {
       ).toEqual(["box_too_short"]);
       expect(
         closing(
-          ["Show p → q :CD", "    q :PR", "    q :DD 2", "r :PR"].join("\n"),
+          ["Show p → q :CD", "    q :PR", "    q :R 2", "r :PR"].join("\n"),
         ).diagnostics.map((one) => one.code),
       ).toEqual(["box_needs_assumptions"]);
     });

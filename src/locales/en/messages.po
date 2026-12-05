@@ -380,6 +380,14 @@ msgstr "{platform} has a different address for you: {address}"
 msgid "{points, plural, one {# point} other {# points}}"
 msgstr "{points, plural, one {# point} other {# points}}"
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
+msgstr "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} does not close a box; it justifies ordinary lines only."
+msgstr "{rule} does not close a box; it justifies ordinary lines only."
+
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
 msgstr "{rule} takes a different number of premises."

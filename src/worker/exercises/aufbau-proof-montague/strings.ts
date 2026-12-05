@@ -71,6 +71,15 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
       i18n.t(
         "This system writes a box's rule on its Show line, not on a closing line.",
       ),
+    "{rule} closes a box, so it belongs where a box closes, not on an ordinary line.":
+      i18n.t(
+        "{rule} closes a box, so it belongs where a box closes, not on an ordinary line.",
+        placeholders("rule"),
+      ),
+    "{rule} does not close a box; it justifies ordinary lines only.": i18n.t(
+      "{rule} does not close a box; it justifies ordinary lines only.",
+      placeholders("rule"),
+    ),
     "This system closes a box with a closing line, not a rule on its Show line.":
       i18n.t(
         "This system closes a box with a closing line, not a rule on its Show line.",

@@ -96,12 +96,14 @@ export type MontagueDiagnosticCode =
   | "case_needs_assumption"
   | "closing_line_cited"
   | "closing_line_not_taken"
+  | "closing_rule_on_line"
   | "inaccessible_reference"
   | "inconsistent_indentation"
   | "missing_justification"
   | "missing_rule"
   | "missing_show_formula"
   | "open_show_cited"
+  | "rule_does_not_close"
   | "rule_on_show_not_taken"
   | "show_needs_rule"
   | "too_many_citations"
@@ -194,6 +196,13 @@ export interface BoxRuleShape {
 
 /** What a theory says about boxes that close without a closing line. */
 export interface MontagueBoxRules {
+  /**
+   * Whether any rule may close a box, citing the box's last lines as a
+   * closing rule would (`montague.any-rule-closes` on the turnstile's sort:
+   * Hardegree, as the old Carnap reads him). Closing rules still keep off
+   * ordinary lines.
+   */
+  readonly anyRuleCloses: boolean;
   /** Every rule with `@syntax role assumption`: more than one may open a box. */
   readonly assumptions: ReadonlySet<string>;
   /**
@@ -216,6 +225,14 @@ export interface MontagueBoxRules {
    * `montague.closed-by.<rule>` role (Bonevac's ACP and AIP).
    */
   readonly closedBy: ReadonlyMap<string, string>;
+  /**
+   * The rules that close a box (`@syntax role montague.closes-box`): only
+   * these may close one, unless `anyRuleCloses`, and none of them may
+   * justify an ordinary line. Declared, not read off signatures, since a rule
+   * that closes a box can have the very signature of one that does not
+   * (Hardegree's DD and REP).
+   */
+  readonly closers: ReadonlySet<string>;
   /** The rule a rule-less box closes with otherwise (`montague.default-closing`). */
   readonly defaultClosing: string | null;
   readonly shapes: ReadonlyMap<string, BoxRuleShape>;
@@ -516,10 +533,16 @@ export function walkMontague(
     return { formula: formulaText, variables: null };
   };
 
+  /**
+   * The rule `cited` names, recording a name the theory does not have. A
+   * known rule is checked against where it is written: one that closes a box
+   * only where a box closes (`closing`), and every other rule only elsewhere.
+   */
   const resolve = (
     cited: string,
     column: number,
     sourceLine: number,
+    closing: boolean,
   ): string => {
     if (cited.length === 0) {
       return "";
@@ -529,9 +552,23 @@ export function walkMontague(
 
     if (resolved === null) {
       ruleProblems.push({ column, rule: cited, sourceLine });
+      return cited;
     }
 
-    return resolved ?? cited;
+    const closer = boxRules?.closers.has(resolved);
+    const misplaced = closing
+      ? closer === false && boxRules?.anyRuleCloses === false
+      : closer === true;
+
+    if (misplaced) {
+      diagnostics.push({
+        code: closing ? "rule_does_not_close" : "closing_rule_on_line",
+        params: { rule: cited },
+        sourceLine,
+      });
+    }
+
+    return resolved;
   };
 
   for (const [index, line] of proofLines.entries()) {
@@ -564,6 +601,7 @@ export function walkMontague(
         justification.cited,
         indent + 1 + justification.at,
         line.sourceLine,
+        true,
       );
 
       if (frame === undefined) {
@@ -664,6 +702,7 @@ export function walkMontague(
           1 +
           justification.at,
         line.sourceLine,
+        true,
       );
 
       if (rule !== "" && !ruleOnShow) {
@@ -744,6 +783,7 @@ export function walkMontague(
       justification.cited,
       indent + colon + 1 + justification.at,
       line.sourceLine,
+      false,
     );
     const { formula, variables } = read(formulaText, indent, line.sourceLine);
 

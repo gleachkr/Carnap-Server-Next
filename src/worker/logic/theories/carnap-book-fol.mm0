@@ -32,7 +32,8 @@
 --   Id  identity                       Sm  symmetry
 --   EL  Euclid's law
 --
--- UD and ED close Show boxes. ED cites three lines — the existential, the
+-- UD and ED close Show boxes, and carry `montague.closes-box` with DD, CD
+-- and ID. ED cites three lines — the existential, the
 -- box's conclusion, and the assumption of the instance (`:ED 2 8 5`) — in any
 -- order: each order is its own axiom in the chain, as each of the old
 -- Carnap's two ED variants is.
@@ -478,6 +479,7 @@ axiom AS (ga: ctx) (ph: wff): $ ga ; ph ⊢ ph $;
 axiom PR (ga: ctx) (ph: wff): $ ga ; ph ⊢ ph $;
 
 -- Direct derivation: the Show line's formula, already on a line of its box.
+--| @syntax role montague.closes-box
 axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
 
 -- Modus ponens and tollens, each in either citation order.
@@ -506,6 +508,7 @@ axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
 axiom cd_vacuous (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
 --| @fallback cd_vacuous
+--| @syntax role montague.closes-box
 axiom CD (ga de: ctx) (ph ps: wff):
   $ ga ; ph ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
 
@@ -585,6 +588,7 @@ axiom CB (ga de si: ctx) (ph ps: wff):
 -- The head of the ID chain.
 --| @fallback id_1_swap
 --| @syntax alias ID
+--| @syntax role montague.closes-box
 axiom id_1 (ga de si: ctx) (ph ps: wff):
   $ ga ; ph ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
 
@@ -606,6 +610,7 @@ axiom EG {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
 -- list is the proviso: `ga`, `de` and `ph` may not depend on `a`.
 --| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∀ x ph $
 --| @recover a ps ph x
+--| @syntax role montague.closes-box
 axiom UD {x: var} {a: name} (ga de: ctx x) (ph: wff x):
   $ ga ⊢ {x / a} ph $ > $ ga ; de ⊢ ∀ x ph $;
 
@@ -682,6 +687,7 @@ axiom ed_1_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
 --| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
 --| @recover a ps ph x
 --| @fallback ed_1_uce
+--| @syntax role montague.closes-box
 axiom ED {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
   $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
   $ ga ; de ; si ⊢ ch $;

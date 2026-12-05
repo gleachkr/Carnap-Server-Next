@@ -156,6 +156,31 @@ describe("aufbau-proof-montague box rules", () => {
     const rules = montagueBoxRules(both);
     expect([rules?.closingLines, rules?.ruleOnShow]).toEqual([true, true]);
   });
+
+  test("each built-in declares the rules that close its boxes, and only Hardegree lets any rule close one", () => {
+    const of = (system: string) =>
+      montagueBoxRules(THEORY_SOURCES[`${system}.mm0`]);
+    expect([...(of("carnap-book-prop")?.closers ?? [])].sort()).toEqual([
+      "CD",
+      "DD",
+      "id_1",
+    ]);
+    expect(of("kalish-montague-sc")?.closers.has("id_nc_1")).toBe(true);
+    expect(of("carnap-book-fol")?.closers).toEqual(
+      new Set(["CD", "DD", "ED", "UD", "id_1"]),
+    );
+    expect(of("bonevac-sl")?.closers).toEqual(new Set(["CP", "DP", "IP"]));
+    expect(of("hardegree-sl")?.closers.has("REP")).toBe(false);
+    for (const system of [
+      "carnap-book-prop",
+      "kalish-montague-sc",
+      "carnap-book-fol",
+      "bonevac-sl",
+    ]) {
+      expect(of(system)?.anyRuleCloses).toBe(false);
+    }
+    expect(of("hardegree-sl")?.anyRuleCloses).toBe(true);
+  });
 });
 
 describe("aufbau-proof-montague authoring", () => {

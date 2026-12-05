@@ -300,7 +300,8 @@ export const MONTAGUE_PROBLEM_CASES: readonly MontagueCase[] = [
       "        P        :S 9",
       "        P /\\ Q   :ADJ 11 10",
       "    :CD 12",
-      ":CB 2 8",
+      "    P /\\ Q <-> Q /\\ P   :CB 2 8",
+      ":DD 14",
     ),
     expect: verifies,
   },
@@ -456,6 +457,29 @@ export const MONTAGUE_CLASSICAL_CASES: readonly MontagueCase[] = [
     proof: lines("Show: P :DD", "    P :PR"),
     system: "kalish-montague-sc",
     expect: { code: "rule_on_show_not_taken", kind: "diagnostic" },
+  },
+  {
+    name: "a rule that closes a box is refused on an ordinary line",
+    goal: "theorem t: $ Q ⊢ P -> Q $;",
+    proof: lines(
+      "Show: P -> Q",
+      "    P        :AS",
+      "    Q        :PR",
+      "    P -> Q   :CD 3",
+      ":DD 4",
+    ),
+    expect: { code: "closing_rule_on_line", kind: "diagnostic" },
+  },
+  {
+    name: "a closing line takes only a rule that closes a box",
+    goal: "theorem t: $ P, P -> Q ⊢ Q $;",
+    proof: lines(
+      "Show: Q",
+      "    P        :PR",
+      "    P -> Q   :PR",
+      ":MP 2 3",
+    ),
+    expect: { code: "rule_does_not_close", kind: "diagnostic" },
   },
 ];
 
@@ -882,6 +906,20 @@ export const MONTAGUE_HARDEGREE_CASES: readonly MontagueCase[] = [
     proof: lines("Show P", "    P :PR", "P :PR"),
     system: HARDEGREE,
     expect: { code: "show_needs_rule", kind: "diagnostic" },
+  },
+  {
+    name: "any rule may close a Hardegree box, citing its last lines",
+    goal: "theorem t: $ P, Q ⊢ P & Q $;",
+    proof: lines("Show P & Q :&I", "    P :PR", "    Q :PR"),
+    system: HARDEGREE,
+    expect: verifies,
+  },
+  {
+    name: "DD closes a box, so an ordinary line reiterates with REP",
+    goal: "theorem t: $ P ⊢ P $;",
+    proof: lines("Show P :DD", "    P :PR", "    P :DD 2"),
+    system: HARDEGREE,
+    expect: { code: "closing_rule_on_line", kind: "diagnostic" },
   },
   {
     name: "CD whose box does not open with an assumption, ended by a dedent",

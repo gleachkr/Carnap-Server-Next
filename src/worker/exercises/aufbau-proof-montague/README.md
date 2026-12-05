@@ -46,6 +46,11 @@ What the format needs from a theory, it reads by role:
 - `premise`, optionally: the rule that cites one of the problem's premises
   (`PR`), checked against the goal by the engine;
 - `turnstile` and `context-join`: how a sequent is written;
+- `montague.closes-box`: every rule that closes a box (DD, CD, ID, &D, UD…).
+  Only these may close one, on a closing line or a Show line
+  (`rule_does_not_close`), and none may justify an ordinary line
+  (`closing_rule_on_line`). It is declared rather than read off signatures:
+  Hardegree's DD and REP, &D and &I, ↔D and ↔I are the same rule twice;
 - `montague.closed-by.<rule>` and `montague.default-closing`, optionally: how
   a box closes without a closing line (below);
 - on the sort the turnstile yields, facts about the whole system rather than
@@ -58,6 +63,10 @@ What the format needs from a theory, it reads by role:
     with neither is told the way it takes (`unclosed_show` or
     `show_needs_rule`); naming both, or neither, takes both. The line still
     closes its box, so the structure and the drawing do not change.
+  - `montague.any-rule-closes`: a rule without `montague.closes-box` may
+    close a box too, citing the box's last lines (`Show P & Q :&I`), as the
+    old Carnap let Hardegree's do. Closing rules still keep off ordinary
+    lines.
 
 Rule variants (CD's vacuous discharge, ID's four forms) and the freedom to
 cite a rule's premises in any order are `@fallback` chains in the theory, not

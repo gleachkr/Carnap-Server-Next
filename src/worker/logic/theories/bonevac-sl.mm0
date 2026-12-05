@@ -21,7 +21,8 @@
 -- indented no deeper than its Show line, citing the box by the shape of its
 -- rule: CP's first premise is an assumption line, so it takes the box's first
 -- line and its last; IP takes its last two; DP its last. The old Carnap's
--- `DeferTo` and `DeferredTo`, said in the theory.
+-- `DeferTo` and `DeferredTo`, said in the theory. DP, CP and IP carry
+-- `montague.closes-box`, so none of them justifies an ordinary line.
 --
 -- ## The language and rules
 --
@@ -229,7 +230,9 @@ axiom acp (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
 axiom aip (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
 
 --| @syntax role montague.default-closing
+--| @syntax role montague.closes-box
 axiom DP (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
+--| @syntax role montague.closes-box
 axiom CP (ga de si: ctx) (ph ps: wff):
   $ si , ph ⊢ ph $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 -- Indirect proof: affirm what was denied, or deny what was assumed,
@@ -243,6 +246,7 @@ axiom ip (ga de: ctx) (ph ps: wff):
 axiom ip_neg_swap (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ~ ps $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ~ ph $;
 --| @fallback ip_neg_swap
+--| @syntax role montague.closes-box
 axiom IP (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ps $ > $ ga , ph ⊢ ~ ps $ > $ ga , de ⊢ ~ ph $;
 

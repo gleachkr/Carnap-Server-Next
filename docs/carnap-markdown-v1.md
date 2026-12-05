@@ -2337,7 +2337,14 @@ opened by an ACP line closes by conditional proof, one opened by AIP by
 indirect proof, and any other by direct proof from its last line.
 
 A theory sets these up with roles. Every rule with
-`@syntax role assumption` opens a box's context. Roles on the sort the
+`@syntax role assumption` opens a box's context. Every rule that closes a
+box carries `@syntax role montague.closes-box`: only those rules may close
+one, and none of them may justify an ordinary line, so `DD` cannot stand in
+for reiteration nor `MP` close a box. A system whose boxes close by DD, CD
+and ID marks those three. A system in which any rule may also close a box,
+citing the box's last lines, says `montague.any-rule-closes` on the sort its
+turnstile yields; `hardegree-sl` does, so `Show P & Q :&I` closes on the
+box's last two lines. Roles on the sort the
 turnstile yields say what holds for the whole system: `montague.case-boxes`
 turns case boxes on, and `montague.closing-lines` and
 `montague.rule-on-show` say which way a box closes. A theory naming one of

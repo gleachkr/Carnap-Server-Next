@@ -60,6 +60,11 @@
 -- discharges it. `PR` carries `@syntax role premise`: its formula is one of the
 -- problem's premises, which every line may use, and the engine checks it
 -- against the goal's own premises — the old Carnap's `premConstraint`.
+--
+-- The rules that close a box, DD, CD and ID, carry
+-- `@syntax role montague.closes-box`. Only they may close one, and none of
+-- them may justify an ordinary line: the book's split between the rules of
+-- direct inference and the derivations that close a Show box.
 
 -- The surface delimiter set: every operator spelling, so `P->Q` and `~~P`
 -- read without spaces. Letters are single characters bounded by these, so
@@ -212,6 +217,7 @@ axiom AS (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
 axiom PR (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;
 
 -- Direct derivation: the Show line's formula, already on a line of its box.
+--| @syntax role montague.closes-box
 axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
 
 -- Modus ponens and tollens, each in either citation order.
@@ -240,6 +246,7 @@ axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
 axiom cd_vacuous (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 --| @fallback cd_vacuous
+--| @syntax role montague.closes-box
 axiom CD (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 
