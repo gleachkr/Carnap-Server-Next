@@ -76,6 +76,11 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
         "{rule} closes a box, so it belongs where a box closes, not on an ordinary line.",
         placeholders("rule"),
       ),
+    "{rule} lines may stand only at the top of the proof, before any other line.":
+      i18n.t(
+        "{rule} lines may stand only at the top of the proof, before any other line.",
+        placeholders("rule"),
+      ),
     "{rule} does not close a box; it justifies ordinary lines only.": i18n.t(
       "{rule} does not close a box; it justifies ordinary lines only.",
       placeholders("rule"),

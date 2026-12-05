@@ -181,6 +181,22 @@ describe("aufbau-proof-montague box rules", () => {
     }
     expect(of("hardegree-sl")?.anyRuleCloses).toBe(true);
   });
+
+  test("only Bonevac keeps premise lines at the top of a proof", () => {
+    for (const system of [
+      "carnap-book-prop",
+      "kalish-montague-sc",
+      "carnap-book-fol",
+      "hardegree-sl",
+    ]) {
+      expect(
+        montagueBoxRules(THEORY_SOURCES[`${system}.mm0`])?.premisesAtTop,
+      ).toBe(false);
+    }
+    expect(
+      montagueBoxRules(THEORY_SOURCES["bonevac-sl.mm0"])?.premisesAtTop,
+    ).toBe(true);
+  });
 });
 
 describe("aufbau-proof-montague authoring", () => {

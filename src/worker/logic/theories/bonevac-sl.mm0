@@ -46,6 +46,9 @@ delimiter $ ( ) $ $ ( ) , $;
 --| @vars _0
 provable sort wff;
 sort ctx;
+-- Premise lines (`A`) open the proof, before any other line, as the old
+-- Carnap's Bonevac has it.
+--| @syntax role montague.premises-at-top
 provable sort judgement;
 
 term a: wff;
@@ -209,8 +212,8 @@ axiom sbw_iff (th: wff) {h: wff} (ph ps: wff h):
 
 -- ## The rules of Bonevac's SL
 
--- Premises, which the old Carnap lets stand only at the top of a proof;
--- here each must be one of the goal's premises, wherever it stands.
+-- Premises. Each must be one of the goal's premises, and all of them stand
+-- at the top of the proof (`montague.premises-at-top`, above).
 --| @syntax role premise
 --| @syntax alias A
 axiom prem (ga: ctx) (ph: wff): $ ga , ph ⊢ ph $;

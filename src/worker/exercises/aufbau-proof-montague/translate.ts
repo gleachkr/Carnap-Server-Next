@@ -103,6 +103,7 @@ export type MontagueDiagnosticCode =
   | "missing_rule"
   | "missing_show_formula"
   | "open_show_cited"
+  | "premise_not_at_top"
   | "rule_does_not_close"
   | "rule_on_show_not_taken"
   | "show_needs_rule"
@@ -235,6 +236,13 @@ export interface MontagueBoxRules {
   readonly closers: ReadonlySet<string>;
   /** The rule a rule-less box closes with otherwise (`montague.default-closing`). */
   readonly defaultClosing: string | null;
+  /**
+   * Whether premise lines (the `premise` role's rule) must open the proof,
+   * before any other line (`montague.premises-at-top` on the turnstile's
+   * sort: Bonevac, as the old Carnap reads him). Otherwise a premise line may
+   * stand anywhere.
+   */
+  readonly premisesAtTop: boolean;
   readonly shapes: ReadonlyMap<string, BoxRuleShape>;
 }
 
@@ -831,6 +839,17 @@ export function walkMontague(
       scopeAssumptions.get(linePath.at(-1) ?? 0)?.push(formula);
     } else if (rule.length > 0 && rule === premise) {
       scopeAssumptions.get(0)?.push(formula);
+
+      if (
+        boxRules?.premisesAtTop === true &&
+        !lines.every((earlier) => earlier.rule === premise)
+      ) {
+        diagnostics.push({
+          code: "premise_not_at_top",
+          params: { rule: justification.cited },
+          sourceLine: line.sourceLine,
+        });
+      }
     }
 
     lines.push({

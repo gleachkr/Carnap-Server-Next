@@ -388,6 +388,10 @@ msgstr ""
 msgid "{rule} does not close a box; it justifies ordinary lines only."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} lines may stand only at the top of the proof, before any other line."
+msgstr ""
+
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
 msgstr ""

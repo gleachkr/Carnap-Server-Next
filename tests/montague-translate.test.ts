@@ -27,6 +27,7 @@ const CASE_BOXES: MontagueBoxRules = {
   closers: new Set(["CD", "DD", "SC2"]),
   closingLines: true,
   defaultClosing: null,
+  premisesAtTop: false,
   ruleOnShow: true,
   shapes: new Map(),
 };
@@ -363,6 +364,7 @@ describe("Montague translation", () => {
       closers: new Set(["CD", "DD", "SC2"]),
       closingLines: true,
       defaultClosing: "DD",
+      premisesAtTop: false,
       ruleOnShow: true,
       shapes: new Map([
         ["CD", { assumptions: 1, premises: 2 }],
@@ -411,6 +413,24 @@ describe("Montague translation", () => {
       ]);
       expect(codes(["Show q", "    q :PR", ":R 2"].join("\n"))).toEqual([
         "2:rule_does_not_close:R",
+      ]);
+    });
+
+    test("premise lines may stand anywhere unless the theory keeps them at the top", () => {
+      const text = ["q :PR", "Show q", "    q :PR", ":DD 3", "r :PR"].join(
+        "\n",
+      );
+      const codes = (premisesAtTop: boolean) =>
+        montagueToAuf(text, "t", NOTATIONS, {
+          boxRules: { ...boxRules, premisesAtTop },
+          premises: "",
+        }).diagnostics.map(
+          (one) => `${one.sourceLine}:${one.code}:${one.params?.rule}`,
+        );
+      expect(codes(false)).toEqual([]);
+      expect(codes(true)).toEqual([
+        "2:premise_not_at_top:PR",
+        "4:premise_not_at_top:PR",
       ]);
     });
 

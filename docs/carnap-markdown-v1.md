@@ -2360,7 +2360,9 @@ lines, then lines from outside it.
 
 `@syntax role premise` marks the rule that cites one of the goal's premises
 (`PR`, Bonevac's `A`). The engine refuses such a line if its formula is not
-a premise. A cited line must lie in a box still open where it is cited. A
+a premise. A system whose premise lines must open the proof, before any
+other line, says `montague.premises-at-top` on the sort its turnstile
+yields; `bonevac-sl` does. A cited line must lie in a box still open where it is cited. A
 Show line can be cited only once its box has closed. A closing line is
 never cited.
 

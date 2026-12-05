@@ -67,6 +67,8 @@ What the format needs from a theory, it reads by role:
     close a box too, citing the box's last lines (`Show P & Q :&I`), as the
     old Carnap let Hardegree's do. Closing rules still keep off ordinary
     lines.
+  - `montague.premises-at-top`: premise lines open the proof, before any
+    other line (`premise_not_at_top`), as the old Carnap had Bonevac's.
 
 Rule variants (CD's vacuous discharge, ID's four forms) and the freedom to
 cite a rule's premises in any order are `@fallback` chains in the theory, not
@@ -193,8 +195,4 @@ derivations and problem solutions, compiled and verified for real),
   ordinary rules may only name a world already in use. Without that check,
   `□⊥ ⊢ ⊥` is derivable in K. New-world conditions (□D, ◇D) are
   eigenvariable conditions and would be expressible.
-- Bonevac's rule that premises stand only at the top of a proof: each `A`
-  line must be one of the goal's premises, wherever it stands.
-- A rule that closes a box is not refused on an ordinary line, as the old
-  Carnap refused it; the engine accepts such a line only where it is sound.
 - `D-` derived rules.

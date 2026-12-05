@@ -29,8 +29,9 @@
  * under it opens a case box, and `montague.closing-lines` and
  * `montague.rule-on-show`, which ways of closing a box it takes, and
  * `montague.any-rule-closes`, whether a rule without `montague.closes-box`
- * may close one too (Hardegree). A theory declaring both closing styles, or
- * neither, takes both.
+ * may close one too (Hardegree), and `montague.premises-at-top`, whether
+ * premise lines must open the proof (Bonevac). A theory declaring both
+ * closing styles, or neither, takes both.
  */
 
 import { printTerm } from "@aufbau/syntax";
@@ -46,6 +47,7 @@ const CASE_BOXES = "montague.case-boxes";
 const CLOSING_LINES = "montague.closing-lines";
 const RULE_ON_SHOW = "montague.rule-on-show";
 const ANY_RULE_CLOSES = "montague.any-rule-closes";
+const PREMISES_AT_TOP = "montague.premises-at-top";
 
 const cache = new Map<string, MontagueBoxRules | null>();
 
@@ -144,6 +146,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     closers,
     closingLines: either || closingLines,
     defaultClosing,
+    premisesAtTop: systemRoles.includes(PREMISES_AT_TOP),
     ruleOnShow: either || ruleOnShow,
     shapes,
   };

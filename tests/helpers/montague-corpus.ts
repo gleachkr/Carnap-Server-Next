@@ -1029,6 +1029,20 @@ export const MONTAGUE_BONEVAC_CASES: readonly MontagueCase[] = [
     expect: { kind: "refused" },
   },
   {
+    name: "premises open the proof: one after an ordinary line is refused",
+    goal: "theorem t: $ p , q ⊢ p & q $;",
+    proof: lines("p     :A", "p & p :&I 1 1", "q     :A", "p & q :&I 1 3"),
+    system: BONEVAC,
+    expect: { code: "premise_not_at_top", kind: "diagnostic" },
+  },
+  {
+    name: "premises open the proof: one inside a box is refused",
+    goal: "theorem t: $ p ⊢ q → p $;",
+    proof: lines("Show q → p", "    q :ACP", "    p :A"),
+    system: BONEVAC,
+    expect: { code: "premise_not_at_top", kind: "diagnostic" },
+  },
+  {
     name: "chained connectives must be bracketed",
     goal: "theorem t: $ p & (q & r) ⊢ (p & q) & r $;",
     proof: lines("p & (q & r) :A", "p & q & r   :&A 1"),

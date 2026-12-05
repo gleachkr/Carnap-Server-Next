@@ -388,6 +388,10 @@ msgstr "{rule} schließt einen Kasten und gehört daher dorthin, wo ein Kasten g
 msgid "{rule} does not close a box; it justifies ordinary lines only."
 msgstr "{rule} schließt keinen Kasten; die Regel begründet nur gewöhnliche Zeilen."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} lines may stand only at the top of the proof, before any other line."
+msgstr "{rule}-Zeilen dürfen nur am Anfang des Beweises stehen, vor allen anderen Zeilen."
+
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
 msgstr "{rule} verlangt eine andere Anzahl von Prämissen."

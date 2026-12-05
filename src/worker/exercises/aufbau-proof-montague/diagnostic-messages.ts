@@ -38,6 +38,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   missing_show_formula: "A Show line needs the formula it will show.",
   open_show_cited:
     "Show line {token} can be cited only once its box has closed.",
+  premise_not_at_top:
+    "{rule} lines may stand only at the top of the proof, before any other line.",
   rule_does_not_close:
     "{rule} does not close a box; it justifies ordinary lines only.",
   rule_on_show_not_taken:
