@@ -51,10 +51,13 @@
  */
 
 import type { SurfaceLanguage } from "@aufbau/syntax";
-import { parseStatements, printTerm } from "@aufbau/syntax";
-import { languageRuleReader } from "../../exercise-kit/proof/formulas";
+import { printTerm } from "@aufbau/syntax";
+import {
+  languageRuleReader,
+  theoryLanguage,
+} from "../../exercise-kit/proof/formulas";
 import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
-import { roleIndex } from "../../logic/specs/roles";
+import { sortYieldedBy } from "../../logic/specs/roles";
 import type { BoxRuleShape, MontagueBoxRules } from "./translate";
 
 const CLOSED_BY = "montague.closed-by.";
@@ -70,6 +73,26 @@ const NEW_INSTANCE = "montague.new-instance";
 const IMPLICIT_HYPOTHESIS = "montague.implicit-hypothesis";
 const SIDE_CONDITION = "side-condition.";
 const HIDDEN_ASSUMPTION = "montague.hidden-assumption";
+
+const MONTAGUE = "montague.";
+/** The `montague.*` roles this module reads on a rule, besides
+ *  `montague.closed-by.<rule>`. */
+const RULE_ROLES: ReadonlySet<string> = new Set([
+  CLOSES_BOX,
+  DEFAULT_CLOSING,
+  HIDDEN_ASSUMPTION,
+  IMPLICIT_BOX,
+  NEW_INSTANCE,
+]);
+/** The `montague.*` roles this module reads on a sort. */
+const SORT_ROLES: ReadonlySet<string> = new Set([
+  ANY_RULE_CLOSES,
+  CASE_BOXES,
+  CLOSING_LINES,
+  IMPLICIT_HYPOTHESIS,
+  PREMISES_AT_TOP,
+  RULE_ON_SHOW,
+]);
 
 const cache = new Map<string, MontagueBoxRules | null>();
 
@@ -155,12 +178,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     }
   }
 
-  const roles = roleIndex(language);
-  const turnstile = roles.termFor("turnstile");
-  const judgement =
-    turnstile === null
-      ? undefined
-      : language.spec.terms.get(turnstile)?.returnSort;
+  const judgement = sortYieldedBy(language, "turnstile");
   const systemRoles =
     (judgement === undefined
       ? undefined
@@ -235,7 +253,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     hypothesisPrefix: hypothesisUnknownPrefix(language),
     hiddenAssumptions: hiddenCounts,
     sideConditions,
-    eigenRules: eigenRules(source),
+    eigenRules: eigenRules(language),
   };
 }
 
@@ -243,10 +261,10 @@ function readBoxRules(source: string): MontagueBoxRules | null {
  * The rules with a bound binder (`{n: num}`): each discharges a name of its
  * own, which no hypothesis in its premise's context may mention.
  */
-function eigenRules(source: string): ReadonlySet<string> {
+function eigenRules(language: SurfaceLanguage): ReadonlySet<string> {
   const names = new Set<string>();
 
-  for (const statement of parseStatements(source).statements) {
+  for (const statement of language.spec.statements) {
     if (
       (statement.kind === "axiom" || statement.kind === "theorem") &&
       statement.binders.some((binder) => binder.binds)
@@ -271,4 +289,57 @@ function hypothesisUnknownPrefix(language: SurfaceLanguage): string | null {
   }
 
   return null;
+}
+
+/** A `montague.*` role nothing here reads, on the rule, sort or term `name`. */
+export interface UnknownMontagueRole {
+  readonly name: string;
+  readonly role: string;
+}
+
+/**
+ * The `montague.*` roles in the theory `source` that this module does not
+ * read where they are declared: a misspelt role, or one on the wrong kind of
+ * declaration. Nothing else would notice, since an unread role is no role,
+ * and the format would quietly lay the proof out another way.
+ */
+export function unknownMontagueRoles(
+  source: string | null | undefined,
+): readonly UnknownMontagueRole[] {
+  const language = theoryLanguage(source);
+
+  if (language === null) {
+    return [];
+  }
+
+  const unknown: UnknownMontagueRole[] = [];
+  const check = (
+    name: string,
+    roles: readonly string[],
+    known: (role: string) => boolean,
+  ): void => {
+    for (const role of roles) {
+      if (role.startsWith(MONTAGUE) && !known(role)) {
+        unknown.push({ name, role });
+      }
+    }
+  };
+
+  for (const [name, info] of language.spec.rules) {
+    check(
+      name,
+      info.roles,
+      (role) =>
+        RULE_ROLES.has(role) ||
+        (role.startsWith(CLOSED_BY) && role.length > CLOSED_BY.length),
+    );
+  }
+  for (const [name, info] of language.spec.sorts) {
+    check(name, info.roles, (role) => SORT_ROLES.has(role));
+  }
+  for (const [name, info] of language.spec.terms) {
+    check(name, info.roles, () => false);
+  }
+
+  return unknown;
 }

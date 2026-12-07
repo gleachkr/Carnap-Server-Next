@@ -169,7 +169,9 @@ writes it for the engine, by role, and never knows what it means.
   1) is one the student does not cite: Hardegree's "old world", a line in
   reach at the world a rule names. The format writes `exact?` there, and the
   editor has the search fill it (`diagnose.ts`'s `fillSlots`, the page's
-  language server) before compiling. A rule's shape leaves these out.
+  language server) before compiling. The search hands back the citation,
+  which goes into the step; the text is written from the steps and never
+  read back. A rule's shape leaves these out.
 
 The translation hands these over as data, `steps` and `unknowns`, alongside
 the text.
@@ -190,6 +192,15 @@ compile's):
    conclusion's world, as it does in K and its extensions);
 3. the search runs again with every failing line admitted, and a slot still
    empty is a warning, `side_condition_unmet`, on its line.
+
+The pass's compiles read a `sorry!` as the exercise does, and set aside only
+the lines the pass admitted itself, so a student's own `sorry!` is reported as
+the editor reports it. Its errors replace the compile's line errors; the
+compile's warnings stand.
+
+The editor, the tests' helper and `scripts/showcase-verify.ts` run one
+sequence, `checkMontague`: fill, compile, and the pass where the compile
+certified nothing. A failed pass leaves the compile's word standing.
 
 The editor hands each run its engine through `whileCurrent`, so a run an
 edit has overtaken starts no further search or compile: the page has one
@@ -239,11 +250,14 @@ theory, gets it as `data-case-boxes`.
 - `types.ts`: kind, answer kind, public/answer shapes and guards.
 - `translate.ts`: the walk, the translation, `montagueBoxGeometry`.
 - `box-rules.ts`: a theory's typed assumptions, closing roles and box rule
-  shapes, read once per theory text.
-- `diagnose.ts`: filling side conditions, and the diagnosis pass, with the
-  search and the compiler handed in (`src/client/montague-diagnosis.ts` in
-  the browser, `tests/helpers/montague-diagnosis.ts` in Bun).
-- `authoring.ts`: directive compilation, role checks, starter warnings.
+  shapes, read once per theory text; and `unknownMontagueRoles`, the
+  `montague.*` roles nothing reads where they are declared.
+- `diagnose.ts`: filling side conditions, the diagnosis pass, and
+  `checkMontague`, the whole check, with the search and the compiler handed
+  in (`src/client/montague-diagnosis.ts` in the browser,
+  `tests/helpers/montague-diagnosis.ts` in Bun).
+- `authoring.ts`: directive compilation, role checks, starter warnings, and
+  a warning for each `montague.*` role the format does not read.
 - `assessment.ts`: normalization, certificate verification, review.
 - `read-only-view.ts`: inert markup and the review element.
 - `strings.ts`, `diagnostic-messages.ts`: interface text, and the
@@ -252,7 +266,9 @@ theory, gets it as `data-case-boxes`.
 - `src/client/components/carnap-aufbau-proof-montague-v1.ts`: the editor.
 
 The answer is `{ montagueText, proofText, mmb }` (plus `goal` in a
-playground); the stored answer drops `mmb`.
+playground); the stored answer drops `mmb`. `proofText` is the text the
+certificate was compiled from, side conditions filled, so it compiles again
+without the search.
 
 Tests: `montague-translate`, `montague-verify` (the Carnap book's worked
 derivations and problem solutions, compiled and verified for real),

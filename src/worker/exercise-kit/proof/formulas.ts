@@ -69,7 +69,11 @@ import {
 import type { SpecFormulaError } from "../../logic/specs/diagnostics";
 import { formulaParseErrors } from "../../logic/specs/diagnostics";
 import { languageFromSource } from "../../logic/specs/read";
-import { roleIndex, sentenceSort } from "../../logic/specs/roles";
+import {
+  roleIndex,
+  sentenceSort,
+  sortYieldedBy,
+} from "../../logic/specs/roles";
 
 /**
  * What a proof's formulas *are*, which differs by input modality.
@@ -181,13 +185,7 @@ function sortFor(
     return read.sentence;
   }
 
-  const turnstile = roleIndex(read.language).termFor("turnstile");
-  const yielded =
-    turnstile === null
-      ? undefined
-      : read.language.spec.terms.get(turnstile)?.returnSort;
-
-  return yielded ?? read.sentence;
+  return sortYieldedBy(read.language, "turnstile") ?? read.sentence;
 }
 
 /** Passes text through untouched — the reader for a proof that stays engine text. */
@@ -631,6 +629,46 @@ export function proofTheoryText(data: {
   return { mm0: data.mm0 ?? "", source: null };
 }
 
+/** A formula on a line of a text proof (Fitch, Montague) that will not read. */
+export interface LineFormulaProblem {
+  /** Character offset of the formula's first character within its line. */
+  readonly column: number;
+  readonly error: SpecFormulaError;
+  /** The text that would not read, for a caller with no source to slice. */
+  readonly formula: string;
+  /** Zero-based index into the proof text split on newlines. */
+  readonly sourceLine: number;
+}
+
+/**
+ * Read one formula a student wrote on a line of a text proof: its engine
+ * text and variables, or, where it will not read, the text untouched, with
+ * one problem per error pushed onto `problems`. Passing it through lets the
+ * proof still assemble and its spans still line up; the compiler remains the
+ * authority on what it means.
+ */
+export function readLineFormula(
+  readFormula: ProofFormulaReader,
+  text: string,
+  at: { readonly column: number; readonly sourceLine: number },
+  problems: LineFormulaProblem[],
+): {
+  readonly formula: string;
+  readonly variables: readonly ProofVariable[] | null;
+} {
+  const reading = readFormula(text);
+
+  if (reading.ok) {
+    return { formula: reading.text, variables: reading.variables ?? null };
+  }
+
+  for (const error of reading.errors) {
+    problems.push({ ...at, error, formula: text });
+  }
+
+  return { formula: text, variables: null };
+}
+
 /** A node whose formula would not read, named by the node that carries it. */
 export interface NodeFormulaProblem {
   readonly error: SpecFormulaError;
@@ -954,9 +992,7 @@ export function goalContextText(
   const { language } = read;
   const roles = roleIndex(language);
   const turnstile = roles.termFor("turnstile");
-  const join = roles.termFor("context-join");
-  const contextSort =
-    join === null ? undefined : language.spec.terms.get(join)?.returnSort;
+  const contextSort = sortYieldedBy(language, "context-join");
   const result = language.parse(goal.conclusion.text, {
     lints: false,
     scope: statementScope(goal),

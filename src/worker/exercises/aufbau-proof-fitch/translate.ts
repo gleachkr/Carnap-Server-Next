@@ -75,6 +75,7 @@
  */
 
 import type {
+  LineFormulaProblem,
   ProofFormulaReader,
   ProofRuleReader,
   ProofVariable,
@@ -82,12 +83,20 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
+  readLineFormula,
   unionVariables,
 } from "../../exercise-kit/proof/formulas";
+import {
+  indentedLines,
+  leadingWidth,
+} from "../../exercise-kit/proof/indented-lines";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
-import { assembleProofText } from "../../exercise-kit/proof/proof-text";
-import type { SpecFormulaError } from "../../logic/specs/diagnostics";
+import {
+  assembleProofText,
+  proofLineText,
+  sequentText,
+} from "../../exercise-kit/proof/proof-text";
 
 /** The structural problems this translator can report. */
 export type FitchDiagnosticCode =
@@ -120,27 +129,6 @@ export interface FitchDiagnostic {
   readonly sourceLine: number;
 }
 
-/**
- * A line whose formula would not read in the theory's language.
- *
- * Kept apart from {@link FitchDiagnostic} because it is a different kind of
- * complaint from a different author: a structural problem is this module's own
- * and travels as a code the widget's string map words, while this one is the
- * *parser's*, already worded as an English template plus its values, and it
- * carries an offset *inside* the formula so the caret lands on the character
- * that broke rather than on the line. A caller that gates compilation on
- * "nothing wrong" has to look at both lists.
- */
-export interface FitchFormulaProblem {
-  /** Character offset of the formula's first character within its source line. */
-  readonly column: number;
-  readonly error: SpecFormulaError;
-  /** The text that would not read, for a caller with no source to slice. */
-  readonly formula: string;
-  /** Zero-based index into the source `fitchText` split on newlines. */
-  readonly sourceLine: number;
-}
-
 /** A line citing a rule the theory does not have, by the name it cited. */
 export interface FitchRuleProblem {
   /** Character offset of the cited name within its source line. */
@@ -158,9 +146,19 @@ export interface FitchLineSpan extends ProofLineSpan {
 
 export interface TranslatedFitchProof {
   readonly diagnostics: readonly FitchDiagnostic[];
-  /** Lines whose formula the theory's language refused; empty where the proof
-   *  is written in engine text and nothing reads it. */
-  readonly formulaProblems: readonly FitchFormulaProblem[];
+  /**
+   * Lines whose formula the theory's language refused; empty where the proof
+   * is written in engine text and nothing reads it.
+   *
+   * Kept apart from {@link diagnostics} because it is a different kind of
+   * complaint from a different author: a structural problem is this module's
+   * own and travels as a code the widget's string map words, while this one
+   * is the *parser's*, already worded as an English template plus its
+   * values, and it carries an offset *inside* the formula so the caret lands
+   * on the character that broke rather than on the line. A caller that gates
+   * compilation on "nothing wrong" has to look at both lists.
+   */
+  readonly formulaProblems: readonly LineFormulaProblem[];
   /** Char-space map from each generated line back to its source line. */
   readonly lineSpans: readonly FitchLineSpan[];
   /** `${goalName}\n----\n${body}` — the full text handed to `compile`. */
@@ -233,12 +231,6 @@ interface ParsedLine {
 }
 
 const REFERENCE = /^(\d+)(?:-(\d+))?$/;
-
-/** The count of leading space/tab characters — the line's indentation width. */
-function leadingWidth(line: string): number {
-  const match = /^[ \t]*/.exec(line);
-  return match === null ? 0 : match[0].length;
-}
 
 /**
  * Parse one proof line into its formula, justification, and citations. The
@@ -358,7 +350,7 @@ function walkFitch(
   readRule: ProofRuleReader,
 ): {
   diagnostics: FitchDiagnostic[];
-  formulaProblems: FitchFormulaProblem[];
+  formulaProblems: LineFormulaProblem[];
   lines: ParsedLine[];
   ruleProblems: FitchRuleProblem[];
   rawLineCount: number;
@@ -368,24 +360,13 @@ function walkFitch(
 } {
   const rawLines = fitchText.split("\n");
   const diagnostics: FitchDiagnostic[] = [];
-  const formulaProblems: FitchFormulaProblem[] = [];
+  const formulaProblems: LineFormulaProblem[] = [];
   const ruleProblems: FitchRuleProblem[] = [];
   // Resolved once, so a configured alias and a cited canonical name (or the
   // other way about) meet as the same rule.
   const assumption = readRule(assumptionRule) ?? assumptionRule;
 
-  // Only non-blank lines are proof steps; blanks neither number nor emit.
-  const proofLines = rawLines
-    .map((raw, sourceLine) => ({ raw, sourceLine }))
-    .filter((line) => line.raw.trim().length > 0);
-
-  // Strip the common leading indentation so the shallowest lines sit at depth 0
-  // regardless of how the whole proof is indented in its host document.
-  const minIndent = proofLines.reduce(
-    (least, line) => Math.min(least, leadingWidth(line.raw)),
-    Number.POSITIVE_INFINITY,
-  );
-  const baseIndent = Number.isFinite(minIndent) ? minIndent : 0;
+  const { baseIndent, lines: proofLines } = indentedLines(rawLines);
 
   // Assign each line its scope path via an indentation stack seeded with the
   // depth-0 top scope (width 0, after the common-indent strip). A deeper indent
@@ -459,20 +440,12 @@ function walkFitch(
     // however either was typed. A formula that will not read is reported and
     // passed through untouched: the proof still assembles, the spans still
     // line up, and the compiler remains the authority on what it means.
-    const reading = readFormula(justification.formula);
-    const formula = reading.ok ? reading.text : justification.formula;
-
-    if (!reading.ok) {
-      const column = leadingWidth(line.raw);
-      for (const error of reading.errors) {
-        formulaProblems.push({
-          column,
-          error,
-          formula: justification.formula,
-          sourceLine: line.sourceLine,
-        });
-      }
-    }
+    const { formula, variables } = readLineFormula(
+      readFormula,
+      justification.formula,
+      { column: leadingWidth(line.raw), sourceLine: line.sourceLine },
+      formulaProblems,
+    );
 
     // Sibling subproofs: inside a box (depth ≥ 1) that has already derived a
     // line, a new assumption at the same level opens a *new* box, so the two
@@ -504,7 +477,7 @@ function walkFitch(
       columns,
       formula,
       isAssumption: justification.isAssumption,
-      variables: reading.ok ? (reading.variables ?? null) : null,
+      variables,
       openFrom,
       refs: justification.refs,
       rule: justification.rule,
@@ -512,10 +485,7 @@ function walkFitch(
       sourceLine: line.sourceLine,
     });
 
-    variablesByFormula.set(
-      formula,
-      reading.ok ? (reading.variables ?? null) : null,
-    );
+    variablesByFormula.set(formula, variables);
 
     if (justification.isAssumption) {
       const ownScope = scopePath[scopePath.length - 1] ?? 0;
@@ -775,20 +745,17 @@ export function fitchToAuf(
       }
     }
 
-    const contextText =
-      formulas.length === 0 ? "_" : formulas.join(` ${contextSymbol} `);
-    const refText = lowerReferences(
+    const refs = lowerReferences(
       line,
       citationShapes?.get(line.rule),
       parsed,
       diagnostics,
-    )
-      .map((label) => `l${label}`)
-      .join(", ");
-    const sequent = `${contextText} ${sequentSymbol} ${line.formula}`;
-    bodyLines.push(
-      `l${index + 1}: $ ${sequent} $ by ${line.rule} [${refText}]`,
-    );
+    ).map((label) => `l${label}`);
+    const sequent = sequentText(formulas, line.formula, {
+      contextSymbol,
+      sequentSymbol,
+    });
+    bodyLines.push(proofLineText(`l${index + 1}`, sequent, line.rule, refs));
 
     // The last line's sequent is the proof's statement, and its variables are
     // those of the formulas in it — the context's and its own. A formula

@@ -1,3 +1,4 @@
+import { diagnostic } from "../../application/content/diagnostics";
 import { renderMarkdownSource } from "../../application/content/markdown";
 import {
   buildCompiledExercise,
@@ -32,7 +33,7 @@ import {
 import { theoryLanguageSource } from "../../exercise-kit/proof/formulas";
 import { requireSystem } from "../../exercise-kit/systems/theory";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
-import { montagueBoxRules } from "./box-rules";
+import { montagueBoxRules, unknownMontagueRoles } from "./box-rules";
 import { montagueToAuf } from "./translate";
 import type { AufbauProofMontaguePublicData } from "./types";
 import {
@@ -131,6 +132,18 @@ export async function compileAufbauProofMontague(
     }
 
     goal = read;
+  }
+
+  // A mistyped `montague.*` role would quietly change the layout.
+  for (const { name, role } of unknownMontagueRoles(theory.source)) {
+    diagnostics.push(
+      diagnostic(
+        block.line,
+        "unknown_montague_role",
+        "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect.",
+        { params: { name, role }, severity: "warning" },
+      ),
+    );
   }
 
   // A starter the language refuses is warned of, not refused (gh #44), and

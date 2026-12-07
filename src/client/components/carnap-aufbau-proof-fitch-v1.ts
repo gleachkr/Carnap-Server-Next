@@ -51,7 +51,6 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
-  hasTheoryText,
   proofFormulaReader,
   proofRuleReader,
   proofTheoryText,
@@ -76,10 +75,10 @@ import {
   type RuleCitationShape,
 } from "../../worker/exercises/aufbau-proof-fitch/translate";
 import {
-  type AufbauProofFitchPublicData,
   DEFAULT_ASSUMPTION_RULE,
   DEFAULT_CONTEXT_SYMBOL,
   DEFAULT_SEQUENT_SYMBOL,
+  isAufbauProofFitchPublicData,
 } from "../../worker/exercises/aufbau-proof-fitch/types";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
@@ -124,18 +123,6 @@ function unreadable(translation: ReturnType<typeof fitchToAuf>): boolean {
     translation.diagnostics.length > 0 ||
     translation.formulaProblems.length > 0 ||
     translation.ruleProblems.length > 0
-  );
-}
-
-function isFitchPublicData(
-  value: unknown,
-): value is AufbauProofFitchPublicData {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    hasTheoryText(value) &&
-    typeof (value as { goalName?: unknown }).goalName === "string" &&
-    typeof (value as { assumptionRule?: unknown }).assumptionRule === "string"
   );
 }
 
@@ -353,7 +340,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
     }
 
     // Without valid data there is nothing to enhance; the inert SSR view stands.
-    if (!isFitchPublicData(data)) {
+    if (!isAufbauProofFitchPublicData(data)) {
       return;
     }
 

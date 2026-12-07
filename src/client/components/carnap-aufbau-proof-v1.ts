@@ -45,7 +45,7 @@ import {
   proofTextOf,
 } from "../../worker/exercise-kit/proof/proof-text";
 import type { AufbauProofStringId } from "../../worker/exercises/aufbau-proof/strings";
-import type { AufbauProofPublicData } from "../../worker/exercises/aufbau-proof/types";
+import { isAufbauProofPublicData } from "../../worker/exercises/aufbau-proof/types";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
 import {
@@ -61,15 +61,6 @@ import {
 import editorStyles from "./proof-editor.css" with { type: "text" };
 import { ProofExerciseElement } from "./proof-element";
 import { problemText } from "./proof-problem";
-
-function isProofPublicData(value: unknown): value is AufbauProofPublicData {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { mm0?: unknown }).mm0 === "string" &&
-    typeof (value as { goalName?: unknown }).goalName === "string"
-  );
-}
 
 /** Strip the `<goalName>\n----\n` header a prior answer's proofText carries. */
 function bodyFromProofText(proofText: string): string {
@@ -104,7 +95,11 @@ class AufbauProof extends ProofExerciseElement<AufbauProofStringId> {
 
     // Without the Declarative Shadow Root (no DSD support) or valid data there is
     // nothing to enhance; the inert SSR view stands. Review mode also stays inert.
-    if (root === null || this.mode !== "answer" || !isProofPublicData(data)) {
+    if (
+      root === null ||
+      this.mode !== "answer" ||
+      !isAufbauProofPublicData(data)
+    ) {
       return;
     }
 

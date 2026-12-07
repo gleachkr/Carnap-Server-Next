@@ -40,7 +40,10 @@ import {
 } from "../../exercise-kit/proof/formulas";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
-import { assembleProofText } from "../../exercise-kit/proof/proof-text";
+import {
+  assembleProofText,
+  proofLineText,
+} from "../../exercise-kit/proof/proof-text";
 import type { ProofTreeNode } from "./types";
 
 /** Where a tree node's generated proof line sits in the assembled `proofText`. */
@@ -139,9 +142,7 @@ function proofLines(
     counter += 1;
     const label = `l${counter}`;
     owners.push({ nodeId: node.id });
-    lines.push(
-      `${label}: $ ${node.formula} $ by ${ruleOf(node)} [${refs.join(", ")}]`,
-    );
+    lines.push(proofLineText(label, node.formula, ruleOf(node), refs));
     return label;
   }
 

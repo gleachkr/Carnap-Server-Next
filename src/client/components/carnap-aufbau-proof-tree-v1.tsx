@@ -49,7 +49,6 @@ import {
   ENGINE_RULE,
   ENGINE_TEXT,
   goalHypothesisTexts,
-  hasTheoryText,
   proofFormulaReader,
   proofRuleReader,
   proofTheoryText,
@@ -69,9 +68,9 @@ import {
   proofTreeStarter,
 } from "../../worker/exercises/aufbau-proof-tree/flatten";
 import type { AufbauProofTreeStringId } from "../../worker/exercises/aufbau-proof-tree/strings";
-import type {
-  AufbauProofTreePublicData,
-  ProofTreeNode,
+import {
+  isAufbauProofTreePublicData,
+  type ProofTreeNode,
 } from "../../worker/exercises/aufbau-proof-tree/types";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
@@ -129,18 +128,6 @@ type Translate = (
   id: AufbauProofTreeStringId,
   values?: Readonly<Record<string, number | string>>,
 ) => string;
-
-function isTreePublicData(
-  value: unknown,
-): value is AufbauProofTreePublicData {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    hasTheoryText(value) &&
-    typeof (value as { goalName?: unknown }).goalName === "string" &&
-    typeof (value as { goalFormula?: unknown }).goalFormula === "string"
-  );
-}
 
 function isProofTreeNode(value: unknown): value is ProofTreeNode {
   return (
@@ -972,7 +959,11 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
     const data = this.publicData;
 
     // No DSD, wrong mode, or bad data: leave the inert SSR seed in place.
-    if (root === null || this.mode !== "answer" || !isTreePublicData(data)) {
+    if (
+      root === null ||
+      this.mode !== "answer" ||
+      !isAufbauProofTreePublicData(data)
+    ) {
       return;
     }
 

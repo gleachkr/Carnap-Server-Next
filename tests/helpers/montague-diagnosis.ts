@@ -1,27 +1,28 @@
 /**
- * The Montague widget's checking pipeline, run in Bun: fill the side
- * conditions, compile, and where that gives no certificate, run the
- * diagnosis pass — with the language server and compiler loaded from
- * `node_modules` rather than in Web Workers. Reports what the student would
- * see, by source line.
+ * The Montague widget's checking pipeline (`checkMontague`), run in Bun:
+ * fill the side conditions, compile, and where that gives no certificate,
+ * run the diagnosis pass — with the language server and compiler loaded
+ * from `node_modules` rather than in Web Workers. Reports what the student
+ * would see, by source line.
  */
 
 import { readFileSync } from "node:fs";
 import type { LspServer } from "@aufbau/lsp";
 import { loadLspServer } from "@aufbau/lsp";
 import {
-  applyEdits,
   type LspCodeAction,
+  placeholderFill,
   proofEdits,
 } from "../../src/worker/exercise-kit/proof/lsp-edits";
 import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
 import {
+  checkMontague,
   type DiagnosisEngine,
-  diagnoseMontague,
-  fillSlots,
-  needsDiagnosis,
 } from "../../src/worker/exercises/aufbau-proof-montague/diagnose";
-import { montagueToAuf } from "../../src/worker/exercises/aufbau-proof-montague/translate";
+import {
+  montagueToAuf,
+  SIDE_CONDITION_SLOT,
+} from "../../src/worker/exercises/aufbau-proof-montague/translate";
 import { engine } from "./engine";
 import { montagueExercise } from "./montague";
 
@@ -104,8 +105,10 @@ export const bunEngine: DiagnosisEngine<Problem> = {
       range: { end: at, start: at },
       textDocument: { uri: AUF_URI },
     }) ?? []) as readonly LspCodeAction[];
-    const edits = proofEdits(actions, "exact?");
-    return edits.length === 0 ? null : applyEdits(proof, edits);
+    const edits = proofEdits(actions, SIDE_CONDITION_SLOT);
+    return edits.length === 0
+      ? null
+      : placeholderFill(proof, edits, at, SIDE_CONDITION_SLOT);
   },
 };
 
@@ -125,25 +128,27 @@ export async function montagueMarks(
 ): Promise<MontagueMarks> {
   const { mm0, notations, readers } = montagueExercise("t", goal, system);
   const out = montagueToAuf(proof.join("\n"), "t", notations, readers);
-  const filled = await fillSlots(bunEngine, mm0, out.proofText);
-  const compiled = (await engine()).compile(mm0, filled) as {
-    readonly diagnostics?: readonly Problem[];
-    readonly mmbBytes?: Uint8Array;
-    readonly ok: boolean;
-  };
-  const problems = compiled.diagnostics ?? [];
-  let certificate = compiled.ok && compiled.mmbBytes !== undefined;
-  if (certificate && compiled.mmbBytes !== undefined) {
-    certificate = (await verifyMmb(mm0, compiled.mmbBytes)).ok;
-  }
-
-  const diagnosis =
-    certificate || !needsDiagnosis(out)
-      ? null
-      : await diagnoseMontague(bunEngine, mm0, "t", notations, out, {
-          filled,
-          problems,
-        });
+  const { compiled, diagnosis } = await checkMontague(
+    bunEngine,
+    mm0,
+    { goalName: "t", notations },
+    out,
+    async (proofText) => {
+      const result = (await engine()).compile(mm0, proofText) as {
+        readonly diagnostics?: readonly Problem[];
+        readonly mmbBytes?: Uint8Array;
+        readonly ok: boolean;
+      };
+      const certificate =
+        result.ok &&
+        result.mmbBytes !== undefined &&
+        (await verifyMmb(mm0, result.mmbBytes)).ok;
+      return { certificate, problems: result.diagnostics ?? [] };
+    },
+    (result) => (result.certificate ? null : result.problems),
+    { strict: true },
+  );
+  const { certificate, problems } = compiled;
   const errorsByLabel =
     diagnosis?.errors ??
     new Map(

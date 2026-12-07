@@ -7036,6 +7036,10 @@ msgstr "Dieses System kann nicht sagen, ob ein offener Ast vollständig ist."
 msgid "This system closes a box with a closing line, not a rule on its Show line."
 msgstr "In diesem System wird ein Kasten mit einer Abschlusszeile geschlossen, nicht mit einer Regel in seiner Show-Zeile."
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect."
+msgstr "Dieses System gibt „{name}“ die Rolle „{role}“, die das Montague-Format dort nicht liest. Sie bleibt ohne Wirkung."
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This system has no rule called “{rule}”."
 msgstr "Dieses System hat keine Regel namens „{rule}“."

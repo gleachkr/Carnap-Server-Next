@@ -14,6 +14,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { montagueToAuf } from "../src/worker/exercises/aufbau-proof-montague/translate";
+import { montagueExercise } from "./helpers/montague";
 import { montagueMarks } from "./helpers/montague-diagnosis";
 
 interface Case {
@@ -1035,3 +1037,32 @@ for (const [name, cases] of [
     }
   });
 }
+
+describe("side-condition slots", () => {
+  const GOAL = "theorem t {a: num}: $ □P/0 ⊢ (P → P)/0 $;";
+  const cited = (proof: readonly string[], label: string): string => {
+    const { notations, readers } = montagueExercise("t", GOAL, "hardegree-k");
+    const out = montagueToAuf(proof.join("\n"), "t", notations, readers);
+    const line = out.proofText
+      .split("\n")
+      .find((one) => one.startsWith(`${label}:`));
+    return line?.slice(line.indexOf(" by ") + 4) ?? "";
+  };
+
+  test("a slot sits where the rule's side condition is", () => {
+    expect(cited(["□P/0 :PR", "P/0.a :□O 1"], "l2")).toBe(
+      "box_o [l1, exact?]",
+    );
+  });
+
+  test("a line citing too few lines leaves no gap for the slot", () => {
+    // CD's side condition is its third premise; one line written of two.
+    expect(
+      cited(
+        ["□P/0 :PR", "Show (P→P)/0", "    P/0 :AS", "    P/0 :R 3", ":CD 4"],
+        "l2",
+      ),
+    ).toBe("cd [l4]");
+    expect(cited(["□P/0 :PR", "P/0.a :□O"], "l2")).toBe("box_o []");
+  });
+});

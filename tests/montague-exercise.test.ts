@@ -12,7 +12,10 @@ import {
 } from "../src/worker/exercise-kit/proof/formulas";
 import { withSystemText } from "../src/worker/exercise-kit/systems/join";
 import { AUFBAU_PROOF_MONTAGUE_EXERCISE } from "../src/worker/exercises/aufbau-proof-montague";
-import { montagueBoxRules } from "../src/worker/exercises/aufbau-proof-montague/box-rules";
+import {
+  montagueBoxRules,
+  unknownMontagueRoles,
+} from "../src/worker/exercises/aufbau-proof-montague/box-rules";
 import { montagueToAuf } from "../src/worker/exercises/aufbau-proof-montague/translate";
 import {
   AUFBAU_PROOF_MONTAGUE_ANSWER_KIND,
@@ -196,6 +199,44 @@ describe("aufbau-proof-montague box rules", () => {
     expect(
       montagueBoxRules(THEORY_SOURCES["bonevac-sl.mm0"])?.premisesAtTop,
     ).toBe(true);
+  });
+});
+
+describe("aufbau-proof-montague role lint", () => {
+  test("no built-in theory carries a montague role the format does not read", () => {
+    for (const [file, source] of Object.entries(THEORY_SOURCES)) {
+      expect({ file, unknown: unknownMontagueRoles(source) }).toEqual({
+        file,
+        unknown: [],
+      });
+    }
+  });
+
+  test("a misspelt role, or one on the wrong kind of declaration, is named", () => {
+    const source = `${THEORY_SOURCES["hardegree-sl.mm0"]}
+--| @syntax role montague.case-box
+sort extra;
+--| @syntax role montague.closes-box
+sort other;
+`;
+    expect(unknownMontagueRoles(source)).toEqual([
+      { name: "extra", role: "montague.case-box" },
+      { name: "other", role: "montague.closes-box" },
+    ]);
+  });
+
+  test("the directive warns of one", async () => {
+    const theory = `:::aufbau-mm0{name="ours" src="/theories/hardegree-sl.mm0"}
+--| @syntax role montague.case-box
+sort extra;
+:::`;
+    const compiled = await compileCarnapMarkdown(
+      `${theory}\n\n:::aufbau-proof-montague{system="ours" id="hs"}\nProve it.\n\ntheorem hs: $ P ⊢ P $\n----\nShow P\n:::`,
+    );
+    expect(compiled.ok).toBe(true);
+    expect(compiled.diagnostics.map((one) => one.code)).toContain(
+      "unknown_montague_role",
+    );
   });
 });
 

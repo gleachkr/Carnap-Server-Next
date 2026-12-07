@@ -51,6 +51,10 @@ import {
   type AufbauProofFitchPublicData,
 } from "../src/worker/exercises/aufbau-proof-fitch/types";
 import { montagueBoxRules } from "../src/worker/exercises/aufbau-proof-montague/box-rules";
+import {
+  fillSlots,
+  writeSteps,
+} from "../src/worker/exercises/aufbau-proof-montague/diagnose";
 import { montagueToAuf } from "../src/worker/exercises/aufbau-proof-montague/translate";
 import {
   AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA,
@@ -66,6 +70,7 @@ import {
   AUFBAU_PROOF_TREE_COMPONENT_METADATA,
   type AufbauProofTreePublicData,
 } from "../src/worker/exercises/aufbau-proof-tree/types";
+import { bunEngine } from "../tests/helpers/montague-diagnosis";
 import { SHOWCASE_DEMO_SOURCE } from "../tests/helpers/showcase-demo";
 
 /**
@@ -138,7 +143,10 @@ interface Lowering {
 
 /** A starter lowered to `.auf`, with the last line's statement for a playground. */
 interface Lowered {
-  readonly proofText: string;
+  /** The text to compile against `mm0`: the lowered text, but with a
+   *  Montague proof's side-condition slots filled by the search first, as
+   *  the editor fills them. */
+  readonly compileText: (mm0: string) => Promise<string>;
   readonly statement: ProofStatement | null;
 }
 
@@ -159,7 +167,7 @@ function lowered(translation: Lowering): Lowered | null {
   }
 
   return {
-    proofText: translation.proofText,
+    compileText: async () => translation.proofText,
     statement: translation.statement,
   };
 }
@@ -186,7 +194,7 @@ function lower(
     const text = lastProofStatement(data.starterBody);
 
     return {
-      proofText: `${data.goalName}\n----\n${data.starterBody}`,
+      compileText: async () => `${data.goalName}\n----\n${data.starterBody}`,
       statement: text === null ? null : { text, variables: null },
     };
   }
@@ -209,27 +217,38 @@ function lower(
 
   if (assetId === AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA.assetId) {
     const data = publicData as AufbauProofMontaguePublicData;
-    return lowered(
-      montagueToAuf(
-        data.starterBody,
-        data.goalName,
-        {
-          assumptionRule: data.assumptionRule,
-          contextSymbol: data.contextSymbol,
-          premiseRule: data.premiseRule ?? null,
-          sequentSymbol: data.sequentSymbol,
-        },
-        {
-          boxRules: montagueBoxRules(source),
-          premises:
-            data.playground === true
-              ? null
-              : goalContextText(source, data.goalName),
-          readFormula: proofFormulaReader(source, "sentence", data.goalName),
-          readRule: proofRuleReader(source),
-        },
-      ),
+    const notations = {
+      assumptionRule: data.assumptionRule,
+      contextSymbol: data.contextSymbol,
+      premiseRule: data.premiseRule ?? null,
+      sequentSymbol: data.sequentSymbol,
+    };
+    const translation = montagueToAuf(
+      data.starterBody,
+      data.goalName,
+      notations,
+      {
+        boxRules: montagueBoxRules(source),
+        premises:
+          data.playground === true
+            ? null
+            : goalContextText(source, data.goalName),
+        readFormula: proofFormulaReader(source, "sentence", data.goalName),
+        readRule: proofRuleReader(source),
+      },
     );
+    const read = lowered(translation);
+    const writing = { goalName: data.goalName, notations };
+    return read === null
+      ? null
+      : {
+          ...read,
+          compileText: async (mm0) =>
+            writeSteps(
+              await fillSlots(bunEngine, mm0, writing, translation.steps),
+              writing,
+            ),
+        };
   }
 
   if (assetId === AUFBAU_PROOF_PRAWITZ_COMPONENT_METADATA.assetId) {
@@ -325,7 +344,8 @@ for (const node of compiled.artifact.document.nodes) {
   if (UNFINISHED_IDS.has(node.exerciseId)) {
     const starter = lower(node.render.assetId, publicData, source);
     const starterVerifies =
-      starter !== null && (await verify(mm0, starter.proofText, true));
+      starter !== null &&
+      (await verify(mm0, await starter.compileText(mm0), true));
 
     if (starterVerifies) {
       console.log(
@@ -384,11 +404,9 @@ for (const node of compiled.artifact.document.nodes) {
       continue;
     }
 
+    const playgroundMm0 = playgroundTheoryText(theory, goal).mm0;
     if (
-      !(await verify(
-        playgroundTheoryText(theory, goal).mm0,
-        starter.proofText,
-      ))
+      !(await verify(playgroundMm0, await starter.compileText(playgroundMm0)))
     ) {
       console.log(`✗ ${label}`);
       failed += 1;
@@ -399,7 +417,7 @@ for (const node of compiled.artifact.document.nodes) {
     continue;
   }
 
-  if (!(await verify(mm0, starter.proofText))) {
+  if (!(await verify(mm0, await starter.compileText(mm0)))) {
     console.log(`✗ ${label}`);
     failed += 1;
     continue;

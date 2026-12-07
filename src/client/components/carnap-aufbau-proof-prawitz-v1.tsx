@@ -52,7 +52,6 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
-  hasTheoryText,
   proofFormulaReader,
   proofRuleReader,
   proofTheoryText,
@@ -74,10 +73,10 @@ import {
   prawitzToAuf,
 } from "../../worker/exercises/aufbau-proof-prawitz/translate";
 import {
-  type AufbauProofPrawitzPublicData,
   DEFAULT_ASSUMPTION_RULE,
   DEFAULT_CONTEXT_SYMBOL,
   DEFAULT_SEQUENT_SYMBOL,
+  isAufbauProofPrawitzPublicData,
   type PrawitzProofNode,
 } from "../../worker/exercises/aufbau-proof-prawitz/types";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
@@ -129,19 +128,6 @@ type Translate = (
   id: AufbauProofPrawitzStringId,
   values?: Readonly<Record<string, number | string>>,
 ) => string;
-
-function isPrawitzPublicData(
-  value: unknown,
-): value is AufbauProofPrawitzPublicData {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    hasTheoryText(value) &&
-    typeof (value as { goalName?: unknown }).goalName === "string" &&
-    typeof (value as { goalFormula?: unknown }).goalFormula === "string" &&
-    typeof (value as { assumptionRule?: unknown }).assumptionRule === "string"
-  );
-}
 
 function isPrawitzProofNode(value: unknown): value is PrawitzProofNode {
   return (
@@ -1100,7 +1086,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
     if (
       root === null ||
       this.mode !== "answer" ||
-      !isPrawitzPublicData(data)
+      !isAufbauProofPrawitzPublicData(data)
     ) {
       return;
     }

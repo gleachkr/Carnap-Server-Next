@@ -913,6 +913,12 @@ export function buildDiagnosticStrings(i18n: Translator) {
       "The starter cites “{rule}”, which is not a rule in this system.",
       placeholders("rule"),
     ),
+    // The Montague format's theory roles (`aufbau-proof-montague/box-rules.ts`)
+    "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect.":
+      i18n.t(
+        "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect.",
+        placeholders("name", "role"),
+      ),
     // The Prawitz starter parser and structural checks
     // (`aufbau-proof-prawitz/parse.ts`, `authoring.ts`).
     "A “-- label:” comment must sit at the end of the proof line it marks, not on its own line.":

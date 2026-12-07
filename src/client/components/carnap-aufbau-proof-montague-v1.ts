@@ -56,7 +56,6 @@ import {
   ENGINE_RULE,
   ENGINE_TEXT,
   goalContextText,
-  hasTheoryText,
   proofFormulaReader,
   proofRuleReader,
   proofTheoryText,
@@ -73,10 +72,10 @@ import {
 import { PROOF_HEADER_SEPARATOR } from "../../worker/exercise-kit/proof/proof-text";
 import { montagueBoxRules } from "../../worker/exercises/aufbau-proof-montague/box-rules";
 import {
-  diagnoseMontague,
-  fillSlots,
+  checkMontague,
+  type DiagnosisEngine,
+  type MontagueCheck,
   type MontagueDiagnosis,
-  needsDiagnosis,
   whileCurrent,
 } from "../../worker/exercises/aufbau-proof-montague/diagnose";
 import {
@@ -92,7 +91,7 @@ import {
   montagueBoxGeometry,
   montagueToAuf,
 } from "../../worker/exercises/aufbau-proof-montague/translate";
-import type { AufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
+import { isAufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
 import { pageDiagnosisEngine } from "../montague-diagnosis";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
@@ -110,7 +109,7 @@ import {
   showDiagnostics,
 } from "./proof-editor";
 import editorStyles from "./proof-editor.css" with { type: "text" };
-import { ProofExerciseElement } from "./proof-element";
+import { type CompileRun, ProofExerciseElement } from "./proof-element";
 import { problemText } from "./proof-problem";
 
 /** Left padding (CSS px) of every line, room for the outermost box's bar. */
@@ -135,22 +134,6 @@ function unreadable(translation: Translation): boolean {
     translation.diagnostics.length > 0 ||
     translation.formulaProblems.length > 0 ||
     translation.ruleProblems.length > 0
-  );
-}
-
-function isMontaguePublicData(
-  value: unknown,
-): value is AufbauProofMontaguePublicData {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    hasTheoryText(value) &&
-    typeof (value as { goalName?: unknown }).goalName === "string" &&
-    typeof (value as { assumptionRule?: unknown }).assumptionRule ===
-      "string" &&
-    typeof (value as { sequentSymbol?: unknown }).sequentSymbol ===
-      "string" &&
-    typeof (value as { contextSymbol?: unknown }).contextSymbol === "string"
   );
 }
 
@@ -385,7 +368,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
 
-    if (!isMontaguePublicData(data)) {
+    if (!isAufbauProofMontaguePublicData(data)) {
       return;
     }
 
@@ -638,29 +621,46 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
 
-    // A side condition's slots are filled by the search before the compile
-    // (`diagnose.ts`); with none, nothing loads. An edit stops the filling
-    // between searches, so it does not queue ahead of the newer run's.
-    let proofText = translation.proofText;
-    const filling = this.currentRun();
+    // A side condition's slots are filled by the search before the compile,
+    // and where the compile hides errors behind an unsolved unknown or an
+    // empty slot, the diagnosis pass looks again, for the marks only
+    // (`diagnose.ts`). With neither, nothing loads. An edit stops the run
+    // between steps, so it does not queue searches ahead of the newer run's;
+    // the compile starts a run of its own, so the check is taken again then.
+    let current = this.currentRun();
+    let checked: MontagueCheck<CompileDiagnostic, CompileRun | null>;
     try {
-      proofText = await fillSlots(
-        whileCurrent(pageDiagnosisEngine, filling),
+      checked = await checkMontague(
+        whileCurrent(this.diagnosisEngine(), () => current()),
         mm0,
-        proofText,
+        { goalName: this.goalName, notations: this.notations },
+        translation,
+        async (proofText) => {
+          if (!current()) {
+            return null;
+          }
+          // The answer keeps the text the certificate was compiled from,
+          // which the compiler alone can compile again.
+          this.proofText = proofText;
+          const compiled = await this.runCompiler(mm0, proofText);
+          current = compiled === null ? () => false : this.currentRun();
+          return compiled;
+        },
+        (compiled) =>
+          compiled?.kind === "verdict" &&
+          compiled.verdict.certificate === null &&
+          this.showsDetail
+            ? compiled.verdict.problems
+            : null,
       );
     } catch {
-      if (filling()) {
+      if (current()) {
         this.setMark("error", this.t("Could not load the proof engine."));
       }
       return;
     }
-    if (!filling()) {
-      return;
-    }
-
-    const run = await this.runCompiler(mm0, proofText);
-    if (run === null) {
+    const run = checked.compiled;
+    if (run === null || !current()) {
       return;
     }
     if (run.kind === "unavailable") {
@@ -684,33 +684,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
 
-    // Where the compile hides errors behind an unsolved unknown or an
-    // empty slot, the diagnosis pass looks again, for the marks only.
-    let diagnosis: MontagueDiagnosis<CompileDiagnostic> | null = null;
-    if (
-      run.verdict.certificate === null &&
-      this.showsDetail &&
-      needsDiagnosis(translation)
-    ) {
-      const diagnosing = this.currentRun();
-      try {
-        diagnosis = await diagnoseMontague(
-          whileCurrent(pageDiagnosisEngine, diagnosing),
-          mm0,
-          this.goalName,
-          this.notations,
-          translation,
-          { filled: proofText, problems: run.verdict.problems },
-        );
-      } catch {
-        // The compile's own word stands; or the run was overtaken, which
-        // the check below sees.
-      }
-      if (!diagnosing()) {
-        return;
-      }
-    }
-
+    const { diagnosis, proofText } = checked;
     this.setMark(run.verdict.certificate !== null ? "ok" : "idle");
     this.setComplete(run.verdict.certificate !== null);
     this.applyCompilerDiagnostics(
@@ -721,6 +695,11 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     );
     this.setCheckStatus(this.admittedStatus());
     this.syncAnswer();
+  }
+
+  /** The page's search and compiler, reading `sorry!` as this exercise does. */
+  private diagnosisEngine(): DiagnosisEngine<CompileDiagnostic> {
+    return pageDiagnosisEngine({ allowSorry: this.allowSorry });
   }
 
   /**
@@ -855,11 +834,17 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return span.quiet === true || quiet.has(span.sourceLine) ? null : span;
     };
 
+    // The diagnosis answers for the lines' errors; the rest of what the
+    // compile said (an allowed `sorry!`, a problem with no line) stands.
     const shown =
       diagnosis === null
         ? problems
         : [
-            ...problems.filter((problem) => problem.lineLabel === undefined),
+            ...problems.filter(
+              (problem) =>
+                problem.lineLabel === undefined ||
+                problem.severity !== "error",
+            ),
             ...[...diagnosis.errors.values()].flat(),
           ];
 

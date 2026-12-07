@@ -7036,6 +7036,10 @@ msgstr "This system cannot say whether an open branch is complete."
 msgid "This system closes a box with a closing line, not a rule on its Show line."
 msgstr "This system closes a box with a closing line, not a rule on its Show line."
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect."
+msgstr "This system gives “{name}” the role “{role}”, which the Montague format does not read there. It has no effect."
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This system has no rule called “{rule}”."
 msgstr "This system has no rule called “{rule}”."

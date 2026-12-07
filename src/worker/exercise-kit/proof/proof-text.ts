@@ -1,11 +1,48 @@
 /**
  * The `.auf` text a proof exercise compiles: the goal's name, a `----`
- * underline, then the proof body, one line per step. The linear widget's
+ * underline, then the proof body, one line per step, each a sequent and the
+ * rule that proves it. The linear widget's
  * student writes the body by hand; the Fitch, tree and Prawitz translators
  * emit it, and map each emitted line back to what produced it so the
  * compiler's byte-span diagnostics can land on the student's own line or
  * node. DOM-free: the browser assembles this too.
  */
+
+/** What a sequent is written with: the theory's `context-join` and
+ *  `turnstile` spellings. */
+export interface SequentSymbols {
+  readonly contextSymbol: string;
+  readonly sequentSymbol: string;
+}
+
+/**
+ * A sequent as the engine reads it: the context's formulas joined by the
+ * theory's join, `_` (the engine's hole, which the empty context fills) for
+ * none, then the turnstile and the formula.
+ */
+export function sequentText(
+  context: readonly string[],
+  formula: string,
+  symbols: SequentSymbols,
+): string {
+  const contextText =
+    context.length === 0 ? "_" : context.join(` ${symbols.contextSymbol} `);
+  return `${contextText} ${symbols.sequentSymbol} ${formula}`;
+}
+
+/**
+ * One line of a proof body: `label: $ statement $ by rule [citations]`.
+ * `null` citations write no list at all, which only `sorry!` takes.
+ */
+export function proofLineText(
+  label: string,
+  statement: string,
+  rule: string,
+  citations: readonly string[] | null,
+): string {
+  const list = citations === null ? "" : ` [${citations.join(", ")}]`;
+  return `${label}: $ ${statement} $ by ${rule}${list}`;
+}
 
 /** Between the goal name and the body. */
 export const PROOF_HEADER_SEPARATOR = "\n----\n";

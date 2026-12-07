@@ -2355,7 +2355,9 @@ turns case boxes on, and `montague.closing-lines` and
 `montague.rule-on-show` say which way a box closes. A theory naming one of
 those two refuses the other where it is written (the Carnap book's systems
 take only closing lines, `hardegree-sl` only rules on Show lines); one naming
-both, or neither, takes both. A typed assumption's
+both, or neither, takes both. A `montague.*` role the format does not read
+where it is declared, misspelt or on the wrong kind of declaration, is a
+warning when the exercise compiles. A typed assumption's
 `@syntax role montague.closed-by.<rule>` names the rule that closes a box
 it opens. `@syntax role montague.default-closing` names the rule that
 closes any other box without a rule. A theory with neither needs closing

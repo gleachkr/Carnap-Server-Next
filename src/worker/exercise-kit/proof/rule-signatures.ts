@@ -36,7 +36,7 @@ import type {
   Term,
 } from "@aufbau/syntax";
 import { parseStatement, printTerm } from "@aufbau/syntax";
-import { roleIndex } from "../../logic/specs/roles";
+import { roleIndex, sortYieldedBy } from "../../logic/specs/roles";
 import { theoryLanguage } from "./formulas";
 
 /** One formula a sequent's context assumes. */
@@ -123,8 +123,8 @@ function readSignatures(language: SurfaceLanguage): RuleSignatures | null {
   }
 
   const { spec } = language;
-  const judgementSort = spec.terms.get(turnstile)?.returnSort;
-  const contextSort = spec.terms.get(join)?.returnSort;
+  const judgementSort = sortYieldedBy(language, "turnstile");
+  const contextSort = sortYieldedBy(language, "context-join");
 
   if (judgementSort === undefined || contextSort === undefined) {
     return null;

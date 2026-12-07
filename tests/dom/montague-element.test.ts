@@ -328,9 +328,7 @@ describe("side conditions (Hardegree K)", () => {
     `:::aufbau-proof-montague{system="hardegree-k" id="m1"}\nProve it.\n\n${body}\n:::`;
 
   test("the search fills a side condition before the proof is compiled", async () => {
-    fill.mockImplementationOnce(async (_mm0, proof) =>
-      proof.replace("exact?", "l1"),
-    );
+    fill.mockImplementationOnce(async () => "l1");
     const before = compile.mock.calls.length;
     const mounted = mountExercise(
       await compileExercise(k(`${K_GOAL}\n----\n${K_PROOF}`)),
@@ -341,6 +339,8 @@ describe("side conditions (Hardegree K)", () => {
     expect(proof).not.toContain("exact?");
     expect(proof).toContain("by box_o [l1, l1]");
     await until(() => markState(mounted) === "ok");
+    // The answer keeps the text the certificate came from.
+    expect(answerOf(mounted).proofText).toBe(proof);
   });
 
   test("an edit during a search stops the run before its next one", async () => {
@@ -355,9 +355,9 @@ describe("side conditions (Hardegree K)", () => {
     let release = (): void => {};
     const before = fill.mock.calls.length;
     fill.mockImplementationOnce(
-      (_mm0, proof) =>
+      () =>
         new Promise<string | null>((resolve) => {
-          release = () => resolve(proof.replace("exact?", "l1"));
+          release = () => resolve("l1");
         }),
     );
     const mounted = mountExercise(
@@ -372,6 +372,54 @@ describe("side conditions (Hardegree K)", () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
 
     expect(fill.mock.calls.length).toBe(before + 1);
+  });
+
+  test("an edit during the diagnosis pass drops the overtaken run's marks", async () => {
+    // The first compile fails at the unfilled slot, so the pass runs; its
+    // second search (step 3) waits until released, and an edit lands first.
+    compile.mockImplementation((mm0, proof) =>
+      proof.includes("exact?")
+        ? {
+            diagnostics: [
+              {
+                error: "HoleInProof",
+                lineLabel: "l3",
+                message: "a hole",
+                severity: "error",
+              },
+            ],
+            ok: false,
+          }
+        : compilesFine(mm0, proof),
+    );
+    let release = (): void => {};
+    const before = fill.mock.calls.length;
+    fill
+      .mockImplementationOnce(async () => null)
+      .mockImplementationOnce(
+        () =>
+          new Promise<string | null>((resolve) => {
+            release = () => resolve(null);
+          }),
+      );
+    try {
+      const mounted = mountExercise(
+        await compileExercise(k(`${K_GOAL}\n----\n${K_PROOF}`)),
+      );
+      await until(() => fill.mock.calls.length > before + 1);
+
+      // The overtaken pass would warn of an unmet side condition on line 3.
+      replaceText(mounted, "□P/0 :PR");
+      await until(() => markState(mounted) === "ok");
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      expect(fill.mock.calls.length).toBe(before + 2);
+      expect(squiggles(mounted)).toEqual([]);
+      expect(markState(mounted)).toBe("ok");
+    } finally {
+      compile.mockImplementation(compilesFine);
+    }
   });
 
   test("a side condition nothing in reach meets is a warning on its line", async () => {

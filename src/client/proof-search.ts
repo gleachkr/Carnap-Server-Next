@@ -4,6 +4,7 @@ import {
   type LspCodeAction,
   type LspPosition,
   type LspTextEdit,
+  placeholderFill,
   proofEdits,
 } from "../worker/exercise-kit/proof/lsp-edits";
 import type { EquivalenceCheckSources } from "../worker/exercises/translation/logic/mm0";
@@ -216,18 +217,21 @@ function search(
   return run;
 }
 
+/** The placeholder a citation's search fills. */
+const EXACT = "exact?";
+
 /**
- * Fill the `exact?` placeholder at `at`: the proof text with the search's
- * citation in its place, or `null` when it found none. Throws when the
- * machinery itself fails.
+ * What the search puts in the `exact?` placeholder at `at`: the citation, or
+ * `null` when it found none, or offered an edit reaching past the
+ * placeholder. Throws when the machinery itself fails.
  */
 export async function fillPlaceholder(
   mm0: string,
   auf: string,
   at: LspPosition,
 ): Promise<string | null> {
-  const edits = await search(mm0, auf, at, "exact?");
-  return edits.length === 0 ? null : applyEdits(auf, edits);
+  const edits = await search(mm0, auf, at, EXACT);
+  return edits.length === 0 ? null : placeholderFill(auf, edits, at, EXACT);
 }
 
 /**

@@ -34,12 +34,17 @@
  *
  * A proof with neither unknowns nor slots costs nothing here. With them, a
  * failing proof costs up to two more fills and three more compiles.
+ *
+ * {@link checkMontague} is the whole sequence — fill, compile, pass — as
+ * the editor, the tests and the showcase script all run it.
  */
 
-import { proofTextOf } from "../../exercise-kit/proof/proof-text";
+import {
+  proofTextOf,
+  type SequentSymbols,
+} from "../../exercise-kit/proof/proof-text";
 import {
   ADMITTED_RULE,
-  type MontagueNotations,
   type MontagueStep,
   montagueStepText,
   SIDE_CONDITION_SLOT,
@@ -59,10 +64,12 @@ export interface SlotPosition {
 }
 
 export interface DiagnosisEngine<Problem extends EngineProblem> {
-  /** The proof's problems, errors and all. */
+  /** The proof's problems, errors and all, read as the exercise reads them:
+   *  a `sorry!` is an error unless it allows them. The pass ignores the
+   *  problems of the lines it admitted itself. */
   compile(mm0: string, proof: string): Promise<readonly Problem[]>;
-  /** `proof` with the slot at `at` filled by the search, or `null` if the
-   *  search found nothing. */
+  /** What the search puts in the slot at `at` of `proof`: one citation,
+   *  or `null` if it found nothing. */
   fill(mm0: string, proof: string, at: SlotPosition): Promise<string | null>;
 }
 
@@ -102,7 +109,22 @@ export function whileCurrent<Problem extends EngineProblem>(
   };
 }
 
-type Notations = Pick<MontagueNotations, "contextSymbol" | "sequentSymbol">;
+/** How the format writes a proof's steps out for the engine. */
+export interface MontagueWriting {
+  readonly goalName: string;
+  readonly notations: SequentSymbols;
+}
+
+/** `steps` as the `.auf` text the engine reads, one line each. */
+export function writeSteps(
+  steps: readonly MontagueStep[],
+  writing: MontagueWriting,
+): string {
+  return proofTextOf(
+    writing.goalName,
+    steps.map((step) => montagueStepText(step, writing.notations)).join("\n"),
+  );
+}
 
 /** What the format hands the pass. */
 export type DiagnosedProof = Pick<
@@ -119,49 +141,70 @@ export function needsDiagnosis(proof: DiagnosedProof): boolean {
 }
 
 /**
- * `proof` with every slot the search can fill filled, first to last. A slot
+ * `steps` with every slot the search can fill filled, first to last. A slot
  * it passed over is tried again once the others are filled, since the search
  * refuses a fill while a line it would cite still holds a slot; it stops when
- * a round fills nothing more.
+ * a round fills nothing more. The search hands back a citation, which goes
+ * into the step: the text is only ever written from the steps, never read
+ * back.
  */
 export async function fillSlots<Problem extends EngineProblem>(
   engine: DiagnosisEngine<Problem>,
   mm0: string,
-  proof: string,
-): Promise<string> {
-  let text = proof;
-  let left = countSlots(text);
+  writing: MontagueWriting,
+  steps: readonly MontagueStep[],
+): Promise<readonly MontagueStep[]> {
+  const filled = [...steps];
+  // The body's first line, below the goal's name and its underline.
+  const firstLine = proofTextOf(writing.goalName, "").split("\n").length - 1;
+  let left = countSlots(filled);
   while (left > 0) {
-    let from = 0;
-    for (;;) {
-      const at = text.indexOf(SIDE_CONDITION_SLOT, from);
-      if (at < 0) {
-        break;
-      }
-      const before = text.slice(0, at).split("\n");
-      const filled = await engine.fill(mm0, text, {
-        character: (before.at(-1) ?? "").length,
-        line: before.length - 1,
-      });
-      if (filled === null || filled.length === 0) {
-        from = at + SIDE_CONDITION_SLOT.length;
-      } else {
-        // The slot at `at` is gone; the next one is at or after it.
-        text = filled;
-        from = at;
+    for (const [index, step] of filled.entries()) {
+      for (const [at, citation] of step.citations.entries()) {
+        if (citation !== SIDE_CONDITION_SLOT) {
+          continue;
+        }
+        const current = filled[index] ?? step;
+        // The slot is the last thing before the list's closing bracket in
+        // the line written up to and including it.
+        const upTo = montagueStepText(
+          { ...current, citations: current.citations.slice(0, at + 1) },
+          writing.notations,
+        );
+        const found = await engine.fill(mm0, writeSteps(filled, writing), {
+          character: upTo.length - 1 - SIDE_CONDITION_SLOT.length,
+          line: firstLine + index,
+        });
+        if (
+          found !== null &&
+          found.trim() !== "" &&
+          !found.includes(SIDE_CONDITION_SLOT)
+        ) {
+          filled[index] = {
+            ...current,
+            citations: current.citations.map((one, place) =>
+              place === at ? found.trim() : one,
+            ),
+          };
+        }
       }
     }
-    const now = countSlots(text);
+    const now = countSlots(filled);
     if (now >= left) {
       break;
     }
     left = now;
   }
-  return text;
+  return filled;
 }
 
-function countSlots(text: string): number {
-  return text.split(SIDE_CONDITION_SLOT).length - 1;
+function countSlots(steps: readonly MontagueStep[]): number {
+  return steps.reduce(
+    (count, step) =>
+      count +
+      step.citations.filter((one) => one === SIDE_CONDITION_SLOT).length,
+    0,
+  );
 }
 
 /** What the student is told, by `.auf` line label. */
@@ -172,35 +215,38 @@ export interface MontagueDiagnosis<Problem> {
   readonly unmet: ReadonlySet<string>;
 }
 
+/** The first compile of a proof: its steps as filled, and what it said. */
+export interface FirstCompile<Problem> {
+  readonly problems: readonly Problem[];
+  readonly steps: readonly MontagueStep[];
+}
+
 /**
- * The pass, for a proof the first compile did not certify. `filled` is the
- * text that compile was given (after {@link fillSlots}), `problems` what it
- * said.
+ * The pass, for a proof the first compile did not certify. `first.steps`
+ * are the proof's steps as that compile was given them (after
+ * {@link fillSlots}), `first.problems` what it said.
  */
 export async function diagnoseMontague<Problem extends EngineProblem>(
   engine: DiagnosisEngine<Problem>,
   mm0: string,
-  goalName: string,
-  notations: Notations,
+  writing: MontagueWriting,
   proof: DiagnosedProof,
-  first: { readonly filled: string; readonly problems: readonly Problem[] },
+  first: FirstCompile<Problem>,
 ): Promise<MontagueDiagnosis<Problem>> {
-  const render = (steps: readonly MontagueStep[]): string =>
-    proofTextOf(
-      goalName,
-      steps.map((step) => montagueStepText(step, notations)).join("\n"),
-    );
-  const assessOf = (steps: readonly MontagueStep[], given?: typeof first) =>
-    assess(engine, mm0, steps, render, notations, given);
+  const assessOf = (
+    steps: readonly MontagueStep[],
+    ours: ReadonlySet<string>,
+    given?: FirstCompile<Problem>,
+  ) => assess(engine, mm0, writing, steps, ours, given);
 
-  const seen = await assessOf(proof.steps, first);
-  const failed = new Set(errorLabels(first.problems));
+  const seen = await assessOf(proof.steps, new Set(), first);
+  const failed = new Set(errorsByLabel(first.problems, new Set()).keys());
   const prepared = outOfPlay(proof, failed);
   if (prepared === null) {
     return { errors: seen.errors, unmet: seen.unmet };
   }
 
-  const again = await assessOf(prepared.steps);
+  const again = await assessOf(prepared.steps, prepared.admitted);
   const errors = new Map(again.errors);
   for (const label of prepared.openers) {
     const own = seen.errors.get(label);
@@ -216,12 +262,82 @@ export async function diagnoseMontague<Problem extends EngineProblem>(
   };
 }
 
-function errorLabels(problems: readonly EngineProblem[]): string[] {
-  return problems.flatMap((problem) =>
-    problem.severity === "error" && problem.lineLabel !== undefined
-      ? [problem.lineLabel]
-      : [],
-  );
+/** A check of a proof as the editor makes it: the text compiled, what the
+ *  compile gave, and the pass's word where it looked again. */
+export interface MontagueCheck<Problem, Compiled> {
+  readonly compiled: Compiled;
+  readonly diagnosis: MontagueDiagnosis<Problem> | null;
+  /** The proof with every slot the search could fill filled: the text
+   *  compiled, which the compiler alone can compile again. */
+  readonly proofText: string;
+}
+
+/**
+ * The format's whole check, one sequence for the editor, the tests and the
+ * showcase script: fill the slots ({@link fillSlots}), `compile` the filled
+ * text, and where that certified nothing, run the pass. The certificate is
+ * the caller's compile's alone; `uncertified` says what it reported where
+ * the pass should look again, or `null` where it should not (a certificate,
+ * a compile that never ran, or a caller that shows no detail).
+ *
+ * A failed fill throws, since without it there is nothing to compile. A
+ * failed pass does not, unless `options.strict` asks it to: the compile's own
+ * word stands, and the diagnosis is `null`. That suits the editor, where the
+ * student still sees the compile's errors; a test passes `strict`, so a
+ * broken pass fails it rather than showing as missing marks. A
+ * {@link Superseded} run throws from either.
+ */
+export async function checkMontague<Problem extends EngineProblem, Compiled>(
+  engine: DiagnosisEngine<Problem>,
+  mm0: string,
+  writing: MontagueWriting,
+  proof: DiagnosedProof,
+  compile: (proofText: string) => Promise<Compiled>,
+  uncertified: (compiled: Compiled) => readonly Problem[] | null,
+  options: { readonly strict?: boolean } = {},
+): Promise<MontagueCheck<Problem, Compiled>> {
+  const steps = await fillSlots(engine, mm0, writing, proof.steps);
+  const proofText = writeSteps(steps, writing);
+  const compiled = await compile(proofText);
+  const problems = needsDiagnosis(proof) ? uncertified(compiled) : null;
+  if (problems === null) {
+    return { compiled, diagnosis: null, proofText };
+  }
+  try {
+    return {
+      compiled,
+      diagnosis: await diagnoseMontague(engine, mm0, writing, proof, {
+        problems,
+        steps,
+      }),
+      proofText,
+    };
+  } catch (error) {
+    if (error instanceof Superseded || options.strict === true) {
+      throw error;
+    }
+    return { compiled, diagnosis: null, proofText };
+  }
+}
+
+/** The errors of `problems` by line label, but for the lines in `ours`,
+ *  which the pass admitted by `sorry!` itself. */
+function errorsByLabel<Problem extends EngineProblem>(
+  problems: readonly Problem[],
+  ours: ReadonlySet<string>,
+): Map<string, Problem[]> {
+  const errors = new Map<string, Problem[]>();
+  for (const problem of problems) {
+    const label = problem.lineLabel;
+    if (
+      problem.severity === "error" &&
+      label !== undefined &&
+      !ours.has(label)
+    ) {
+      errors.set(label, [...(errors.get(label) ?? []), problem]);
+    }
+  }
+  return errors;
 }
 
 /** `step` admitted by `sorry!`, with an empty context: a `sorry!` line may
@@ -236,82 +352,29 @@ function admitted(step: MontagueStep, label = step.label): MontagueStep {
   };
 }
 
-/**
- * `steps` with the citations a filled text gives them. The search edits only
- * citation lists, so each step's line still opens with what the step says
- * before its list; a fill may be a whole rule application
- * (`REP (de := $ … $) [l6]`), so the list splits only at its own commas.
- */
-function withCitations(
-  steps: readonly MontagueStep[],
-  text: string,
-  notations: Notations,
-): MontagueStep[] {
-  const lines = new Map<string, string>();
-  for (const line of text.split("\n")) {
-    const label = /^(\S+):/.exec(line)?.[1];
-    if (label !== undefined) {
-      lines.set(label, line);
-    }
-  }
-  return steps.map((step) => {
-    const line = lines.get(step.label);
-    const open = montagueStepText(
-      { ...step, citations: [] },
-      notations,
-    ).slice(0, -1);
-    if (line === undefined || !line.startsWith(open) || !line.endsWith("]")) {
-      return step;
-    }
-    return { ...step, citations: splitTopLevel(line.slice(open.length, -1)) };
-  });
-}
-
-/** `list` split at the commas outside brackets, parentheses and `$ … $`. */
-function splitTopLevel(list: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let math = false;
-  let start = 0;
-  for (let index = 0; index < list.length; index += 1) {
-    const char = list[index];
-    if (char === "$") {
-      math = !math;
-    } else if (!math && (char === "(" || char === "[")) {
-      depth += 1;
-    } else if (!math && (char === ")" || char === "]")) {
-      depth -= 1;
-    } else if (!math && depth === 0 && char === ",") {
-      parts.push(list.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-  const last = list.slice(start).trim();
-  if (last !== "" || parts.length > 0) {
-    parts.push(last);
-  }
-  return parts;
-}
+/** The label of the admitted copy of `step` its empty slots cite. */
+const copyOf = (step: MontagueStep): string => `${step.label}x`;
 
 const holdsSlot = (step: MontagueStep): boolean =>
   step.citations.includes(SIDE_CONDITION_SLOT);
 
-/** Steps 2 and 3 of the pass over `steps`; `given` is a fill and compile
- *  already made of them. */
+/** Steps 2 and 3 of the pass over `steps`, of which `ours` are lines the
+ *  pass admitted; `given` is a fill and compile already made of them. */
 async function assess<Problem extends EngineProblem>(
   engine: DiagnosisEngine<Problem>,
   mm0: string,
+  writing: MontagueWriting,
   steps: readonly MontagueStep[],
-  render: (steps: readonly MontagueStep[]) => string,
-  notations: Notations,
-  given?: { readonly filled: string; readonly problems: readonly Problem[] },
+  ours: ReadonlySet<string>,
+  given?: FirstCompile<Problem>,
 ): Promise<MontagueDiagnosis<Problem>> {
-  const filledText =
-    given?.filled ?? (await fillSlots(engine, mm0, render(steps)));
-  const problems = given?.problems ?? (await engine.compile(mm0, filledText));
-  const filled = withCitations(steps, filledText, notations);
+  const filled =
+    given?.steps ?? (await fillSlots(engine, mm0, writing, steps));
+  const problems =
+    given?.problems ??
+    (await engine.compile(mm0, writeSteps(filled, writing)));
   const empty = filled.filter(holdsSlot);
-  if (empty.length === 0 && errorLabels(problems).length === 0) {
+  if (empty.length === 0 && errorsByLabel(problems, ours).size === 0) {
     return { errors: new Map(), unmet: new Set() };
   }
 
@@ -321,7 +384,7 @@ async function assess<Problem extends EngineProblem>(
     if (!holdsSlot(step)) {
       return [step];
     }
-    const copy = `${step.label}x`;
+    const copy = copyOf(step);
     return [
       admitted(step, copy),
       {
@@ -332,34 +395,22 @@ async function assess<Problem extends EngineProblem>(
       },
     ];
   });
-  const errors = new Map<string, Problem[]>();
-  const checked =
+  const errors = errorsByLabel(
     empty.length === 0
       ? problems
-      : await engine.compile(mm0, render(granted));
-  for (const problem of checked) {
-    if (problem.severity === "error" && problem.lineLabel !== undefined) {
-      errors.set(problem.lineLabel, [
-        ...(errors.get(problem.lineLabel) ?? []),
-        problem,
-      ]);
-    }
-  }
+      : await engine.compile(mm0, writeSteps(granted, writing)),
+    new Set([...ours, ...empty.map(copyOf)]),
+  );
   if (empty.length === 0) {
     return { errors, unmet: new Set() };
   }
 
   // Unmet side conditions: search again past every failing line.
-  const refilled = withCitations(
-    steps,
-    await fillSlots(
-      engine,
-      mm0,
-      render(
-        steps.map((step) => (errors.has(step.label) ? admitted(step) : step)),
-      ),
-    ),
-    notations,
+  const refilled = await fillSlots(
+    engine,
+    mm0,
+    writing,
+    steps.map((step) => (errors.has(step.label) ? admitted(step) : step)),
   );
   return {
     errors,
@@ -376,6 +427,8 @@ function outOfPlay(
   proof: DiagnosedProof,
   failed: ReadonlySet<string>,
 ): {
+  /** The lines admitted by `sorry!` in `steps`. */
+  readonly admitted: ReadonlySet<string>;
   readonly openers: readonly string[];
   readonly steps: readonly MontagueStep[];
   readonly unsettled: ReadonlySet<string>;
@@ -411,6 +464,7 @@ function outOfPlay(
           },
     );
   return {
+    admitted: admit,
     openers: unsolved.filter((one) => !one.world).map((one) => one.filler),
     steps,
     unsettled,

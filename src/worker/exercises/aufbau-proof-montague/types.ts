@@ -79,6 +79,8 @@ export interface AufbauProofMontagueAnswerData {
   /** A playground's derived goal — what its certificate is verified against. */
   readonly goal?: PlaygroundGoal;
   readonly montagueText: string;
+  /** The `.auf`, with any side condition's `exact?` filled by the search
+   *  once a check has run, so the compiler alone can compile it again. */
   readonly proofText: string;
 }
 

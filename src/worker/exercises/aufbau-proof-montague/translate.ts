@@ -90,6 +90,7 @@
  */
 
 import type {
+  LineFormulaProblem,
   ProofFormulaReader,
   ProofRuleReader,
   ProofVariable,
@@ -97,12 +98,21 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
+  readLineFormula,
   unionVariables,
 } from "../../exercise-kit/proof/formulas";
+import {
+  indentedLines,
+  leadingWidth,
+} from "../../exercise-kit/proof/indented-lines";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
-import { assembleProofText } from "../../exercise-kit/proof/proof-text";
-import type { SpecFormulaError } from "../../logic/specs/diagnostics";
+import {
+  assembleProofText,
+  proofLineText,
+  type SequentSymbols,
+  sequentText,
+} from "../../exercise-kit/proof/proof-text";
 
 /** The structural problems this translator can report. */
 export type MontagueDiagnosticCode =
@@ -140,15 +150,6 @@ export interface MontagueDiagnostic {
   readonly sourceLine: number;
 }
 
-/** A line whose formula the theory's language refused, worded by the parser. */
-export interface MontagueFormulaProblem {
-  /** Character offset of the formula's first character within its line. */
-  readonly column: number;
-  readonly error: SpecFormulaError;
-  readonly formula: string;
-  readonly sourceLine: number;
-}
-
 /** A line citing a rule the theory does not have, by the name it cited. */
 export interface MontagueRuleProblem {
   /** Character offset of the cited name within its line. */
@@ -175,7 +176,9 @@ export interface TranslatedMontagueProof {
    * drops the engine's final-line complaint while this holds.
    */
   readonly endsInBox: boolean;
-  readonly formulaProblems: readonly MontagueFormulaProblem[];
+  /** Lines whose formula the theory's language refused, worded by the
+   *  parser. */
+  readonly formulaProblems: readonly LineFormulaProblem[];
   readonly lineSpans: readonly MontagueLineSpan[];
   /** `${goalName}\n----\n${body}` — the full text handed to `compile`. */
   readonly proofText: string;
@@ -234,17 +237,16 @@ export interface MontagueUnknown {
 /** The `.auf` line a step is written as. */
 export function montagueStepText(
   step: MontagueStep,
-  notations: Pick<MontagueNotations, "contextSymbol" | "sequentSymbol">,
+  notations: SequentSymbols,
 ): string {
-  const context =
-    step.context.length === 0
-      ? "_"
-      : step.context.join(` ${notations.contextSymbol} `);
-  const citations =
+  return proofLineText(
+    step.label,
+    sequentText(step.context, step.formula, notations),
+    step.rule,
     step.rule === ADMITTED_RULE && step.citations.length === 0
-      ? ""
-      : ` [${step.citations.join(", ")}]`;
-  return `${step.label}: $ ${context} ${notations.sequentSymbol} ${step.formula} $ by ${step.rule}${citations}`;
+      ? null
+      : step.citations,
+  );
 }
 
 /** The engine's admission, which `diagnose.ts` writes in a student's place. */
@@ -255,16 +257,12 @@ export const ADMITTED_RULE = "sorry!";
 export const SIDE_CONDITION_SLOT = "exact?";
 
 /** What the theory says, by role, that a Montague proof needs to know. */
-export interface MontagueNotations {
+export interface MontagueNotations extends SequentSymbols {
   /** The rule that assumes a formula in its box (`AS`). */
   readonly assumptionRule: string;
-  /** Between a context's formulas (`,`). */
-  readonly contextSymbol: string;
   /** The rule that cites a premise of the problem (`PR`), if the theory
    *  names one; without it, such a line is an ordinary rule line. */
   readonly premiseRule: string | null;
-  /** The turnstile (`⊢`). */
-  readonly sequentSymbol: string;
 }
 
 /**
@@ -476,11 +474,6 @@ export function isShowLine(line: string): boolean {
 }
 const STEP = /^\d+$/;
 
-function leadingWidth(line: string): number {
-  const match = /^[ \t]*/.exec(line);
-  return match === null ? 0 : match[0].length;
-}
-
 /** The rule name and citations after a justification's colon. */
 function readJustification(
   justification: string,
@@ -540,7 +533,7 @@ export function walkMontague(
   caseBoxes: boolean = boxRules?.caseBoxes ?? false,
 ): {
   readonly diagnostics: MontagueDiagnostic[];
-  readonly formulaProblems: MontagueFormulaProblem[];
+  readonly formulaProblems: LineFormulaProblem[];
   readonly lines: MontagueLine[];
   readonly rawLineCount: number;
   readonly ruleProblems: MontagueRuleProblem[];
@@ -557,7 +550,7 @@ export function walkMontague(
 } {
   const rawLines = text.split("\n");
   const diagnostics: MontagueDiagnostic[] = [];
-  const formulaProblems: MontagueFormulaProblem[] = [];
+  const formulaProblems: LineFormulaProblem[] = [];
   const ruleProblems: MontagueRuleProblem[] = [];
   const assumptions = new Set([
     readRule(notations.assumptionRule) ?? notations.assumptionRule,
@@ -568,14 +561,7 @@ export function walkMontague(
       ? null
       : (readRule(notations.premiseRule) ?? notations.premiseRule);
 
-  const proofLines = rawLines
-    .map((raw, sourceLine) => ({ raw, sourceLine }))
-    .filter((line) => line.raw.trim().length > 0);
-  const minIndent = proofLines.reduce(
-    (least, line) => Math.min(least, leadingWidth(line.raw)),
-    Number.POSITIVE_INFINITY,
-  );
-  const baseIndent = Number.isFinite(minIndent) ? minIndent : 0;
+  const { baseIndent, lines: proofLines } = indentedLines(rawLines);
 
   const frames: Frame[] = [];
   const lines: MontagueLine[] = [];
@@ -643,28 +629,13 @@ export function walkMontague(
     });
   };
 
-  const read = (
-    formulaText: string,
-    column: number,
-    sourceLine: number,
-  ): { formula: string; variables: readonly ProofVariable[] | null } => {
-    const reading = readFormula(formulaText);
-
-    if (reading.ok) {
-      return { formula: reading.text, variables: reading.variables ?? null };
-    }
-
-    for (const error of reading.errors) {
-      formulaProblems.push({
-        column,
-        error,
-        formula: formulaText,
-        sourceLine,
-      });
-    }
-
-    return { formula: formulaText, variables: null };
-  };
+  const read = (formulaText: string, column: number, sourceLine: number) =>
+    readLineFormula(
+      readFormula,
+      formulaText,
+      { column, sourceLine },
+      formulaProblems,
+    );
 
   /**
    * The rule `cited` names, recording a name the theory does not have. A
@@ -1295,12 +1266,8 @@ export function montagueToAuf(
   ): void => {
     steps.push({ citations, context: formulas, formula, label, rule });
     owners.push(owner);
-    const context =
-      formulas.length === 0
-        ? "_"
-        : formulas.join(` ${notations.contextSymbol} `);
     statement = {
-      text: `${context} ${notations.sequentSymbol} ${formula}`,
+      text: sequentText(formulas, formula, notations),
       variables: unionVariables(
         [...formulas, formula].map((one) => variablesOf.get(one) ?? null),
       ),
@@ -1309,17 +1276,16 @@ export function montagueToAuf(
 
   /** The citations of a line by `rule`: the ones written, with an `exact?`
    *  at the place of each side condition, for the engine's search to fill
-   *  from what is in reach before the proof is compiled. */
+   *  from what is in reach before the proof is compiled. A slot goes in only
+   *  where the written citations reach it, so a line citing too few is the
+   *  engine's wrong number of citations, not a gap in the list. */
   const citationsOf = (rule: string, refs: readonly number[]): string[] => {
     const written = refs.map((ref) => `l${ref}`);
     const sides = new Set(boxRules?.sideConditions.get(rule) ?? []);
-    if (sides.size === 0) {
-      return written;
-    }
     const all: string[] = [];
     let next = 0;
-    for (let index = 0; index < written.length + sides.size; index += 1) {
-      if (sides.has(index)) {
+    while (next < written.length || sides.has(all.length)) {
+      if (sides.has(all.length)) {
         all.push(SIDE_CONDITION_SLOT);
       } else {
         all.push(written[next] ?? "");
@@ -1524,7 +1490,11 @@ export function montagueToAuf(
       hiddenLinesAt.set(box.show, { boxPath: box.boxPath, names });
     }
   }
-  const assumptionRule = [...(boxRules?.assumptions ?? [])][0];
+  // A hidden assumption is stated by the theory's own assumption rule, as
+  // the walk resolves it.
+  const assumptionRule =
+    (readers.readRule ?? ENGINE_RULE)(notations.assumptionRule) ??
+    notations.assumptionRule;
 
   // Where each implicit box is discharged: at the closing of the innermost
   // explicit box around its line that has one (a case scope has none). The
@@ -1641,7 +1611,7 @@ export function montagueToAuf(
 
   for (const line of lines) {
     const assumed = hiddenLinesAt.get(line.step);
-    if (line.kind === "show" && assumed !== undefined && assumptionRule) {
+    if (line.kind === "show" && assumed !== undefined) {
       for (const [index, name] of assumed.names.entries()) {
         write(
           `l${line.step}h${index}`,

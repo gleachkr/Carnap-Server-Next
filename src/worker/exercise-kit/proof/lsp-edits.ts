@@ -1,7 +1,8 @@
 /**
  * The pure half of talking to the Aufbau language server: the shapes of its
- * code actions, and applying the edit of one that fills a placeholder. The
- * browser's search (`src/client/proof-search.ts`) and the Bun tests share it.
+ * code actions, applying the edit of one that fills a placeholder, and
+ * reading off what it put in the placeholder's place. The browser's search
+ * (`src/client/proof-search.ts`) and the Bun tests share it.
  */
 
 export interface LspPosition {
@@ -69,4 +70,34 @@ export function proofEdits(
     }
   }
   return [];
+}
+
+/**
+ * What `edits` put in place of the placeholder `marker` at `at` in `text`,
+ * or `null` if they change anything else. However the server shapes its
+ * edit, the text before the placeholder and after it must come through
+ * untouched, so a caller that keeps its proof as data can take the fill
+ * without reading the text back.
+ */
+export function placeholderFill(
+  text: string,
+  edits: readonly LspTextEdit[],
+  at: LspPosition,
+  marker: string,
+): string | null {
+  const lines = text.split("\n");
+  const start =
+    lines.slice(0, at.line).reduce((sum, line) => sum + line.length + 1, 0) +
+    at.character;
+  if (text.slice(start, start + marker.length) !== marker) {
+    return null;
+  }
+  const before = text.slice(0, start);
+  const after = text.slice(start + marker.length);
+  const filled = applyEdits(text, edits);
+  return filled.length >= before.length + after.length &&
+    filled.startsWith(before) &&
+    filled.endsWith(after)
+    ? filled.slice(before.length, filled.length - after.length)
+    : null;
 }

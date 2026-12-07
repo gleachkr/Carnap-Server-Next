@@ -75,6 +75,20 @@ export interface RoleIndex {
 }
 
 /**
+ * The sort the constructor playing `role` yields, or `undefined` where the
+ * spec omits the role: the turnstile's is the judgement sort a proof line is
+ * read at, the context join's the sort of a context.
+ */
+export function sortYieldedBy(
+  lang: SurfaceLanguage,
+  role: string,
+): string | undefined {
+  const term = roleIndex(lang).termFor(role);
+
+  return term === null ? undefined : lang.spec.terms.get(term)?.returnSort;
+}
+
+/**
  * The sort a student's formula is read at: the one carrying
  * `@syntax role sentence`, or `undefined` where the spec says nothing.
  *

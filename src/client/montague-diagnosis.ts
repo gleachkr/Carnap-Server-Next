@@ -8,17 +8,21 @@ import { fillPlaceholder } from "./proof-search";
 
 /**
  * The page's search and compiler, as the Montague diagnosis pass takes them
- * (`aufbau-proof-montague/diagnose.ts`). The search's language server loads
- * on the first fill, so a theory with no side conditions never fetches it.
- * The pass's own compiles read `sorry!` as the warning it is: the pass
- * writes those lines itself, and only errors count.
+ * (`aufbau-proof-montague/diagnose.ts`), for an exercise that does or does
+ * not allow `sorry!`. The search's language server loads on the first fill,
+ * so a theory with no side conditions never fetches it. A `sorry!` reads as
+ * the exercise reads it, so a student's own is reported as the editor
+ * reports it; the pass sets aside the lines it admitted itself.
  */
-export const pageDiagnosisEngine: DiagnosisEngine<CompileDiagnostic> = {
-  async compile(mm0, proof) {
-    const compiler = await loadProofCompiler();
-    return readCompileResult(compiler.compile(mm0, proof), {
-      allowSorry: true,
-    }).problems;
-  },
-  fill: fillPlaceholder,
-};
+export function pageDiagnosisEngine(options: {
+  readonly allowSorry: boolean;
+}): DiagnosisEngine<CompileDiagnostic> {
+  return {
+    async compile(mm0, proof) {
+      const compiler = await loadProofCompiler();
+      return readCompileResult(compiler.compile(mm0, proof), options)
+        .problems;
+    },
+    fill: fillPlaceholder,
+  };
+}

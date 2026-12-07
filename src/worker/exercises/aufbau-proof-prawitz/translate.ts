@@ -71,7 +71,11 @@ import {
 } from "../../exercise-kit/proof/formulas";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
-import { assembleProofText } from "../../exercise-kit/proof/proof-text";
+import {
+  assembleProofText,
+  proofLineText,
+  sequentText,
+} from "../../exercise-kit/proof/proof-text";
 import type { PrawitzProofNode } from "./types";
 
 /** The structural problems this translator can report. */
@@ -327,16 +331,14 @@ export function prawitzToAuf(
 
     const formulas = contextFormulas(entries);
     contexts.set(walked.node.id, formulas);
-    const contextText =
-      formulas.length === 0 ? "_" : formulas.join(` ${contextSymbol} `);
-
     counter += 1;
     const label = `l${counter}`;
     owners.push({ nodeId: walked.node.id });
-    const sequent = `${contextText} ${sequentSymbol} ${walked.node.formula}`;
-    lines.push(
-      `${label}: $ ${sequent} $ by ${rules.rule(walked.node)} [${refs.join(", ")}]`,
-    );
+    const sequent = sequentText(formulas, walked.node.formula, {
+      contextSymbol,
+      sequentSymbol,
+    });
+    lines.push(proofLineText(label, sequent, rules.rule(walked.node), refs));
 
     // The root's sequent is the proof's statement; its variables are those of
     // the leaves in its context and of its own formula.
