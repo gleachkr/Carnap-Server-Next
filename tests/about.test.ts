@@ -67,6 +67,10 @@ describe("about page", () => {
           `href="https://github.com/gleachkr/Carnap-Server-Next/commit/${COMMIT}"`,
         );
         expect(html).toContain("<code>21c6dfc</code>");
+        // A sheet with one small job carries its title without the band.
+        expect(html).toContain(
+          '<header class="sheet-header plain"><h2>Carnap</h2>',
+        );
         // The way there is on every page with a footer.
         expect(html).toContain('class="footer-link" href="/about"');
       },

@@ -436,7 +436,7 @@ export function renderCourseGradebook(
     },
     <Sheet
       description={i18n.t(
-        "Scores on every published graded assignment. Practice scores are on each practice assignment's own page.",
+        "Practice scores are on each practice assignment's own page.",
       )}
       title={i18n.t("Course gradebook")}
     >
@@ -478,13 +478,13 @@ export function renderAssignmentGradebook(
       title,
     },
     <Sheet
-      description={
-        graded
-          ? i18n.t("Scores, status, and export controls for this assignment.")
-          : i18n.t(
+      {...(graded
+        ? {}
+        : {
+            description: i18n.t(
               "Practice scores are recorded, and do not count toward the course total.",
-            )
-      }
+            ),
+          })}
       title={title}
     >
       <AssignmentGradebookTable courseId={courseId} gradebook={gradebook} />
@@ -726,7 +726,7 @@ export function renderStudentAssignmentResults(
       context,
       { breadcrumb, title: i18n.t("Results") },
       resetNotes ?? (
-        <Sheet title={i18n.t("Results")}>
+        <Sheet band={false} title={i18n.t("Results")}>
           <EmptyState>
             {i18n.t("You have not submitted any work for this assignment.")}
           </EmptyState>
@@ -788,13 +788,6 @@ export function renderStudentAssignmentResults(
       )}
       {model.results.attempts.map((attempt) => (
         <Sheet
-          description={
-            model.results.workReleased
-              ? i18n.t(
-                  "Your answers, the expected results, and instructor comments.",
-                )
-              : undefined
-          }
           title={i18n.t("Attempt {ordinal}", { ordinal: attempt.ordinal })}
         >
           {attempt.entries.length === 0 ? (

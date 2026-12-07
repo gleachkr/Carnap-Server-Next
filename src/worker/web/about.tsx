@@ -52,7 +52,7 @@ export function renderAboutPage(
         // through; see `compileProse`.
         <Sheet className="about-text">{raw(model.page.html)}</Sheet>
       )}
-      <Sheet title="Carnap">
+      <Sheet band={false} title="Carnap">
         <p>
           {beforeSource}
           <a href={CARNAP_SOURCE_URL}>GitHub</a>

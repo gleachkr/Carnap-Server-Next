@@ -1357,17 +1357,6 @@ export function renderCourseList(
   model: CourseListViewModel,
 ): Response {
   const i18n = context.get("i18n");
-  // Whole sentences per branch rather than a sentence with a sentence spliced
-  // into it: the second half changes the first half's grammar in some
-  // languages, and a translator cannot see the seam from inside a fragment.
-  // A reader who cannot create courses is told nothing about it: for a
-  // student that is the ordinary state of affairs, and "you do not have
-  // permission" reads as though something has gone wrong with their account.
-  const description = model.canCreate
-    ? i18n.t(
-        "Courses where you have an active or historical membership. Use the row below the table to create a new course.",
-      )
-    : i18n.t("Courses where you have an active or historical membership.");
   const activeCourses = model.courses.filter(
     (entry) => entry.course.archivedAt === null,
   );
@@ -1383,7 +1372,6 @@ export function renderCourseList(
         <Notice>{message}</Notice>
       ))}
       <Sheet
-        description={description}
         footer={
           model.canCreate ? <CoursesCreateBar context={context} /> : undefined
         }
@@ -1579,12 +1567,7 @@ export function renderCourseDetail(
             {raw(model.course.description.html)}
           </Sheet>
         )}
-        <Sheet
-          description={i18n.t(
-            "Published assignments available to you in this course.",
-          )}
-          title={i18n.t("Assignments")}
-        >
+        <Sheet title={i18n.t("Assignments")}>
           <StudentAssignmentsTable
             assignments={model.assignments}
             courseId={model.course.id}
@@ -1608,12 +1591,7 @@ export function renderCourseDetail(
       <>
         {notices}
         {archivedNotice}
-        <Sheet
-          description={i18n.t(
-            "Published assignments in this course, with the submissions waiting for review and the scores recorded so far.",
-          )}
-          title={i18n.t("Grading")}
-        >
+        <Sheet title={i18n.t("Grading")}>
           <GradingTable
             assignments={model.assignments}
             courseId={model.course.id}
@@ -1672,9 +1650,6 @@ export function renderCourseDetail(
         rail={
           <>
             <Sheet
-              description={i18n.t(
-                "Draft and published assignment records for this course.",
-              )}
               footer={
                 <AssignmentCreateBar
                   context={context}
@@ -1705,9 +1680,6 @@ export function renderCourseDetail(
               />
             ) : null}
             <Sheet
-              description={i18n.t(
-                "Create and revoke links students can use to join this course.",
-              )}
               footer={
                 <EnrollmentCreateBar
                   context={context}

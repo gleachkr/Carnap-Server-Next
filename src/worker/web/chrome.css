@@ -87,16 +87,46 @@ input:disabled {
   margin: 0;
 }
 
-/* Compact buttons for dense rows: inline forms, a user record's account
-   line, and the button beside a footer's create bar (the Revisions footer's
-   "Create revision", the library's "Upload file"). */
+/* Compact buttons for dense rows: inline forms, and the button beside a
+   footer's create bar (the Revisions footer's "Create revision", the
+   library's "Upload file"). */
 .create-bar button,
-.record-line button,
 .create-actions > .button {
   font-size: 0.85rem;
   min-height: 0;
   padding: 0.4rem 0.8rem;
   margin: 0;
+}
+
+/* A word-sized action on a fact already on the page, drawn as the tables draw
+   their Grades and Scores links: link ink at the links' weight, no frame,
+   underlined on hover. The record's late policy and its Change, a user's
+   account state and Suspend, the profile's address and Change address, its
+   calendar link and Turn off. A form the reader fills in keeps a framed
+   submit, and so does a page's main action. Spacing comes from the line it
+   sits in, never from the action itself. */
+button.text-action {
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: inherit;
+  font-weight: 600;
+  min-height: 0;
+  padding: 0;
+}
+
+button.text-action:hover {
+  background: none;
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* The same word for an action that takes something away (suspending an
+   account), in the danger ink a framed danger button uses. */
+button.text-action.danger,
+button.text-action.danger:hover {
+  color: var(--red);
 }
 
 /* Buttons in a cell are compact: an icon, or a short inline action that has
@@ -252,12 +282,13 @@ table .create-bar button {
 }
 
 /* One button size across the account sheet: the compact size its footer's
-   Log out already has, so Save, an LMS's offer and Log out read as one set.
-   A table's row actions keep the app's text style, and a dialog's buttons
-   its own chrome — it is in the top layer, not the sheet — hence the
-   exclusions, under :where() so they add no specificity. */
+   Log out already has, so Save changes and Log out read as one set.
+   A table's row actions and the sheet's text actions keep the app's text
+   style, and a dialog's buttons its own chrome — it is in the top layer, not
+   the sheet — hence the exclusions, under :where() so they add no
+   specificity. */
 .profile-sheet .sheet-section
-  button:not(:where(table button, .modal-dialog button)) {
+  button:not(:where(table button, .modal-dialog button, .text-action)) {
   font-size: 0.85rem;
   min-height: 0;
   padding: 0.4rem 0.8rem;
@@ -534,6 +565,18 @@ table .create-bar button {
 
 .sheet-header .small {
   margin: 0;
+}
+
+/* A one-job sheet's title, set in the sheet rather than in a band: the body
+   follows it at the gap a heading keeps from its paragraph. */
+.sheet-header.plain {
+  background: none;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.sheet-header.plain + .sheet-section {
+  padding-top: 0.75rem;
 }
 
 .sheet-section + .sheet-section {

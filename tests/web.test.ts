@@ -939,6 +939,19 @@ describe("native web workflow", () => {
         `/instructor/assignments/${assignment.assignment.id}/attempts`,
       );
       expect(html).toContain("Save late policy");
+      // The late policy is a fact of the record, not a sheet of its own: a
+      // row in the fact list, its Change drawn as a word, before the strip.
+      expect(html).not.toContain("<h2>Late policy</h2>");
+      expect(html).toContain("<dt>Late policy</dt>");
+      expect(html).toContain(
+        '<button class="text-action" data-dialog-target="late-policy"',
+      );
+      expect(html.indexOf("<dt>Late policy</dt>")).toBeGreaterThan(
+        html.indexOf('class="fact-list"'),
+      );
+      expect(html.indexOf("<dt>Late policy</dt>")).toBeLessThan(
+        html.indexOf("link-strip"),
+      );
       expect(html).toContain("No students are enrolled in this course yet.");
       // The administrative sheets share a rail, with the content document in
       // its own column beside them on wide screens.
@@ -1883,18 +1896,14 @@ describe("course staff and student views", () => {
       const studentPage = await page(student, coursePath);
 
       expect(studentPage.status).toBe(200);
-      expect(studentPage.html).toContain(
-        "Published assignments available to you in this course.",
-      );
+      expect(studentPage.html).toContain("<h2>Assignments</h2>");
       expect(studentPage.html).not.toContain("course-view-switch");
 
       for (const staff of [instructor, assistant]) {
         const asStudent = await page(staff, `${coursePath}?view=student`);
 
         expect(asStudent.status).toBe(200);
-        expect(asStudent.html).toContain(
-          "Published assignments available to you in this course.",
-        );
+        expect(asStudent.html).toContain("<h2>Assignments</h2>");
         expect(asStudent.html).toContain(
           `<a href="${coursePath}/assignments/${assignmentId}">Week one homework</a>`,
         );

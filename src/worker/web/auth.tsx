@@ -141,7 +141,7 @@ export function renderLoginError(
   return renderShell(
     context,
     { status: model.status, title: i18n.t("Log in") },
-    <Sheet title={i18n.t("Account access")}>
+    <Sheet band={false} title={i18n.t("Account access")}>
       <ErrorSummary>{model.message}</ErrorSummary>
       <LoginForm
         email={model.email}
@@ -171,7 +171,7 @@ export function renderLoginConfirm(
   return renderShell(
     context,
     { title: i18n.t("Log in") },
-    <Sheet title={i18n.t("Account access")}>
+    <Sheet band={false} title={i18n.t("Account access")}>
       <p>{i18n.t("Log in to Carnap as {email}?", { email: model.email })}</p>
       <p class="small">
         {i18n.t(
@@ -196,7 +196,7 @@ export function renderLoginSent(
   return renderShell(
     context,
     { title: i18n.t("Check your email") },
-    <Sheet title={i18n.t("Check your email")}>
+    <Sheet band={false} title={i18n.t("Check your email")}>
       <Notice>{i18n.t("A login link has been created.")}</Notice>
       {localLoginLink === null ? null : (
         <p class="token">

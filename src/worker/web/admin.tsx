@@ -264,7 +264,10 @@ const AccountSection: FC<{
             method="post"
           >
             <CsrfInput context={context} />
-            <button class={suspending ? "danger" : "secondary"} type="submit">
+            <button
+              class={suspending ? "text-action danger" : "text-action"}
+              type="submit"
+            >
               {suspending
                 ? i18n.t("Suspend user")
                 : i18n.t("Reactivate user")}
@@ -769,7 +772,7 @@ export function renderAdminDashboard(
     <>
       {model.saved ? <Notice>{i18n.t("Change saved.")}</Notice> : null}
       <Sheet
-        description={i18n.t("Operational counts for the local installation.")}
+        sections={[<SearchForm />]}
         summary={<StatsSummary stats={model.stats} />}
         title={i18n.t("Platform summary")}
       >
@@ -803,25 +806,12 @@ export function renderAdminDashboard(
           ]}
         />
       </Sheet>
-      <Sheet
-        description={i18n.t(
-          "Find users by email or name before changing platform state.",
-        )}
-        title={i18n.t("User search")}
-      >
-        <SearchForm />
-      </Sheet>
       <RegistrationSheet
         canChange={model.can.changeSettings}
         context={context}
         settings={model.settings}
       />
-      <Sheet
-        description={i18n.t(
-          "Recent administrative actions with request IDs.",
-        )}
-        title={i18n.t("Recent audit activity")}
-      >
+      <Sheet title={i18n.t("Recent audit activity")}>
         <AuditTable directory={model.directory} events={model.auditEvents} />
       </Sheet>
     </>,
@@ -837,14 +827,13 @@ export function renderAdminUsers(
   return renderShell(
     context,
     { breadcrumb: [adminCrumb(i18n)], title: i18n.t("User search") },
-    <>
-      <Sheet title={i18n.t("Search")}>
-        <SearchForm query={model.query} />
-      </Sheet>
-      <Sheet title={i18n.t("Results")}>
-        <UsersTable users={model.users} />
-      </Sheet>
-    </>,
+    <Sheet
+      sections={[
+        <SearchForm query={model.query} />,
+        <UsersTable users={model.users} />,
+      ]}
+      title={i18n.t("User search")}
+    />,
   );
 }
 
@@ -981,10 +970,7 @@ export function renderAdminAudit(
   return renderShell(
     context,
     { breadcrumb: [adminCrumb(i18n)], title: i18n.t("Admin audit log") },
-    <Sheet
-      description={i18n.t("The most recent administrative audit events.")}
-      title={i18n.t("Audit events")}
-    >
+    <Sheet title={i18n.t("Audit events")}>
       <AuditTable directory={directory} events={events} />
     </Sheet>,
   );
@@ -997,7 +983,7 @@ export function renderBootstrap(context: Context<AppBindings>): Response {
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       {bootstrapConfigured(context.env.ADMIN_BOOTSTRAP_TOKEN) ? (
         <>
           <p>

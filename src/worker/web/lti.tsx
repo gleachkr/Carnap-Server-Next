@@ -33,7 +33,7 @@ export function renderLtiError(
   return renderShell(
     context,
     { status: options.status, title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <ErrorSummary>{options.message}</ErrorSummary>
       <p class="small">
         {i18n.t("Error code {code} · request {requestId}", {
@@ -64,7 +64,7 @@ export function renderLtiLinkPending(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <Notice>
         {i18n.t(
           "A Carnap account already exists for {email}. We sent a confirmation link to that address — open it to connect your LMS identity to the account, then launch again from your LMS.",
@@ -102,7 +102,7 @@ export function renderLtiLinkConfirm(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <p>
         {i18n.t(
           "An LMS launch from {platform} wants to connect to the Carnap account for {email}. If this was you, confirm the link below; if not, close this page and nothing will be linked.",
@@ -221,7 +221,7 @@ export function renderLtiDeepLinkReturn(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <p>{i18n.t("Sending your selection back to the LMS…")}</p>
       {/* Submitted for the reader by the shell script, which looks for this id.
           The button is what happens when that never runs. */}
@@ -244,7 +244,7 @@ export function renderLtiLinkConfirmed(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <Notice>
         {i18n.t(
           "Your {platform} identity is now connected to the Carnap account for {email}. Return to your LMS and launch again to sign in.",

@@ -25,7 +25,7 @@ export function renderEmailChangeConfirm(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <p>
         {model.fromEmail === null
           ? i18n.t("Give your Carnap account the address {new}?", {
@@ -59,7 +59,7 @@ export function renderEmailUndo(
   return renderShell(
     context,
     { title },
-    <Sheet title={title}>
+    <Sheet band={false} title={title}>
       <p>
         {i18n.t(
           "The email address of the Carnap account that used {old} was changed to {new}.",
@@ -95,6 +95,7 @@ export function renderEmailLinkFailure(
     context,
     { status: model.status, title },
     <Sheet
+      band={false}
       footer={<a href="/login">{i18n.t("Go to sign-in")}</a>}
       title={title}
     >

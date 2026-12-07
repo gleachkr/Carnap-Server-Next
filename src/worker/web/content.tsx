@@ -1168,15 +1168,6 @@ export function renderContentLibrary(
   },
 ): Response {
   const i18n = context.get("i18n");
-  // Whole sentences per branch rather than a sentence with a clause spliced
-  // into it, as on the courses list: the second half changes the first half's
-  // grammar in some languages, and a translator cannot see the seam from
-  // inside a fragment.
-  const description = model.canAuthor
-    ? i18n.t("Reusable content records owned by your account.")
-    : i18n.t(
-        "Reusable content records owned by your account. You do not have permission to write content.",
-      );
 
   const activeItems = model.items.filter((item) => item.archivedAt === null);
   const archivedItems = model.items.filter(
@@ -1191,7 +1182,14 @@ export function renderContentLibrary(
         <Notice>{message}</Notice>
       ))}
       <Sheet
-        description={description}
+        // A reader who cannot author is told why there is no create bar.
+        {...(model.canAuthor
+          ? {}
+          : {
+              description: i18n.t(
+                "You do not have permission to write content.",
+              ),
+            })}
         footer={
           model.canAuthor ? (
             <ContentItemCreateBar context={context} />

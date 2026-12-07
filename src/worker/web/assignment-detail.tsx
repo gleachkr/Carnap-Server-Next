@@ -1064,10 +1064,15 @@ function assignmentRecordFacts(
  */
 const AssignmentRecordFacts: FC<{
   readonly assignment: Assignment;
+  readonly latePolicy?: Child;
   readonly lmsActivities: readonly LtiResourceLink[];
-}> = ({ assignment, lmsActivities }) => {
+}> = ({ assignment, latePolicy, lmsActivities }) => {
   const i18n = useI18n();
-  const { facts, unset } = assignmentRecordFacts(i18n, assignment);
+  const { facts: recorded, unset } = assignmentRecordFacts(i18n, assignment);
+  const facts =
+    latePolicy === undefined
+      ? recorded
+      : [...recorded, { label: i18n.t("Late policy"), value: latePolicy }];
   const items =
     lmsActivities.length === 0
       ? facts
@@ -1463,9 +1468,7 @@ const AttemptBriefing: FC<{
 
   return (
     <Sheet
-      description={i18n.t(
-        "Review the details, then start your attempt. The questions appear once you begin.",
-      )}
+      description={i18n.t("The questions appear once you start.")}
       summary={
         <SummaryStrip
           items={attemptBriefingItems(
@@ -2358,12 +2361,13 @@ const OverrideSheet: FC<{
 };
 
 /**
- * The late policy as the sentence a student reads, with the form that
- * changes it behind a button. The four fields were always open under the
- * roster, though the policy is set once and seldom touched again; what an
- * instructor wants at a glance is what lateness costs now.
+ * The late policy as a fact in the assignment record: the sentence a student
+ * reads, then a word-sized Change that opens the form. The policy is set once
+ * and seldom touched again, so it sits with the other facts rather than in a
+ * sheet of its own, and its control is drawn like the tables' Grades and
+ * Scores links rather than as a framed button that would heighten the row.
  */
-const LatePolicySheet: FC<{
+const LatePolicyFact: FC<{
   readonly assignmentId: string;
   readonly context: Context<AppBindings>;
   readonly courseId: string;
@@ -2373,13 +2377,11 @@ const LatePolicySheet: FC<{
   const dialogId = "late-policy";
 
   return (
-    <Sheet title={i18n.t("Late policy")}>
-      <div class="record-line">
-        <p>{latePenaltyText(i18n, policy) ?? i18n.t("No late penalty.")}</p>
-        <button class="secondary" data-dialog-target={dialogId} type="button">
-          {i18n.t("Change")}
-        </button>
-      </div>
+    <>
+      {latePenaltyText(i18n, policy) ?? i18n.t("No late penalty.")}{" "}
+      <button class="text-action" data-dialog-target={dialogId} type="button">
+        {i18n.t("Change")}
+      </button>
       <ModalDialog id={dialogId} title={i18n.t("Late policy")}>
         <LatePolicyForm
           assignmentId={assignmentId}
@@ -2388,7 +2390,7 @@ const LatePolicySheet: FC<{
           policy={policy}
         />
       </ModalDialog>
-    </Sheet>
+    </>
   );
 };
 
@@ -3568,7 +3570,6 @@ export function renderNewAssignmentPage(
       cancelHref={parent.href}
       context={context}
       courseId={courseId}
-      description={i18n.t("Create a draft before publishing it to students.")}
       revisions={revisions}
       title={i18n.t("Assignment draft")}
     />,
@@ -3656,13 +3657,13 @@ export function renderEditAssignmentPage(
       cancelHref={parent.href}
       context={context}
       courseId={model.courseId}
-      description={
-        published
-          ? i18n.t(
-              "Scheduling and presentation can be changed after publishing. Content and grading type stay fixed.",
-            )
-          : i18n.t("Only draft assignments can be changed in place.")
-      }
+      {...(published
+        ? {
+            description: i18n.t(
+              "Content and grading type are fixed once published.",
+            ),
+          }
+        : {})}
       revisions={model.revisions}
       submitLabel={
         published ? i18n.t("Save settings") : i18n.t("Save assignment")
@@ -4131,22 +4132,14 @@ export function renderInstructorAssignmentPage(
   // live is the natural order to work in, not something to be made to wait for.
   const policyControls =
     assignment.assessmentMode === "graded" ? (
-      <>
-        <OverrideSheet
-          assignmentId={assignment.id}
-          context={context}
-          courseId={courseId}
-          directory={model.directory}
-          overrides={model.overrides}
-          students={model.students}
-        />
-        <LatePolicySheet
-          assignmentId={assignment.id}
-          context={context}
-          courseId={courseId}
-          policy={model.latePolicy}
-        />
-      </>
+      <OverrideSheet
+        assignmentId={assignment.id}
+        context={context}
+        courseId={courseId}
+        directory={model.directory}
+        overrides={model.overrides}
+        students={model.students}
+      />
     ) : null;
   const correctionControls =
     assignment.state === "published" ? (
@@ -4178,6 +4171,18 @@ export function renderInstructorAssignmentPage(
     sections: [
       <AssignmentRecordFacts
         assignment={assignment}
+        {...(assignment.assessmentMode === "graded"
+          ? {
+              latePolicy: (
+                <LatePolicyFact
+                  assignmentId={assignment.id}
+                  context={context}
+                  courseId={courseId}
+                  policy={model.latePolicy}
+                />
+              ),
+            }
+          : {})}
         lmsActivities={model.lmsActivities}
       />,
       workLinks.length > 0 ? <LinkStrip links={workLinks} /> : null,

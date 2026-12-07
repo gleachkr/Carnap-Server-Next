@@ -514,8 +514,14 @@ function hasContent(child: Child): boolean {
  * body section of its own, divided from the next by a full-width rule, rather
  * than one body with the parts run together. An empty entry is skipped, so a
  * section that has nothing to show this time can be passed as `null`.
+ *
+ * The title sits in a tinted band, which marks where a table, ledger or long
+ * form starts. A sheet with one small job — a line and a button, a single
+ * field, a message — passes `band={false}` and opens with its title in the
+ * sheet itself, so it does not weigh as much as the gradebook beside it.
  */
 export const Sheet: FC<{
+  readonly band?: boolean;
   readonly children?: Child;
   readonly className?: string;
   readonly description?: Child;
@@ -526,6 +532,7 @@ export const Sheet: FC<{
   readonly summary?: Child;
   readonly title?: string;
 }> = ({
+  band = true,
   children,
   className,
   description,
@@ -543,7 +550,7 @@ export const Sheet: FC<{
       id={id}
     >
       {title === undefined ? null : (
-        <header class="sheet-header">
+        <header class={band ? "sheet-header" : "sheet-header plain"}>
           <h2>{title}</h2>
           {description === undefined ? null : (
             <p class="small">{description}</p>

@@ -247,7 +247,7 @@ export function renderErrorPage(
   return renderShell(
     context,
     { status: options.status, title: heading },
-    <Sheet title={heading}>
+    <Sheet band={false} title={heading}>
       <ErrorSummary>{options.message}</ErrorSummary>
       <p class="error-next">{next}</p>
     </Sheet>,

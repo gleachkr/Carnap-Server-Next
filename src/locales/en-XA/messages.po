@@ -1901,6 +1901,10 @@ msgstr ""
 msgid "Content"
 msgstr ""
 
+#: src/worker/web/assignment-detail.tsx
+msgid "Content and grading type are fixed once published."
+msgstr ""
+
 #: src/worker/web/labels.ts
 msgid "Content author"
 msgstr ""
@@ -2225,14 +2229,6 @@ msgid "Courses that have been archived. They keep all your work — open one to 
 msgstr ""
 
 #: src/worker/web/courses.tsx
-msgid "Courses where you have an active or historical membership."
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Courses where you have an active or historical membership. Use the row below the table to create a new course."
-msgstr ""
-
-#: src/worker/web/courses.tsx
 msgid "Courses you have archived. They keep all their data and can be returned to the active list at any time."
 msgstr ""
 
@@ -2243,14 +2239,6 @@ msgstr ""
 
 #: src/worker/routes/assignments.ts
 msgid "Create a content revision before creating an assignment."
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Create a draft before publishing it to students."
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Create and revoke links students can use to join this course."
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
@@ -2471,10 +2459,6 @@ msgstr ""
 
 #: src/worker/web/labels.ts
 msgid "Draft"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Draft and published assignment records for this course."
 msgstr ""
 
 #: src/worker/routes/assignments.ts
@@ -2971,10 +2955,6 @@ msgstr ""
 
 #: src/worker/web/admin.tsx
 msgid "Find user"
-msgstr ""
-
-#: src/worker/web/admin.tsx
-msgid "Find users by email or name before changing platform state."
 msgstr ""
 
 #: src/worker/web/courses.tsx
@@ -4309,10 +4289,6 @@ msgstr ""
 msgid "Only course instructors can choose Carnap content from the LMS."
 msgstr ""
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Only draft assignments can be changed in place."
-msgstr ""
-
 #: src/worker/application/assignments.ts
 msgid "Only draft assignments can be deleted."
 msgstr ""
@@ -4423,10 +4399,6 @@ msgstr ""
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/student-course.tsx
 msgid "Opens {when}"
-msgstr ""
-
-#: src/worker/web/admin.tsx
-msgid "Operational counts for the local installation."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -4633,6 +4605,10 @@ msgid "Practice scores and submission review, not counted toward the course tota
 msgstr ""
 
 #: src/worker/web/gradebook.tsx
+msgid "Practice scores are on each practice assignment's own page."
+msgstr ""
+
+#: src/worker/web/gradebook.tsx
 msgid "Practice scores are recorded, and do not count toward the course total."
 msgstr ""
 
@@ -4761,16 +4737,8 @@ msgstr ""
 msgid "Published assignment corrections"
 msgstr ""
 
-#: src/worker/web/courses.tsx
-msgid "Published assignments available to you in this course."
-msgstr ""
-
 #: src/worker/application/assignments.ts
 msgid "Published assignments can only be repointed to a revision of the same content item."
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Published assignments in this course, with the submissions waiting for review and the scores recorded so far."
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
@@ -4820,10 +4788,6 @@ msgstr ""
 #: src/worker/exercises/model/strings.ts
 #: src/worker/exercises/translation/strings.ts
 msgid "Reads as {formula}"
-msgstr ""
-
-#: src/worker/web/admin.tsx
-msgid "Recent administrative actions with request IDs."
 msgstr ""
 
 #: src/worker/web/admin.tsx
@@ -5006,7 +4970,6 @@ msgstr ""
 msgid "Result"
 msgstr ""
 
-#: src/worker/web/admin.tsx
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/gradebook.tsx
 msgid "Results"
@@ -5024,14 +4987,6 @@ msgstr ""
 msgid "Returning to your LMS"
 msgstr ""
 
-#: src/worker/web/content.tsx
-msgid "Reusable content records owned by your account."
-msgstr ""
-
-#: src/worker/web/content.tsx
-msgid "Reusable content records owned by your account. You do not have permission to write content."
-msgstr ""
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Review attempts"
 msgstr ""
@@ -5039,10 +4994,6 @@ msgstr ""
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
 msgid "Review submissions"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Review the details, then start your attempt. The questions appear once you begin."
 msgstr ""
 
 #: src/worker/web/labels.ts
@@ -5284,10 +5235,6 @@ msgid "Schedule"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
-msgid "Scheduling and presentation can be changed after publishing. Content and grading type stay fixed."
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/gradebook.tsx
 #: src/worker/web/student-course.tsx
 msgid "Score"
@@ -5331,16 +5278,8 @@ msgstr ""
 msgid "Scores have already been recorded on this assignment. A correction keeps each recorded score and the points it was graded out of; assignment totals will count every exercise at the new revision's points."
 msgstr ""
 
-#: src/worker/web/gradebook.tsx
-msgid "Scores on every published graded assignment. Practice scores are on each practice assignment's own page."
-msgstr ""
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Scores, export, and submission review"
-msgstr ""
-
-#: src/worker/web/gradebook.tsx
-msgid "Scores, status, and export controls for this assignment."
 msgstr ""
 
 #: src/worker/web/admin.tsx
@@ -6307,10 +6246,6 @@ msgstr ""
 msgid "The mark beside the Submit button shows whether the proof checks. A line with an error is underlined. Hover it to read what is wrong, or press F8 to go to it: the error then stays below the proof while you fix it."
 msgstr ""
 
-#: src/worker/web/admin.tsx
-msgid "The most recent administrative audit events."
-msgstr ""
-
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "The name {name} does not meet {rule}'s restriction."
 msgstr ""
@@ -6333,6 +6268,10 @@ msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "The proof engine couldn't read this proof — check for unexpected characters."
+msgstr ""
+
+#: src/worker/web/assignment-detail.tsx
+msgid "The questions appear once you start."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -7721,6 +7660,10 @@ msgid "You could have won. The choice that lost the game is marked: take it back
 msgstr ""
 
 #: src/worker/web/content.tsx
+msgid "You do not have permission to write content."
+msgstr ""
+
+#: src/worker/web/content.tsx
 msgid "You do not own any content items."
 msgstr ""
 
@@ -7832,20 +7775,12 @@ msgstr ""
 msgid "Your {platform} identity is now connected to the Carnap account for {email}. Return to your LMS and launch again to sign in."
 msgstr ""
 
-#: src/worker/web/profile.tsx
-msgid "Your account details and preferences."
-msgstr ""
-
 #: src/worker/exercises/multiple-choice/read-only-view.ts
 msgid "Your answer"
 msgstr ""
 
 #: src/worker/web/gradebook.tsx
 msgid "Your answers and any instructor comments for this assignment will be shown here once your instructor releases them."
-msgstr ""
-
-#: src/worker/web/gradebook.tsx
-msgid "Your answers, the expected results, and instructor comments."
 msgstr ""
 
 #: src/worker/web/profile.tsx

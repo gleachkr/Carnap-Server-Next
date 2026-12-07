@@ -145,7 +145,6 @@ export function renderProfile(
       )}
       <Sheet
         className="profile-sheet"
-        description={i18n.t("Your account details and preferences.")}
         footer={
           <form action="/logout" class="logout-form" method="post">
             <CsrfInput context={context} />
@@ -341,7 +340,7 @@ function EmailSection({
           {email.email ?? i18n.t("No email address yet")}
         </p>
         <button
-          class="ghost"
+          class="text-action"
           data-dialog-target={EMAIL_CHANGE_DIALOG_ID}
           type="button"
         >
@@ -388,7 +387,7 @@ function EmailSection({
               <strong>{alternative.email}</strong>
               {after}
             </p>
-            <button class="ghost" type="submit">
+            <button class="text-action" type="submit">
               {i18n.t("Use that instead")}
             </button>
           </form>
@@ -465,7 +464,7 @@ function CalendarSection({
       <div class="profile-actions">
         <form action="/profile/calendar" method="post">
           <CsrfInput context={context} />
-          <button class="ghost" type="submit">
+          <button class="text-action" type="submit">
             {feed === null
               ? i18n.t("Make a calendar link")
               : i18n.t("Make a new link")}
@@ -474,7 +473,7 @@ function CalendarSection({
         {feed === null ? null : (
           <form action="/profile/calendar/off" method="post">
             <CsrfInput context={context} />
-            <button class="ghost" type="submit">
+            <button class="text-action" type="submit">
               {i18n.t("Turn off")}
             </button>
           </form>
