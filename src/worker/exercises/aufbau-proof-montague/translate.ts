@@ -61,6 +61,22 @@
  * last line. With neither, the Show line is **unclosed**, an error on that
  * line (the old Carnap's "open subproof").
  *
+ * **Implicit boxes.** A line citing a rule the theory marks
+ * `montague.implicit-box` (KM's EI) opens a box the student does not see: its
+ * hypothesis joins the context of that line and every later one. The format
+ * does not know what the hypothesis is. It writes a named unknown of the sort
+ * the theory marks `montague.implicit-hypothesis` (`?h3`, from that sort's
+ * `@unknown` prefix), and the opening
+ * rule's own conclusion fills it (`∃xφ → φc` in KM); the engine solves a name
+ * once for the whole proof. Each such box closes at the end of the proof,
+ * newest first, by the hidden rule its `montague.closed-by.<rule>` names, which
+ * may drop the hypothesis only where nothing else mentions its witness. That
+ * is the whole-derivation condition the book states, checked by the engine:
+ * one witness for two existentials, or a generalization over a witness, leaves
+ * a hypothesis no closer can drop. The closers are tried but never reported
+ * (`MontagueLineSpan.quiet`): while the proof is unfinished they fail for no
+ * fault of the student's, and the empty mark says enough.
+ *
  * The end of the text is not something the student wrote, so it never makes a
  * claim: a box still open there is work in progress and nothing about it is
  * reported. Where the end closes it by rule, the closing is still tried, so a
@@ -99,6 +115,7 @@ export type MontagueDiagnosticCode =
   | "closing_rule_on_line"
   | "inaccessible_reference"
   | "inconsistent_indentation"
+  | "instance_not_new"
   | "missing_justification"
   | "missing_rule"
   | "missing_show_formula"
@@ -145,6 +162,9 @@ export interface MontagueLineSpan extends ProofLineSpan {
   /** The line the compiler's complaint belongs on: an ordinary line, or the
    *  closing line that justifies a Show line's step. */
   readonly sourceLine: number;
+  /** An implicit box's hidden closer, whose compiler problems the editor does
+   *  not report. */
+  readonly quiet?: true;
 }
 
 export interface TranslatedMontagueProof {
@@ -169,7 +189,70 @@ export interface TranslatedMontagueProof {
   readonly ruleProblems: readonly MontagueRuleProblem[];
   /** What the last emitted step asserts; `null` when nothing was emitted. */
   readonly statement: ProofStatement | null;
+  /** The emitted steps, one per `.auf` line and in `lineSpans` order, as
+   *  data: what `diagnose.ts` rewrites to find what to report. */
+  readonly steps: readonly MontagueStep[];
+  /** The named unknowns the steps hold, each with the line meant to solve
+   *  it. */
+  readonly unknowns: readonly MontagueUnknown[];
 }
+
+/** One emitted `.auf` line: `label: $ context ⊢ formula $ by rule [citations]`. */
+export interface MontagueStep {
+  readonly citations: readonly string[];
+  /** Engine text of each context formula, named unknowns included. */
+  readonly context: readonly string[];
+  readonly formula: string;
+  readonly label: string;
+  readonly rule: string;
+}
+
+/**
+ * A named unknown in the proof text: an implicit box's hypothesis (`?h3`)
+ * or a box's hidden assumption (`?k5`, ND's new world). The engine solves it
+ * from one line, `filler`; while that line fails it stays unsolved, and the
+ * engine checks nothing that depends on it.
+ */
+export interface MontagueUnknown {
+  /** The hidden closers that drop it from the context (an implicit box's);
+   *  none for a hidden assumption, which its box's own closing drops. */
+  readonly closers: readonly string[];
+  /** The line whose statement fills it: the implicit box's opening line, or
+   *  the closing step of the box that assumes it. */
+  readonly filler: string;
+  /** The quiet line stating a hidden assumption (`Γ, ?k ⊢ ?k`), which goes
+   *  with it; `null` for an implicit box's hypothesis. */
+  readonly hiddenLine: string | null;
+  readonly name: string;
+  /** The line whose error says it came back unsolved: the hidden line, or
+   *  the opening line. */
+  readonly signal: string;
+  /** Whether it is a hidden assumption, which a side condition may rest on. */
+  readonly world: boolean;
+}
+
+/** The `.auf` line a step is written as. */
+export function montagueStepText(
+  step: MontagueStep,
+  notations: Pick<MontagueNotations, "contextSymbol" | "sequentSymbol">,
+): string {
+  const context =
+    step.context.length === 0
+      ? "_"
+      : step.context.join(` ${notations.contextSymbol} `);
+  const citations =
+    step.rule === ADMITTED_RULE && step.citations.length === 0
+      ? ""
+      : ` [${step.citations.join(", ")}]`;
+  return `${step.label}: $ ${context} ${notations.sequentSymbol} ${step.formula} $ by ${step.rule}${citations}`;
+}
+
+/** The engine's admission, which `diagnose.ts` writes in a student's place. */
+export const ADMITTED_RULE = "sorry!";
+
+/** What the format writes where a side condition's premise goes, for the
+ *  search to fill. */
+export const SIDE_CONDITION_SLOT = "exact?";
 
 /** What the theory says, by role, that a Montague proof needs to know. */
 export interface MontagueNotations {
@@ -244,6 +327,16 @@ export interface MontagueBoxRules {
    */
   readonly fallbacks: ReadonlyMap<string, string>;
   /**
+   * The rules whose lines open an implicit box (`montague.implicit-box`), each
+   * with the hidden rule that closes it (`montague.closed-by.<rule>`).
+   */
+  readonly implicitBoxes: ReadonlyMap<string, string>;
+  /**
+   * The rules that must instantiate to a name or variable no earlier line
+   * holds, free or bound (`montague.new-instance`: KM's EI).
+   */
+  readonly newInstance: ReadonlySet<string>;
+  /**
    * Whether premise lines (the `premise` role's rule) must open the proof,
    * before any other line (`montague.premises-at-top` on the turnstile's
    * sort: Bonevac, as the old Carnap reads him). Otherwise a premise line may
@@ -251,6 +344,31 @@ export interface MontagueBoxRules {
    */
   readonly premisesAtTop: boolean;
   readonly shapes: ReadonlyMap<string, BoxRuleShape>;
+  /**
+   * The `@unknown` prefix of the sort marked `montague.implicit-hypothesis`: an implicit box's
+   * hypothesis is written as a named unknown with it (`?h3`), for the opening
+   * rule to fill. Without one, no implicit box opens.
+   */
+  readonly hypothesisPrefix: string | null;
+  /**
+   * The premises of each rule the student does not cite, by index from 0
+   * (`@syntax role side-condition.<n>`, counting from 1): the format infers
+   * each from the lines in reach. A rule's shape leaves them out.
+   */
+  readonly sideConditions: ReadonlyMap<string, readonly number[]>;
+  /**
+   * The rules with a bound binder, which discharge a name of their own (ND's
+   * new world, UD's variable). An implicit box inside a box such a rule
+   * closes is discharged just before it, not after.
+   */
+  readonly eigenRules: ReadonlySet<string>;
+  /**
+   * Box rules whose box assumes something no line of it states
+   * (`@syntax role montague.hidden-assumption`: ND's new world, `⊤ / i . n`),
+   * with how many: each enters the box's context as a named unknown the
+   * rule's own premise fills, as an implicit box's hypothesis does.
+   */
+  readonly hiddenAssumptions: ReadonlyMap<string, number>;
 }
 
 export interface MontagueReaders {
@@ -1053,6 +1171,41 @@ export function montagueToAuf(
     }
   }
 
+  // A new instance: what the line holds beyond the line it cites must occur on
+  // no earlier line, free or bound (the old Carnap's
+  // `montagueNewExistentialConstraint`); a line adding nothing has
+  // instantiated to something already there. Only refused, never relied on:
+  // the engine's own closer is what keeps a reused witness from proving
+  // anything, so a forged certificate gains nothing by skipping this.
+  for (const line of lines) {
+    if (
+      line.kind !== "line" ||
+      boxRules?.newInstance.has(line.rule) !== true ||
+      line.variables === null
+    ) {
+      continue;
+    }
+    const cited =
+      line.refs.length === 1 ? lines[(line.refs[0] ?? 0) - 1] : undefined;
+    if (cited === undefined || cited.variables === null) {
+      continue;
+    }
+    const before = new Set(cited.variables.map((one) => one.name));
+    const added = line.variables.filter((one) => !before.has(one.name));
+    const earlier = new Set(
+      lines
+        .slice(0, line.step - 1)
+        .flatMap((one) => (one.variables ?? []).map((v) => v.name)),
+    );
+    if (added.length === 0 || added.some((one) => earlier.has(one.name))) {
+      diagnostics.push({
+        code: "instance_not_new",
+        params: { rule: line.rule },
+        sourceLine: line.sourceLine,
+      });
+    }
+  }
+
   // The outermost context: the goal's premises, or — with no goal — the
   // premises the proof's own `PR` lines state.
   const outermost =
@@ -1062,6 +1215,11 @@ export function montagueToAuf(
         ? []
         : [premises];
 
+  // A box's hidden assumptions, by its scope: what its closing rule's premise
+  // assumes that no line of the box states (ND's new world). Filled before
+  // any line is written, from the box's closing (below).
+  const hiddenByScope = new Map<number, readonly string[]>();
+
   const contextOf = (scopePath: readonly number[]): string[] => {
     const seen = new Set<string>();
     const formulas: string[] = [];
@@ -1069,7 +1227,10 @@ export function montagueToAuf(
     for (const [depth, scope] of scopePath.entries()) {
       for (const formula of depth === 0
         ? outermost
-        : (scopeAssumptions.get(scope) ?? [])) {
+        : [
+            ...(scopeAssumptions.get(scope) ?? []),
+            ...(hiddenByScope.get(scope) ?? []),
+          ]) {
         if (!seen.has(formula)) {
           seen.add(formula);
           formulas.push(formula);
@@ -1087,10 +1248,93 @@ export function montagueToAuf(
     }
   }
 
-  const bodyLines: string[] = [];
-  const owners: { sourceLine: number }[] = [];
-  let statement: ProofStatement | null = null;
+  // Implicit boxes, in the order they open: each line citing an implicit-box
+  // rule, with the hypothesis it adds to its own context and every later one,
+  // a named unknown its own rule fills.
+  const hidden: {
+    readonly closer: string;
+    readonly hypothesis: string;
+    readonly scopePath: readonly number[];
+    readonly sourceLine: number;
+    readonly step: number;
+  }[] = [];
+  const prefix = boxRules?.hypothesisPrefix ?? null;
+  for (const line of lines) {
+    const closer =
+      line.kind === "line"
+        ? boxRules?.implicitBoxes.get(line.rule)
+        : undefined;
+    if (closer !== undefined && prefix !== null) {
+      hidden.push({
+        closer,
+        hypothesis: `${prefix}h${line.step}`,
+        scopePath: line.scopePath,
+        sourceLine: line.sourceLine,
+        step: line.step,
+      });
+    }
+  }
 
+  const steps: MontagueStep[] = [];
+  const owners: { quiet?: true; sourceLine: number }[] = [];
+  let statement: ProofStatement | null = null;
+  /** Every step `emit` wrote, with its context, for the closers at the end. */
+  const emitted: {
+    readonly formula: string;
+    readonly formulas: readonly string[];
+    readonly label: string;
+  }[] = [];
+
+  const write = (
+    label: string,
+    formulas: readonly string[],
+    formula: string,
+    rule: string,
+    citations: readonly string[],
+    owner: { quiet?: true; sourceLine: number },
+  ): void => {
+    steps.push({ citations, context: formulas, formula, label, rule });
+    owners.push(owner);
+    const context =
+      formulas.length === 0
+        ? "_"
+        : formulas.join(` ${notations.contextSymbol} `);
+    statement = {
+      text: `${context} ${notations.sequentSymbol} ${formula}`,
+      variables: unionVariables(
+        [...formulas, formula].map((one) => variablesOf.get(one) ?? null),
+      ),
+    };
+  };
+
+  /** The citations of a line by `rule`: the ones written, with an `exact?`
+   *  at the place of each side condition, for the engine's search to fill
+   *  from what is in reach before the proof is compiled. */
+  const citationsOf = (rule: string, refs: readonly number[]): string[] => {
+    const written = refs.map((ref) => `l${ref}`);
+    const sides = new Set(boxRules?.sideConditions.get(rule) ?? []);
+    if (sides.size === 0) {
+      return written;
+    }
+    const all: string[] = [];
+    let next = 0;
+    for (let index = 0; index < written.length + sides.size; index += 1) {
+      if (sides.has(index)) {
+        all.push(SIDE_CONDITION_SLOT);
+      } else {
+        all.push(written[next] ?? "");
+        next += 1;
+      }
+    }
+    return all;
+  };
+
+  /** The implicit boxes open where the walk has reached, oldest first: each
+   *  opens at its line and is discharged where its explicit box closes. */
+  const active: (typeof hidden)[number][] = [];
+
+  /** Emit step `label`: its context is its scope's, and the hypotheses of the
+   *  implicit boxes open at this point. */
   const emit = (
     label: number,
     scopePath: readonly number[],
@@ -1099,22 +1343,15 @@ export function montagueToAuf(
     refs: readonly number[],
     sourceLine: number,
   ): void => {
-    const formulas = contextOf(scopePath);
-    const context =
-      formulas.length === 0
-        ? "_"
-        : formulas.join(` ${notations.contextSymbol} `);
-    const sequent = `${context} ${notations.sequentSymbol} ${formula}`;
-    const citations = refs.map((ref) => `l${ref}`).join(", ");
+    const formulas = [
+      ...contextOf(scopePath),
+      ...active.map((box) => box.hypothesis),
+    ];
 
-    bodyLines.push(`l${label}: $ ${sequent} $ by ${rule} [${citations}]`);
-    owners.push({ sourceLine });
-    statement = {
-      text: sequent,
-      variables: unionVariables(
-        [...formulas, formula].map((one) => variablesOf.get(one) ?? null),
-      ),
-    };
+    emitted.push({ formula, formulas, label: `l${label}` });
+    write(`l${label}`, formulas, formula, rule, citationsOf(rule, refs), {
+      sourceLine,
+    });
   };
 
   // A box closing without a closing line cites what its rule's shape says
@@ -1236,29 +1473,194 @@ export function montagueToAuf(
     return { refs: head.refs, rule: closing.rule };
   };
 
+  // Each box's closing, read once: its rule and what it cites, before any
+  // line is written, since a box's hidden assumptions follow from them.
+  const impliedFor = new Map<
+    ImplicitClosing,
+    { refs: number[]; rule: string } | null
+  >();
+  for (const closing of implicitClosings) {
+    impliedFor.set(closing, impliedCitations(closing));
+  }
+  // A box rule's hidden assumptions: named unknowns in the box's context,
+  // which the rule's premise fills when the box closes.
+  const boxes: { boxPath: readonly number[]; rule: string; show: number }[] =
+    [];
+  for (const line of lines) {
+    if (line.kind === "closing" && line.closes !== null) {
+      boxes.push({
+        boxPath: line.scopePath,
+        rule: line.rule,
+        show: line.closes,
+      });
+    }
+  }
+  for (const closing of implicitClosings) {
+    const read = impliedFor.get(closing);
+    if (read !== null && read !== undefined) {
+      boxes.push({
+        boxPath: closing.boxPath,
+        rule: read.rule,
+        show: closing.showStep,
+      });
+    }
+  }
+  // Each is also written as a quiet assumption line at the top of its box,
+  // which a side condition's `exact?` can then cite as it would any line.
+  const hiddenLinesAt = new Map<
+    number,
+    { readonly boxPath: readonly number[]; readonly names: readonly string[] }
+  >();
+  for (const box of boxes) {
+    const scope = box.boxPath.at(-1);
+    const count = boxRules?.hiddenAssumptions.get(box.rule) ?? 0;
+    if (scope !== undefined && count > 0 && prefix !== null) {
+      const names = Array.from(
+        { length: count },
+        (_, index) =>
+          `${prefix}k${box.show}${index === 0 ? "" : `x${index}`}`,
+      );
+      hiddenByScope.set(scope, names);
+      hiddenLinesAt.set(box.show, { boxPath: box.boxPath, names });
+    }
+  }
+  const assumptionRule = [...(boxRules?.assumptions ?? [])][0];
+
+  // Where each implicit box is discharged: at the closing of the innermost
+  // explicit box around its line that has one (a case scope has none). The
+  // Henkin closer cites only the line it closes over, so any point after its
+  // last use is sound; this one keeps the hypothesis out of every closing
+  // that discharges a name of its own (ND's world, UD's variable), which the
+  // hypothesis may mention. A box left unread, and the outermost, discharge
+  // at the end.
+  const closingRuleOf = new Map<number, string>();
+  for (const box of boxes) {
+    const scope = box.boxPath.at(-1);
+    if (scope !== undefined) {
+      closingRuleOf.set(scope, box.rule);
+    }
+  }
+  const dischargeAt = new Map<(typeof hidden)[number], number>();
+  for (const box of hidden) {
+    const scope = [...box.scopePath]
+      .reverse()
+      .find((one) => closingRuleOf.has(one));
+    if (scope !== undefined) {
+      dischargeAt.set(box, scope);
+    }
+  }
+
+  /** Each implicit box's hidden closers, by its hypothesis. */
+  const closersOf = new Map(
+    hidden.map((box) => [box.hypothesis, [] as string[]]),
+  );
+  /** Lines `discharge` relabelled (`l7` → `l7o`), for the unknowns' fillers. */
+  const renamed = new Map<string, string>();
+
+  /** Drop `due` from the last line written, newest first, by their closers:
+   *  the last closer takes the line's label, so what cites the line cites
+   *  the line without them. */
+  const discharge = (due: readonly (typeof hidden)[number][]): void => {
+    const last = emitted.at(-1);
+    const ordered = [...due]
+      .reverse()
+      .filter((box) => last?.formulas.includes(box.hypothesis));
+    if (last === undefined || ordered.length === 0) {
+      return;
+    }
+    const opened = `${last.label}o`;
+    const index = steps.length - 1;
+    const step = steps[index];
+    if (step !== undefined) {
+      steps[index] = { ...step, label: opened };
+    }
+    renamed.set(last.label, opened);
+    let previous = opened;
+    let formulas = last.formulas;
+    for (const [index, box] of ordered.entries()) {
+      formulas = formulas.filter((one) => one !== box.hypothesis);
+      const label =
+        index === ordered.length - 1 ? last.label : `l${box.step}w`;
+      write(label, formulas, last.formula, box.closer, [previous], {
+        quiet: true,
+        sourceLine: box.sourceLine,
+      });
+      closersOf.get(box.hypothesis)?.push(label);
+      previous = label;
+    }
+    emitted.push({ formula: last.formula, formulas, label: last.label });
+  };
+
+  /** Close the explicit box `scope` by `closeIt`, discharging the implicit
+   *  boxes due there: before a closing whose rule binds a name of its own,
+   *  on the box's last line; otherwise after, on the closing's line. */
+  const closeBox = (
+    scope: number | undefined,
+    rule: string,
+    closeIt: () => void,
+  ): void => {
+    const due = active.filter((box) => dischargeAt.get(box) === scope);
+    const drop = (): void => {
+      for (const box of due) {
+        active.splice(active.indexOf(box), 1);
+      }
+    };
+    if (boxRules?.eigenRules.has(rule) === true) {
+      discharge(due);
+      drop();
+      closeIt();
+    } else {
+      closeIt();
+      discharge(due);
+      drop();
+    }
+  };
+
   const quietLines: number[] = [];
   const emitClosingsAfter = (step: number): void => {
     for (const closing of closingsAfter.get(step) ?? []) {
       const show = lines[closing.showStep - 1];
-      const implied = impliedCitations(closing);
+      const implied = impliedFor.get(closing) ?? null;
       if (show !== undefined && implied !== null) {
         if (closing.atEnd) {
           quietLines.push(closing.sourceLine);
         }
-        emit(
-          show.step,
-          show.scopePath,
-          show.formula,
-          implied.rule,
-          [...implied.refs, ...closing.refs],
-          closing.sourceLine,
+        closeBox(closing.boxPath.at(-1), implied.rule, () =>
+          emit(
+            show.step,
+            show.scopePath,
+            show.formula,
+            implied.rule,
+            [...implied.refs, ...closing.refs],
+            closing.sourceLine,
+          ),
         );
       }
     }
   };
 
   for (const line of lines) {
+    const assumed = hiddenLinesAt.get(line.step);
+    if (line.kind === "show" && assumed !== undefined && assumptionRule) {
+      for (const [index, name] of assumed.names.entries()) {
+        write(
+          `l${line.step}h${index}`,
+          [
+            ...contextOf(assumed.boxPath),
+            ...active.map((box) => box.hypothesis),
+          ],
+          name,
+          assumptionRule,
+          [],
+          { quiet: true, sourceLine: line.sourceLine },
+        );
+      }
+    }
     if (line.kind === "line") {
+      const opens = hidden.find((box) => box.step === line.step);
+      if (opens !== undefined) {
+        active.push(opens);
+      }
       emit(
         line.step,
         line.scopePath,
@@ -1271,13 +1673,15 @@ export function montagueToAuf(
       const show = lines[line.closes - 1];
 
       if (show !== undefined) {
-        emit(
-          show.step,
-          show.scopePath,
-          show.formula,
-          line.rule,
-          line.refs,
-          line.sourceLine,
+        closeBox(line.scopePath.at(-1), line.rule, () =>
+          emit(
+            show.step,
+            show.scopePath,
+            show.formula,
+            line.rule,
+            line.refs,
+            line.sourceLine,
+          ),
         );
       }
     }
@@ -1285,14 +1689,65 @@ export function montagueToAuf(
     emitClosingsAfter(line.step);
   }
 
+  // The implicit boxes still open close at the end, newest first: a later
+  // witness's hypothesis may mention an earlier witness, never the reverse.
+  const final = emitted.at(-1);
+  if (final !== undefined) {
+    let previous = final.label;
+    let formulas = final.formulas;
+    for (const box of [...active].reverse()) {
+      if (!formulas.includes(box.hypothesis)) {
+        continue;
+      }
+      formulas = formulas.filter((one) => one !== box.hypothesis);
+      const label = `l${box.step}w`;
+      write(label, formulas, final.formula, box.closer, [previous], {
+        quiet: true,
+        sourceLine: box.sourceLine,
+      });
+      closersOf.get(box.hypothesis)?.push(label);
+      previous = label;
+    }
+  }
+
+  const labelOf = (label: string): string => renamed.get(label) ?? label;
+  const unknowns: MontagueUnknown[] = [
+    ...hidden.map((box) => ({
+      closers: closersOf.get(box.hypothesis) ?? [],
+      filler: labelOf(`l${box.step}`),
+      hiddenLine: null,
+      name: box.hypothesis,
+      signal: labelOf(`l${box.step}`),
+      world: false,
+    })),
+    ...[...hiddenLinesAt].flatMap(([show, { names }]) =>
+      names.map((name, index) => ({
+        closers: [],
+        filler: labelOf(`l${show}`),
+        hiddenLine: `l${show}h${index}`,
+        name,
+        signal: `l${show}h${index}`,
+        world: true,
+      })),
+    ),
+  ].filter((unknown) =>
+    steps.some((step) => step.context.includes(unknown.name)),
+  );
+
   return {
-    ...assembleProofText(goalName, bodyLines, owners),
+    ...assembleProofText(
+      goalName,
+      steps.map((step) => montagueStepText(step, notations)),
+      owners,
+    ),
     diagnostics,
     endsInBox: walk.boxEnds.some((end) => end.atEnd),
     formulaProblems: walk.formulaProblems,
     quietLines,
     ruleProblems: walk.ruleProblems,
     statement,
+    steps,
+    unknowns,
   };
 }
 

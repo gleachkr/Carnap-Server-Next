@@ -1613,6 +1613,11 @@ The twenty-two built-in IDs are:
   proofs: UI, EG, UD, ED, QN, LL, EL.
 - `hardegree-sl`: Hardegree's sentential logic, for Montague proofs written
   with the rule on the Show line.
+- `hardegree-k`: Hardegree's relative modal logic K, in the same layout,
+  over world-indexed lines (`P/0`, `□Q/0.a`); see
+  [Modal proofs](#modal-proofs). `hardegree-d`, `hardegree-t`, `hardegree-b`
+  (with T's rules), `hardegree-4`, `hardegree-5`, `hardegree-s4` and
+  `hardegree-s5` add each system's □O and ◇I variants (`□O(t)`, `◇I(4)`, …).
 - `bonevac-sl`: Bonevac's sentential logic, for Montague proofs whose boxes
   close by their first line (ACP, AIP), with replacement rules that rewrite
   inside a sentence.
@@ -2389,6 +2394,37 @@ accepted. Like Fitch, the theory must declare the `assumption`,
 `turnstile` and `context-join` roles. Submission data contains
 `montagueText`, generated `proofText`, and `mmb`. See
 [the Montague reference](../src/worker/exercises/aufbau-proof-montague/README.md).
+
+### Modal proofs
+
+In `hardegree-k` and its extensions every line is a sentence at a world,
+`φ/i`, except ⨳. The actual world is `0`; `i.a` is a world accessible from
+`i`. The worlds are variables, so the goal binds every one the proof will
+use:
+
+```md
+:::aufbau-proof-montague{system="hardegree-k" id="k1"}
+Show that □(P → Q) and □P give □Q.
+
+theorem k1 {a: num}: $ □(P→Q)/0 , □P/0 ⊢ □Q/0 $
+----
+□(P→Q)/0 :PR
+□P/0 :PR
+Show □Q/0 :ND
+:::
+```
+
+Hardegree writes `0a` as `01`; here it is `0.a`. ASCII spellings are `[]`
+and `<>`, so `<>` is ◇ in these systems, not ↔.
+
+Some rules may only name a world already in use: □O to `i.a` needs a line
+at `i.a` in reach, and CD, ID, ~D, ∨D and ND at a world need a line at that
+world outside their box. The student does not cite that line; the editor
+finds it. Where nothing in reach fits, the line is underlined with a
+warning ("□O also needs a line you do not cite…"), and the proof is not
+accepted. Inside an unfinished ND box the warning waits until the box is
+done, since its world is settled only then. ◇O opens a world of its own,
+which must be new.
 
 ## Style directive
 

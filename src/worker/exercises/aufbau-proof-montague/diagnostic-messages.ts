@@ -38,6 +38,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   missing_show_formula: "A Show line needs the formula it will show.",
   open_show_cited:
     "Show line {token} can be cited only once its box has closed.",
+  instance_not_new:
+    "{rule} must instantiate to a name or variable that occurs on no earlier line.",
   premise_not_at_top:
     "{rule} lines may stand only at the top of the proof, before any other line.",
   rule_does_not_close:
@@ -54,3 +56,10 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   unmatched_closing:
     "There is no open Show line at this indentation for this line to close.",
 };
+
+/**
+ * What an unmet side condition reads as: a warning the diagnosis pass
+ * (`diagnose.ts`) raises, not a structural problem of the translator's.
+ */
+export const SIDE_CONDITION_UNMET: MontagueDiagnosticStringId =
+  "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in.";

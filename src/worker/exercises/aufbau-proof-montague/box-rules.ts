@@ -27,6 +27,19 @@
  * the box supplies, so a chain may join shapes, the most demanding first
  * (Hardegree's unnumbered `∨D` and `SC`, n from six down to two).
  *
+ * A rule whose line opens an *implicit box* — a scope the student does not
+ * see, for a condition about the whole derivation rather than one line (KM's
+ * EI) — carries `@syntax role montague.implicit-box`, and names the hidden
+ * rule that closes it with `montague.closed-by.<rule>`. The format never
+ * writes the box's hypothesis: it writes a named unknown, which the opening
+ * rule's conclusion fills (see `montagueToAuf`). Its sort is the one the
+ * theory marks `@syntax role montague.implicit-hypothesis`, which must declare
+ * `@unknown`. Not the context sort: a context unknown the proof leaves only
+ * partly forced is filled by the engine's preference, the empty context, and
+ * the opening rule then fails. A rule marked `montague.new-instance` must instantiate to a name or variable that occurs
+ * on no earlier line (KM's EI); the engine needs no such check, so the format
+ * makes it, to say so where the student wrote it.
+ *
  * Facts about the whole system rather than any rule are roles on the sort its
  * turnstile yields: `montague.case-boxes`, whether a line with lines indented
  * under it opens a case box, and `montague.closing-lines` and
@@ -37,7 +50,8 @@
  * closing styles, or neither, takes both.
  */
 
-import { printTerm } from "@aufbau/syntax";
+import type { SurfaceLanguage } from "@aufbau/syntax";
+import { parseStatements, printTerm } from "@aufbau/syntax";
 import { languageRuleReader } from "../../exercise-kit/proof/formulas";
 import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
 import { roleIndex } from "../../logic/specs/roles";
@@ -51,6 +65,11 @@ const CLOSING_LINES = "montague.closing-lines";
 const RULE_ON_SHOW = "montague.rule-on-show";
 const ANY_RULE_CLOSES = "montague.any-rule-closes";
 const PREMISES_AT_TOP = "montague.premises-at-top";
+const IMPLICIT_BOX = "montague.implicit-box";
+const NEW_INSTANCE = "montague.new-instance";
+const IMPLICIT_HYPOTHESIS = "montague.implicit-hypothesis";
+const SIDE_CONDITION = "side-condition.";
+const HIDDEN_ASSUMPTION = "montague.hidden-assumption";
 
 const cache = new Map<string, MontagueBoxRules | null>();
 
@@ -85,6 +104,10 @@ function readBoxRules(source: string): MontagueBoxRules | null {
   const closedBy = new Map<string, string>();
   const closers = new Set<string>();
   const fallbacks = new Map<string, string>();
+  const implicit = new Set<string>();
+  const newInstance = new Set<string>();
+  const sideConditions = new Map<string, number[]>();
+  const hiddenAssumptions = new Set<string>();
   let defaultClosing: string | null = null;
 
   for (const [name, info] of language.spec.rules) {
@@ -96,6 +119,22 @@ function readBoxRules(source: string): MontagueBoxRules | null {
         assumptions.add(name);
       } else if (role === CLOSES_BOX) {
         closers.add(name);
+      } else if (role === NEW_INSTANCE) {
+        newInstance.add(name);
+      } else if (role === IMPLICIT_BOX) {
+        implicit.add(name);
+      } else if (role === HIDDEN_ASSUMPTION) {
+        hiddenAssumptions.add(name);
+      } else if (role.startsWith(SIDE_CONDITION)) {
+        const index = Number(role.slice(SIDE_CONDITION.length)) - 1;
+        if (Number.isInteger(index) && index >= 0) {
+          const indices = sideConditions.get(name) ?? [];
+          indices.push(index);
+          sideConditions.set(
+            name,
+            indices.sort((a, b) => a - b),
+          );
+        }
       } else if (role === DEFAULT_CLOSING) {
         defaultClosing ??= name;
       } else if (role.startsWith(CLOSED_BY)) {
@@ -105,7 +144,19 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     }
   }
 
-  const turnstile = roleIndex(language).termFor("turnstile");
+  // An implicit box's closer is not a typed assumption's: keep the two apart,
+  // so a box whose first line opens an implicit one does not close by it.
+  const implicitBoxes = new Map<string, string>();
+  for (const name of implicit) {
+    const closer = closedBy.get(name);
+    if (closer !== undefined) {
+      implicitBoxes.set(name, closer);
+      closedBy.delete(name);
+    }
+  }
+
+  const roles = roleIndex(language);
+  const turnstile = roles.termFor("turnstile");
   const judgement =
     turnstile === null
       ? undefined
@@ -119,13 +170,16 @@ function readBoxRules(source: string): MontagueBoxRules | null {
   const either = closingLines === ruleOnShow;
 
   const shapes = new Map<string, BoxRuleShape>();
+  const hiddenCounts = new Map<string, number>();
 
   for (const signature of signatures.rules.values()) {
     let leading = 0;
+    const side = new Set(sideConditions.get(signature.name) ?? []);
+    const cited = signature.premises.filter((_, index) => !side.has(index));
 
     // Assumption premises count only at the front, where the box's first
     // lines are; one further back is cited like any other line.
-    for (const premise of signature.premises) {
+    for (const premise of cited) {
       const consequent = printTerm(
         language,
         premise.sequent.consequent,
@@ -139,9 +193,28 @@ function readBoxRules(source: string): MontagueBoxRules | null {
       leading += 1;
     }
 
+    // What the box premises assume beyond what its assumption premises
+    // state: the box's hidden assumptions, for a rule that declares them.
+    if (hiddenAssumptions.has(signature.name)) {
+      const stated = new Set(
+        cited
+          .slice(0, leading)
+          .map((premise) =>
+            printTerm(language, premise.sequent.consequent, "engine"),
+          ),
+      );
+      const unstated = new Set(
+        cited
+          .slice(leading)
+          .flatMap((premise) => premise.fresh.map(({ key }) => key))
+          .filter((key) => !stated.has(key)),
+      );
+      hiddenCounts.set(signature.name, unstated.size);
+    }
+
     shapes.set(signature.name, {
       assumptions: leading,
-      premises: signature.premises.length,
+      premises: cited.length,
     });
   }
 
@@ -154,8 +227,48 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     closingLines: either || closingLines,
     defaultClosing,
     fallbacks,
+    implicitBoxes,
+    newInstance,
     premisesAtTop: systemRoles.includes(PREMISES_AT_TOP),
     ruleOnShow: either || ruleOnShow,
     shapes,
+    hypothesisPrefix: hypothesisUnknownPrefix(language),
+    hiddenAssumptions: hiddenCounts,
+    sideConditions,
+    eigenRules: eigenRules(source),
   };
+}
+
+/**
+ * The rules with a bound binder (`{n: num}`): each discharges a name of its
+ * own, which no hypothesis in its premise's context may mention.
+ */
+function eigenRules(source: string): ReadonlySet<string> {
+  const names = new Set<string>();
+
+  for (const statement of parseStatements(source).statements) {
+    if (
+      (statement.kind === "axiom" || statement.kind === "theorem") &&
+      statement.binders.some((binder) => binder.binds)
+    ) {
+      names.add(statement.name);
+    }
+  }
+
+  return names;
+}
+
+/**
+ * The `@unknown` prefix of the sort marked `montague.implicit-hypothesis`, or
+ * `null` where no sort is marked or the marked one declares none, in which
+ * case no implicit box opens.
+ */
+function hypothesisUnknownPrefix(language: SurfaceLanguage): string | null {
+  for (const sort of language.spec.sorts.values()) {
+    if (sort.roles.includes(IMPLICIT_HYPOTHESIS)) {
+      return sort.unknownPrefix ?? null;
+    }
+  }
+
+  return null;
 }

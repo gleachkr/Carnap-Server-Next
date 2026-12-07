@@ -1,10 +1,18 @@
 import type { WorkerLspServer } from "@aufbau/lsp";
+import {
+  applyEdits,
+  type LspCodeAction,
+  type LspPosition,
+  type LspTextEdit,
+  proofEdits,
+} from "../worker/exercise-kit/proof/lsp-edits";
 import type { EquivalenceCheckSources } from "../worker/exercises/translation/logic/mm0";
 import { proofCompilerLocale } from "./proof-compiler";
 
 /**
  * The one Aufbau language server a page gets — the `auto?` proof search behind
- * the translation widget's equivalence check.
+ * the translation widget's equivalence check, and the `exact?` search that
+ * fills a Montague proof's side conditions.
  *
  * Search lives in `@aufbau/lsp`'s wasm, not the compiler's: `compile()` treats
  * an `auto?` placeholder as an unfilled hole. The protocol loop here is
@@ -27,26 +35,12 @@ import { proofCompilerLocale } from "./proof-compiler";
  * together and same-origin (our CSP has no `worker-src` carve-outs). */
 const LSP_WORKER_URL = "/assets/aufbau-lsp/worker.js";
 
-const MM0_URI = "file:///translation/current.mm0";
-const AUF_URI = "file:///translation/current.auf";
+const MM0_URI = "file:///proof/current.mm0";
+const AUF_URI = "file:///proof/current.auf";
 
 /** A dead worker should surface as an error, not an eternal spinner. The
  * search itself is budgeted far below this. */
 const REQUEST_TIMEOUT_MS = 30_000;
-
-interface LspPosition {
-  readonly character: number;
-  readonly line: number;
-}
-
-interface LspTextEdit {
-  readonly newText: string;
-  readonly range: { readonly end: LspPosition; readonly start: LspPosition };
-}
-
-interface LspCodeAction {
-  readonly edit?: { readonly changes?: Record<string, LspTextEdit[]> };
-}
 
 interface SearchSession {
   readonly server: WorkerLspServer;
@@ -197,45 +191,43 @@ function syncDocuments(
   session.opened = true;
 }
 
-/** Apply LSP text edits to a document, bottom-up so positions stay valid. */
-function applyEdits(text: string, edits: readonly LspTextEdit[]): string {
-  let lines = text.split("\n");
-  const sorted = [...edits].sort(
-    (a, b) =>
-      b.range.start.line - a.range.start.line ||
-      b.range.start.character - a.range.start.character,
-  );
-  for (const edit of sorted) {
-    const { start, end } = edit.range;
-    const startLine = lines[start.line] ?? "";
-    const endLine = lines[end.line] ?? "";
-    const before =
-      lines.slice(0, start.line).join("\n") +
-      (start.line > 0 ? "\n" : "") +
-      startLine.slice(0, start.character);
-    const after =
-      endLine.slice(end.character) +
-      (end.line < lines.length - 1
-        ? `\n${lines.slice(end.line + 1).join("\n")}`
-        : "");
-    lines = (before + edit.newText + after).split("\n");
-  }
-  return lines.join("\n");
+/** One search, at `at` in `auf`: the edits it offers, serialized on the
+ *  page's one server. */
+function search(
+  mm0: string,
+  auf: string,
+  at: LspPosition,
+  marker: string,
+): Promise<LspTextEdit[]> {
+  const run = searchChain.then(async () => {
+    const session = await loadProofSearch();
+    syncDocuments(session, mm0, auf);
+    const actions = (await request(session, "textDocument/codeAction", {
+      context: { diagnostics: [] },
+      range: { end: at, start: at },
+      textDocument: { uri: AUF_URI },
+    })) as readonly LspCodeAction[] | null | undefined;
+    return proofEdits(actions ?? [], marker);
+  });
+
+  // The chain must survive a failed run, or one hiccup wedges every later
+  // search behind a rejected promise.
+  searchChain = run.catch(() => undefined);
+  return run;
 }
 
 /**
- * The edits of the actions that replace the placeholder with a proof. A miss
- * cut short by a search limit comes back as a "Retry with …" action instead,
- * whose edit is the placeholder again with larger limits: not a proof, so it
- * is no edit of ours.
+ * Fill the `exact?` placeholder at `at`: the proof text with the search's
+ * citation in its place, or `null` when it found none. Throws when the
+ * machinery itself fails.
  */
-function proofEdits(actions: readonly LspCodeAction[]): LspTextEdit[] {
-  return actions.flatMap((action) => {
-    const edits = action.edit?.changes
-      ? Object.values(action.edit.changes).flat()
-      : [];
-    return edits.some((edit) => edit.newText.includes("auto?")) ? [] : edits;
-  });
+export async function fillPlaceholder(
+  mm0: string,
+  auf: string,
+  at: LspPosition,
+): Promise<string | null> {
+  const edits = await search(mm0, auf, at, "exact?");
+  return edits.length === 0 ? null : applyEdits(auf, edits);
 }
 
 /**
@@ -251,22 +243,11 @@ function proofEdits(actions: readonly LspCodeAction[]): LspTextEdit[] {
 export async function findEquivalenceProof(
   sources: EquivalenceCheckSources,
 ): Promise<string | null> {
-  const run = searchChain.then(async () => {
-    const session = await loadProofSearch();
-    syncDocuments(session, sources.mm0, sources.auf);
-    const actions = (await request(session, "textDocument/codeAction", {
-      context: { diagnostics: [] },
-      range: { end: sources.placeholder, start: sources.placeholder },
-      textDocument: { uri: AUF_URI },
-    })) as readonly LspCodeAction[] | null | undefined;
-
-    const edits = proofEdits(actions ?? []);
-
-    return edits.length === 0 ? null : applyEdits(sources.auf, edits);
-  });
-
-  // The chain must survive a failed run, or one hiccup wedges every later
-  // check behind a rejected promise.
-  searchChain = run.catch(() => undefined);
-  return run;
+  const edits = await search(
+    sources.mm0,
+    sources.auf,
+    sources.placeholder,
+    "auto?",
+  );
+  return edits.length === 0 ? null : applyEdits(sources.auf, edits);
 }

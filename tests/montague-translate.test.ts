@@ -28,9 +28,15 @@ const CASE_BOXES: MontagueBoxRules = {
   closingLines: true,
   defaultClosing: null,
   fallbacks: new Map<string, string>(),
+  implicitBoxes: new Map<string, string>(),
+  newInstance: new Set<string>(),
   premisesAtTop: false,
   ruleOnShow: true,
   shapes: new Map(),
+  hypothesisPrefix: null,
+  hiddenAssumptions: new Map<string, number>(),
+  sideConditions: new Map<string, readonly number[]>(),
+  eigenRules: new Set<string>(),
 };
 
 function translate(
@@ -366,6 +372,8 @@ describe("Montague translation", () => {
       closingLines: true,
       defaultClosing: "DD",
       fallbacks: new Map<string, string>(),
+      implicitBoxes: new Map<string, string>(),
+      newInstance: new Set<string>(),
       premisesAtTop: false,
       ruleOnShow: true,
       shapes: new Map([
@@ -373,6 +381,10 @@ describe("Montague translation", () => {
         ["DD", { assumptions: 0, premises: 1 }],
         ["SC2", { assumptions: 0, premises: 3 }],
       ]),
+      hypothesisPrefix: null,
+      hiddenAssumptions: new Map<string, number>(),
+      sideConditions: new Map<string, readonly number[]>(),
+      eigenRules: new Set<string>(),
     };
 
     function closing(text: string) {
@@ -667,6 +679,79 @@ describe("Montague translation", () => {
           ["Show p → q :CD", "    p :AS", "r :PR"].join("\n"),
         ).diagnostics.map((one) => one.code),
       ).toEqual(["box_too_short"]);
+    });
+  });
+
+  describe("implicit boxes", () => {
+    /** EI opens an implicit box closed by EIc; UD discharges a name of its
+     *  own (an eigen rule), DD does not. */
+    const boxRules: MontagueBoxRules = {
+      ...CASE_BOXES,
+      caseBoxes: false,
+      closers: new Set(["DD", "UD"]),
+      eigenRules: new Set(["UD"]),
+      hypothesisPrefix: "?",
+      implicitBoxes: new Map([["EI", "EIc"]]),
+    };
+
+    test("discharged just before a closing that binds a name of its own", () => {
+      expect(
+        body(
+          ["Show: q", "    p :PR", "    r :EI 2", "    q :R 3", ":UD 4"].join(
+            "\n",
+          ),
+          "",
+          boxRules,
+        ),
+      ).toEqual([
+        "l2: $ _ ⊢ p $ by PR []",
+        "l3: $ ?h3 ⊢ r $ by EI [l2]",
+        "l4o: $ ?h3 ⊢ q $ by R [l3]",
+        "l4: $ _ ⊢ q $ by EIc [l4o]",
+        "l1: $ _ ⊢ q $ by UD [l4]",
+      ]);
+    });
+
+    test("discharged just after any other closing, inside the box around it", () => {
+      expect(
+        body(
+          [
+            "Show: s",
+            "    Show: q",
+            "        p :PR",
+            "        r :EI 3",
+            "        q :R 4",
+            "    :DD 5",
+            "    s :R 2",
+            ":DD 7",
+          ].join("\n"),
+          "",
+          boxRules,
+        ),
+      ).toEqual([
+        "l3: $ _ ⊢ p $ by PR []",
+        "l4: $ ?h4 ⊢ r $ by EI [l3]",
+        "l5: $ ?h4 ⊢ q $ by R [l4]",
+        "l2o: $ ?h4 ⊢ q $ by DD [l5]",
+        "l2: $ _ ⊢ q $ by EIc [l2o]",
+        "l7: $ _ ⊢ s $ by R [l2]",
+        "l1: $ _ ⊢ s $ by DD [l7]",
+      ]);
+    });
+
+    test("discharged at the end while its box is still open", () => {
+      expect(
+        body(
+          ["Show: s", "    p :PR", "    r :EI 2", "    s :R 3"].join("\n"),
+          "",
+          boxRules,
+        ),
+      ).toEqual([
+        "l2: $ _ ⊢ p $ by PR []",
+        "l3: $ ?h3 ⊢ r $ by EI [l2]",
+        "l4: $ ?h3 ⊢ s $ by R [l3]",
+        "l3w: $ _ ⊢ s $ by EIc [l4]",
+      ]);
     });
   });
 });

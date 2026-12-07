@@ -124,6 +124,13 @@ describe("language specs", () => {
       "carnap-prop": [],
       "bonevac-sl": ["_", "⟺", "≜", "⟚"],
       "hardegree-sl": ["_", "⟺", "≜", "⟚"],
+      // Hardegree's modal systems: the same layer over lines, not sentences.
+      ...Object.fromEntries(
+        ["4", "5", "b", "d", "k", "s4", "s5", "t"].map((system) => [
+          `hardegree-${system}`,
+          ["_", "≜", "≋", "⟚"],
+        ]),
+      ),
       "kalish-montague-sc": ["_", "⟺", "≜", "⟚"],
       "forallx-calgary": PROOF_THEORY_NOTATIONS,
       "forallx-magnus": PROOF_THEORY_NOTATIONS,

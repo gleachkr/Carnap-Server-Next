@@ -1,0 +1,9 @@
+-- Appended to `hardegree-k.mm0` (see `index.ts`); not a theory on its own.
+
+-- ## T: reflexive. Neither rule names a world its premise does not.
+--| @syntax alias □O(t) []O(t)
+axiom box_o_t (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (□ ph) / i $ > $ ga , de ⊢ ph / i $;
+--| @syntax alias ◇I(t) <>I(t)
+axiom dia_i_t (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ ph / i $ > $ ga , de ⊢ (◇ ph) / i $;

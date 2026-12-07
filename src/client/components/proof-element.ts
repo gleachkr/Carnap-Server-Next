@@ -301,6 +301,22 @@ export abstract class ProofExerciseElement<
     return said(problem.message ?? fallback);
   }
 
+  /** A rule as the proof cites it: the theory's alias for an axiom. */
+  protected ruleName(rule: string): string {
+    return this.ruleNames(rule);
+  }
+
+  /**
+   * Whether the run in hand is still the current one, for a {@link compile}
+   * that awaits work of its own beside {@link runCompiler}: taken before
+   * that work, it turns false once an edit supersedes the run (and once
+   * `runCompiler` starts a run of its own, so take it again after one).
+   */
+  protected currentRun(): () => boolean {
+    const token = this.compileToken;
+    return () => token === this.compileToken;
+  }
+
   /**
    * Run the engine over `proof` against `mm0`, from inside {@link compile}.
    *

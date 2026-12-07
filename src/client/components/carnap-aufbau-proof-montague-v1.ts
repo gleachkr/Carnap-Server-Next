@@ -70,17 +70,30 @@ import {
   playgroundGoal,
   playgroundTheoryText,
 } from "../../worker/exercise-kit/proof/playground";
+import { PROOF_HEADER_SEPARATOR } from "../../worker/exercise-kit/proof/proof-text";
 import { montagueBoxRules } from "../../worker/exercises/aufbau-proof-montague/box-rules";
-import { MONTAGUE_DIAGNOSTIC_MESSAGES } from "../../worker/exercises/aufbau-proof-montague/diagnostic-messages";
+import {
+  diagnoseMontague,
+  fillSlots,
+  type MontagueDiagnosis,
+  needsDiagnosis,
+  whileCurrent,
+} from "../../worker/exercises/aufbau-proof-montague/diagnose";
+import {
+  MONTAGUE_DIAGNOSTIC_MESSAGES,
+  SIDE_CONDITION_UNMET,
+} from "../../worker/exercises/aufbau-proof-montague/diagnostic-messages";
 import type { AufbauProofMontagueStringId } from "../../worker/exercises/aufbau-proof-montague/strings";
 import {
   isShowLine,
   type MontagueBoxRules,
+  type MontagueLineSpan,
   type MontagueNotations,
   montagueBoxGeometry,
   montagueToAuf,
 } from "../../worker/exercises/aufbau-proof-montague/translate";
 import type { AufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
+import { pageDiagnosisEngine } from "../montague-diagnosis";
 import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
 import shadowStyles from "./carnap-aufbau-proof-montague-v1.css" with {
@@ -620,12 +633,33 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       if (translation.statement === null) {
         this.setMark("idle");
       }
-      this.applyCompilerDiagnostics([], translation);
+      this.applyCompilerDiagnostics([], translation, translation.proofText);
       this.syncAnswer();
       return;
     }
 
-    const run = await this.runCompiler(mm0, translation.proofText);
+    // A side condition's slots are filled by the search before the compile
+    // (`diagnose.ts`); with none, nothing loads. An edit stops the filling
+    // between searches, so it does not queue ahead of the newer run's.
+    let proofText = translation.proofText;
+    const filling = this.currentRun();
+    try {
+      proofText = await fillSlots(
+        whileCurrent(pageDiagnosisEngine, filling),
+        mm0,
+        proofText,
+      );
+    } catch {
+      if (filling()) {
+        this.setMark("error", this.t("Could not load the proof engine."));
+      }
+      return;
+    }
+    if (!filling()) {
+      return;
+    }
+
+    const run = await this.runCompiler(mm0, proofText);
     if (run === null) {
       return;
     }
@@ -650,9 +684,41 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
 
+    // Where the compile hides errors behind an unsolved unknown or an
+    // empty slot, the diagnosis pass looks again, for the marks only.
+    let diagnosis: MontagueDiagnosis<CompileDiagnostic> | null = null;
+    if (
+      run.verdict.certificate === null &&
+      this.showsDetail &&
+      needsDiagnosis(translation)
+    ) {
+      const diagnosing = this.currentRun();
+      try {
+        diagnosis = await diagnoseMontague(
+          whileCurrent(pageDiagnosisEngine, diagnosing),
+          mm0,
+          this.goalName,
+          this.notations,
+          translation,
+          { filled: proofText, problems: run.verdict.problems },
+        );
+      } catch {
+        // The compile's own word stands; or the run was overtaken, which
+        // the check below sees.
+      }
+      if (!diagnosing()) {
+        return;
+      }
+    }
+
     this.setMark(run.verdict.certificate !== null ? "ok" : "idle");
     this.setComplete(run.verdict.certificate !== null);
-    this.applyCompilerDiagnostics(run.verdict.problems, translation);
+    this.applyCompilerDiagnostics(
+      run.verdict.problems,
+      translation,
+      proofText,
+      diagnosis,
+    );
     this.setCheckStatus(this.admittedStatus());
     this.syncAnswer();
   }
@@ -739,11 +805,18 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     showDiagnostics(editor, diagnostics);
   }
 
-  /** The compiler's problems, mapped back through `lineSpans` to the line
-   *  that produced them — a Show line's step to its closing line. */
+  /**
+   * The compiler's problems, mapped back to the line that produced them — a
+   * Show line's step to its closing line — by the label of the `.auf` line
+   * they are about, or else by where they sit in `compiled`, the text the
+   * engine was handed. With a diagnosis, its errors stand in for the
+   * compile's line errors, and its unmet side conditions are warnings.
+   */
   private applyCompilerDiagnostics(
     problems: readonly CompileDiagnostic[],
     translation: Translation,
+    compiled: string,
+    diagnosis: MontagueDiagnosis<CompileDiagnostic> | null = null,
   ): void {
     const editor = this.editor;
     if (editor === null) {
@@ -754,38 +827,59 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
 
-    const diagnostics: ProofDiagnostic[] = [];
     const quiet = new Set(translation.quietLines);
+    const byLabel = new Map(
+      translation.steps.map((step, index) => [
+        step.label,
+        translation.lineSpans[index],
+      ]),
+    );
+    /** The span a problem is about, or `null` for one kept to itself: a
+     *  box the end of the text closed (tried, so a finished proof is
+     *  certified, but the student has not left it), or an implicit box's
+     *  hidden closer. */
+    const spanOf = (
+      problem: CompileDiagnostic,
+    ): { sourceLine: number } | null => {
+      let span: MontagueLineSpan | undefined;
+      if (problem.lineLabel !== undefined) {
+        span = byLabel.get(problem.lineLabel);
+      } else if (problem.spanStart !== undefined) {
+        const charStart = byteToCharIndex(compiled, problem.spanStart);
+        const line = compiled.slice(0, charStart).split("\n").length - 1;
+        span = translation.lineSpans[line - PROOF_HEADER_LINES];
+      }
+      if (span === undefined) {
+        return { sourceLine: 0 };
+      }
+      return span.quiet === true || quiet.has(span.sourceLine) ? null : span;
+    };
 
-    for (const problem of problems) {
+    const shown =
+      diagnosis === null
+        ? problems
+        : [
+            ...problems.filter((problem) => problem.lineLabel === undefined),
+            ...[...diagnosis.errors.values()].flat(),
+          ];
+
+    const diagnostics: ProofDiagnostic[] = [];
+    const errorLines = new Set<number>();
+    for (const problem of shown) {
       // An open box at the end is unfinished work: its last line not being
       // the goal is what unfinished means, and the empty mark says so.
       if (translation.endsInBox && problem.error === "FinalLineMismatch") {
         continue;
       }
-
-      let sourceLine = 0;
-      if (problem.spanStart !== undefined) {
-        const charStart = byteToCharIndex(
-          translation.proofText,
-          problem.spanStart,
-        );
-        const span = translation.lineSpans.find(
-          (candidate) =>
-            charStart >= candidate.from && charStart <= candidate.to,
-        );
-        sourceLine = span?.sourceLine ?? 0;
-
-        // A box the end of the text closed: tried, so a finished proof is
-        // certified, but not reported, since the student has not left it.
-        if (span !== undefined && quiet.has(span.sourceLine)) {
-          continue;
-        }
+      const span = spanOf(problem);
+      if (span === null) {
+        continue;
       }
-
       const said = this.problemOf(problem, this.t("Error in the proof."));
-
-      const range = this.lineRange(sourceLine);
+      const range = this.lineRange(span.sourceLine);
+      if (problem.severity === "error") {
+        errorLines.add(span.sourceLine);
+      }
       diagnostics.push({
         from: range.from,
         message: problemText(said),
@@ -795,8 +889,39 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       });
     }
 
+    // A side condition nothing in reach meets yet: a warning, on a line
+    // with no error of its own.
+    for (const label of diagnosis?.unmet ?? []) {
+      const index = translation.steps.findIndex(
+        (step) => step.label === label,
+      );
+      const step = translation.steps[index];
+      const span = translation.lineSpans[index];
+      if (
+        step === undefined ||
+        span === undefined ||
+        span.quiet === true ||
+        quiet.has(span.sourceLine) ||
+        errorLines.has(span.sourceLine)
+      ) {
+        continue;
+      }
+      const range = this.lineRange(span.sourceLine);
+      diagnostics.push({
+        from: range.from,
+        message: this.t(SIDE_CONDITION_UNMET, {
+          rule: this.ruleName(step.rule),
+        }),
+        severity: "warning",
+        to: Math.max(range.to, range.from + 1),
+      });
+    }
+
     showDiagnostics(editor, diagnostics);
   }
 }
+
+/** The lines before a proof's body: the goal's name and its underline. */
+const PROOF_HEADER_LINES = PROOF_HEADER_SEPARATOR.split("\n").length - 1;
 
 register("carnap-aufbau-proof-montague", AufbauProofMontague);

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
 import { dom } from "../helpers/dom";
@@ -9,7 +9,7 @@ import {
   mountExercise,
   until,
 } from "./mount-exercise";
-import { mockProofCompiler } from "./proof-compiler-mock";
+import { compilesFine, mockProofCompiler } from "./proof-compiler-mock";
 
 /**
  * `<carnap-aufbau-proof-montague>` under jsdom: it upgrades into a CodeMirror
@@ -23,6 +23,23 @@ import { mockProofCompiler } from "./proof-compiler-mock";
  */
 
 const compile = await mockProofCompiler();
+
+// The page's proof search, which fills a side condition's `exact?`: finds
+// nothing unless a test says otherwise. Put back after the file, as the
+// compiler's loader is.
+const SEARCH = "../../src/client/proof-search";
+const realSearch = { ...(await import(SEARCH)) };
+const fill = mock(
+  async (
+    _mm0: string,
+    _proof: string,
+    _at: unknown,
+  ): Promise<string | null> => null,
+);
+mock.module(SEARCH, () => ({ ...realSearch, fillPlaceholder: fill }));
+afterAll(() => {
+  mock.module(SEARCH, () => ({ ...realSearch }));
+});
 
 await import("../../src/client/components/carnap-aufbau-proof-montague-v1");
 
@@ -295,5 +312,101 @@ describe("review", () => {
 
     expect(mounted.element.dataset.enhanced).toBe("true");
     expect(struck(mounted)).toBe(1);
+  });
+});
+
+describe("side conditions (Hardegree K)", () => {
+  const K_GOAL = "theorem t {a: num}: $ □P/0 ⊢ ◇P/0 $";
+  // □P ⊢ ◇P, the book's counterfeit: □O to a world no line shows.
+  const K_PROOF = [
+    "□P/0 :PR",
+    "Show ◇P/0 :DD",
+    "    P/0.a :□O 1",
+    "    ◇P/0 :◇I 3",
+  ].join("\n");
+  const k = (body: string) =>
+    `:::aufbau-proof-montague{system="hardegree-k" id="m1"}\nProve it.\n\n${body}\n:::`;
+
+  test("the search fills a side condition before the proof is compiled", async () => {
+    fill.mockImplementationOnce(async (_mm0, proof) =>
+      proof.replace("exact?", "l1"),
+    );
+    const before = compile.mock.calls.length;
+    const mounted = mountExercise(
+      await compileExercise(k(`${K_GOAL}\n----\n${K_PROOF}`)),
+    );
+    await until(() => compile.mock.calls.length > before);
+
+    const [, proof] = compile.mock.calls[before] as [string, string];
+    expect(proof).not.toContain("exact?");
+    expect(proof).toContain("by box_o [l1, l1]");
+    await until(() => markState(mounted) === "ok");
+  });
+
+  test("an edit during a search stops the run before its next one", async () => {
+    // Two □O lines, two slots; the first search waits until released.
+    const TWO = [
+      "□P/0 :PR",
+      "Show ◇P/0 :DD",
+      "    P/0.a :□O 1",
+      "    P/0.a :□O 1",
+      "    ◇P/0 :◇I 3",
+    ].join("\n");
+    let release = (): void => {};
+    const before = fill.mock.calls.length;
+    fill.mockImplementationOnce(
+      (_mm0, proof) =>
+        new Promise<string | null>((resolve) => {
+          release = () => resolve(proof.replace("exact?", "l1"));
+        }),
+    );
+    const mounted = mountExercise(
+      await compileExercise(k(`${K_GOAL}\n----\n${TWO}`)),
+    );
+    await until(() => fill.mock.calls.length > before);
+
+    // A text with no side condition: the newer run searches nothing.
+    replaceText(mounted, "□P/0 :PR");
+    release();
+    await until(() => markState(mounted) !== "working");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    expect(fill.mock.calls.length).toBe(before + 1);
+  });
+
+  test("a side condition nothing in reach meets is a warning on its line", async () => {
+    // The first compile fails at the unfilled slot; the diagnosis pass's
+    // compile, with the slot granted, finds nothing else wrong.
+    compile.mockImplementation((_mm0, proof) =>
+      proof.includes("sorry!")
+        ? { diagnostics: [], ok: true }
+        : {
+            diagnostics: [
+              {
+                error: "HoleInProof",
+                lineLabel: "l3",
+                message: "a hole",
+                severity: "error",
+              },
+            ],
+            ok: false,
+          },
+    );
+    try {
+      const mounted = mountExercise(
+        await compileExercise(k(`${K_GOAL}\n----\n${K_PROOF}`)),
+      );
+      await until(() => squiggles(mounted).length > 0);
+
+      expect(squiggles(mounted)).toEqual([
+        [
+          "□O also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in.",
+          "    P/0.a :□O 1",
+        ],
+      ]);
+      expect(markState(mounted)).toBe("idle");
+    } finally {
+      compile.mockImplementation(compilesFine);
+    }
   });
 });

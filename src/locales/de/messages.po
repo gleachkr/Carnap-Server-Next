@@ -381,6 +381,10 @@ msgid "{points, plural, one {# point} other {# points}}"
 msgstr "{points, plural, one {# Punkt} other {# Punkte}}"
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in."
+msgstr "{rule} braucht außerdem eine Zeile, die Sie nicht zitieren, und noch passt keine erreichbare. Beheben Sie Fehler über dieser Zeile oder schließen Sie den Kasten ab, in dem sie steht."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 msgstr "{rule} schließt einen Kasten und gehört daher dorthin, wo ein Kasten geschlossen wird, nicht in eine gewöhnliche Zeile."
 
@@ -391,6 +395,10 @@ msgstr "{rule} schließt keinen Kasten; die Regel begründet nur gewöhnliche Ze
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} lines may stand only at the top of the proof, before any other line."
 msgstr "{rule}-Zeilen dürfen nur am Anfang des Beweises stehen, vor allen anderen Zeilen."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} must instantiate to a name or variable that occurs on no earlier line."
+msgstr "{rule} verlangt einen Namen oder eine Variable, die in keiner früheren Zeile vorkommt."
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."

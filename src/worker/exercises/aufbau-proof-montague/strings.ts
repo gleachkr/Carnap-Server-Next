@@ -76,6 +76,11 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
         "{rule} closes a box, so it belongs where a box closes, not on an ordinary line.",
         placeholders("rule"),
       ),
+    "{rule} must instantiate to a name or variable that occurs on no earlier line.":
+      i18n.t(
+        "{rule} must instantiate to a name or variable that occurs on no earlier line.",
+        placeholders("rule"),
+      ),
     "{rule} lines may stand only at the top of the proof, before any other line.":
       i18n.t(
         "{rule} lines may stand only at the top of the proof, before any other line.",
@@ -136,6 +141,14 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
     "There is no open Show line at this indentation for this line to close.":
       i18n.t(
         "There is no open Show line at this indentation for this line to close.",
+      ),
+    /** A warning: the rule rests on a line the student does not cite (a
+     *  side condition, such as Hardegree's old world), and the search found
+     *  none in reach. */
+    "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in.":
+      i18n.t(
+        "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in.",
+        placeholders("rule"),
       ),
   };
 }

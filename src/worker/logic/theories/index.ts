@@ -62,6 +62,7 @@ import forallxCalgary from "./forallx-calgary.mm0" with { type: "text" };
 import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
+import hardegreeK from "./hardegree-k.mm0" with { type: "text" };
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
 import modal4 from "./modal/4.mm0" with { type: "text" };
 import modal4r from "./modal/4r.mm0" with { type: "text" };
@@ -71,6 +72,11 @@ import modalT from "./modal/t.mm0" with { type: "text" };
 import montaguePropCore from "./montague/carnap-prop-core.mm0" with {
   type: "text",
 };
+import hardegree4 from "./montague/hardegree-4.mm0" with { type: "text" };
+import hardegree5 from "./montague/hardegree-5.mm0" with { type: "text" };
+import hardegreeB from "./montague/hardegree-b.mm0" with { type: "text" };
+import hardegreeD from "./montague/hardegree-d.mm0" with { type: "text" };
+import hardegreeT from "./montague/hardegree-t.mm0" with { type: "text" };
 import montagueIdClassical from "./montague/id-classical.mm0" with {
   type: "text",
 };
@@ -134,9 +140,19 @@ export const MODAL_LOGICS: Readonly<Record<string, readonly string[]>> = {
  * and Kalish and Montague's `SC` share their language and every rule but ID,
  * so they share one file, and each ends it with its own head for the ID chain
  * (see that file's header for why the head cannot be added from outside).
+ * Hardegree's modal systems past K are `hardegree-k.mm0` with each one's
+ * rules after it, as the old Carnap composes them: B includes T's rules, S4
+ * is T and 4, S5 is T, B and 5.
  */
 export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
   "carnap-book-prop.mm0": [montaguePropCore, montagueIdConstructive],
+  "hardegree-4.mm0": [hardegreeK, hardegree4],
+  "hardegree-5.mm0": [hardegreeK, hardegree5],
+  "hardegree-b.mm0": [hardegreeK, hardegreeT, hardegreeB],
+  "hardegree-d.mm0": [hardegreeK, hardegreeD],
+  "hardegree-s4.mm0": [hardegreeK, hardegreeT, hardegree4],
+  "hardegree-s5.mm0": [hardegreeK, hardegreeT, hardegreeB, hardegree5],
+  "hardegree-t.mm0": [hardegreeK, hardegreeT],
   "kalish-montague-sc.mm0": [montaguePropCore, montagueIdClassical],
 };
 
@@ -161,6 +177,7 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   ),
   "forallx-ubc.mm0": forallxUbc,
   "gentzen-lk.mm0": gentzenLk,
+  "hardegree-k.mm0": hardegreeK,
   "hardegree-sl.mm0": hardegreeSl,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
   "open-logic-modal-k.mm0": openLogicModalK,

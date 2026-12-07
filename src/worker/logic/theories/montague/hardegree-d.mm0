@@ -1,0 +1,22 @@
+-- Appended to `hardegree-k.mm0` (see `index.ts`); not a theory on its own.
+
+-- ## D: serial. □O(d) opens a new world as ◇O does (its Henkin hypothesis
+-- holds for some successor, and every world has one); ◇I(d) is ND's box
+-- with ◇ for □ (a successor exists, so what holds at every one holds at some).
+--| @syntax alias □O(d) []O(d)
+--| @syntax role montague.implicit-box
+--| @syntax role montague.closed-by.box_d_close
+--| @syntax role montague.new-instance
+axiom box_o_d (ga de: ctx) (i: idx) (m: num) (ph: wff):
+  $ de ⊢ (□ ph) / i $ > $ ga , de , ((□ ph) / i ⇛ ph / i . m) ⊢ ph / i . m $;
+
+--| @auto bridge
+axiom box_d_close {n: num} (ga: ctx) (i: idx) (ph: wff) (X: line):
+  $ ga , ((□ ph) / i ⇛ ph / i . n) ⊢ X $ > $ ga ⊢ X $;
+
+--| @syntax alias ◇I(d) <>I(d)
+--| @syntax role montague.closes-box
+--| @syntax role montague.hidden-assumption
+--| @syntax role side-condition.2
+axiom dia_i_d {n: num} (ga de ta: ctx) (i: idx) (ph ch: wff):
+  $ ga , ⊤ / i . n ⊢ ph / i . n $ > $ ta ⊢ ch / i $ > $ ga , ta , de ⊢ (◇ ph) / i $;

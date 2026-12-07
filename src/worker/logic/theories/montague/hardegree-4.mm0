@@ -1,0 +1,10 @@
+-- Appended to `hardegree-k.mm0` (see `index.ts`); not a theory on its own.
+
+-- ## 4: transitive. □O(4) names a grandchild, which a line must show.
+--| @syntax alias □O(4) []O(4)
+--| @syntax role side-condition.2
+axiom box_o_4 (ga de si: ctx) (i: idx) (m n: num) (ph ch: wff):
+  $ ga ⊢ (□ ph) / i $ > $ de ⊢ ch / i . m . n $ > $ ga , de , si ⊢ ph / i . m . n $;
+--| @syntax alias ◇I(4) <>I(4)
+axiom dia_i_4 (ga de: ctx) (i: idx) (m n: num) (ph: wff):
+  $ ga ⊢ ph / i . m . n $ > $ ga , de ⊢ (◇ ph) / i $;

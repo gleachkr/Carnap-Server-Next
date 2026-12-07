@@ -381,6 +381,10 @@ msgid "{points, plural, one {# point} other {# points}}"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 msgstr ""
 
@@ -390,6 +394,10 @@ msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} lines may stand only at the top of the proof, before any other line."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} must instantiate to a name or variable that occurs on no earlier line."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts

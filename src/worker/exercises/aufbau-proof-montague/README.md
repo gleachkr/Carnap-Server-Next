@@ -37,8 +37,9 @@ needs — as an MM0 theory, and the format adds none of its own. The built-in
 systems are the Carnap book's `carnap-book-prop` and `carnap-book-fol`,
 Kalish and Montague's `kalish-montague-sc` (the book's rules with a
 classical ID; both assembled from `logic/theories/montague/`), Hardegree's
-`hardegree-sl` and Bonevac's `bonevac-sl`. Each file's header says what it
-follows and where it departs.
+`hardegree-sl`, his modal `hardegree-k` (with `-d`, `-t`, `-b`, `-4`, `-5`,
+`-s4` and `-s5`, assembled from `logic/theories/montague/`), and Bonevac's
+`bonevac-sl`. Each file's header says what it follows and where it departs.
 
 What the format needs from a theory, it reads by role:
 
@@ -143,6 +144,69 @@ box, so CD's box may be a single case box. So a theory orders a box rule's
 premises as assumption lines, then the box's conclusions, then lines from
 outside.
 
+## What the student does not write
+
+Some systems take a step whose justification is not on the page. The format
+writes it for the engine, by role, and never knows what it means.
+
+- **Implicit boxes.** A line citing a rule with `montague.implicit-box`
+  (Kalish–Montague's EI, Hardegree's ◇O) opens a box the student does not
+  see: its hypothesis joins that line's context and every later one, as a
+  named unknown of the sort marked `montague.implicit-hypothesis` (`?h3`),
+  which the opening rule's own conclusion fills. The box is discharged by the
+  hidden rule `montague.closed-by.<rule>` names, at the closing of the
+  innermost explicit box around it, or at the end. A closing rule that binds
+  a name of its own (ND's world, UD's variable: `MontagueBoxRules.eigenRules`)
+  is discharged just before, on the box's last line, since the hypothesis may
+  mention that name; any other just after. `montague.new-instance` refuses an
+  opening line that instantiates to a name an earlier line holds. The hidden
+  closers are `MontagueLineSpan.quiet`: never reported.
+- **Hidden assumptions.** A box rule with `montague.hidden-assumption` (ND,
+  whose box assumes its new world exists) puts a named unknown (`?k5`) in the
+  box's context and a quiet line stating it at the box's top, which the
+  rule's premise fills when the box closes.
+- **Side conditions.** A premise marked `side-condition.<n>` (counting from
+  1) is one the student does not cite: Hardegree's "old world", a line in
+  reach at the world a rule names. The format writes `exact?` there, and the
+  editor has the search fill it (`diagnose.ts`'s `fillSlots`, the page's
+  language server) before compiling. A rule's shape leaves these out.
+
+The translation hands these over as data, `steps` and `unknowns`, alongside
+the text.
+
+### Telling the student what is wrong
+
+These steps hide errors. A slot the search cannot fill is a hole, so its
+line is not checked; an unknown whose line fails stays unsolved, and every
+line depending on it is unfinished rather than checked; and the search fills
+nothing while another line fails. So when the compile gives no certificate,
+`diagnose.ts` looks again, for the marks only (the certificate is the first
+compile's):
+
+1. each unknown whose line failed leaves every context, with its hidden line,
+   and its filling line and closers are admitted by `sorry!`;
+2. each unfilled slot cites a `sorry!` copy of its own line's conclusion, and
+   what still fails is an error (this takes the witness to sit at the
+   conclusion's world, as it does in K and its extensions);
+3. the search runs again with every failing line admitted, and a slot still
+   empty is a warning, `side_condition_unmet`, on its line.
+
+The editor hands each run its engine through `whileCurrent`, so a run an
+edit has overtaken starts no further search or compile: the page has one
+search, whose requests queue, and an overtaken run would otherwise search
+ahead of the run that replaced it.
+
+A proof with neither unknowns nor slots skips all of it, and a theory without
+side conditions never loads the language server. A failing proof costs up to
+two more fills and three more compiles: about 130–170 ms in Chromium for the
+book's examples, against 65–175 ms for checking a correct one.
+
+The search for a witness tries every rule whose premises the lines in reach
+discharge, and the line it looks for is open (`χ / i`). A theory whose rules
+could match that in many ways should mark them `@auto bridge`, as
+`hardegree-k` does its rules concluding any line and its numbered families;
+without it an unmet side condition took twenty seconds to report.
+
 ## Unfinished boxes and the drawing
 
 The end of the text is not something the student wrote, so it is never
@@ -176,6 +240,9 @@ theory, gets it as `data-case-boxes`.
 - `translate.ts`: the walk, the translation, `montagueBoxGeometry`.
 - `box-rules.ts`: a theory's typed assumptions, closing roles and box rule
   shapes, read once per theory text.
+- `diagnose.ts`: filling side conditions, and the diagnosis pass, with the
+  search and the compiler handed in (`src/client/montague-diagnosis.ts` in
+  the browser, `tests/helpers/montague-diagnosis.ts` in Bun).
 - `authoring.ts`: directive compilation, role checks, starter warnings.
 - `assessment.ts`: normalization, certificate verification, review.
 - `read-only-view.ts`: inert markup and the review element.
@@ -189,14 +256,17 @@ playground); the stored answer drops `mmb`.
 
 Tests: `montague-translate`, `montague-verify` (the Carnap book's worked
 derivations and problem solutions, compiled and verified for real),
-`montague-exercise`, and `dom/montague-element`.
+`montague-modal` (Hardegree's chapter 4 examples and counterfeits, partial
+and broken proofs, and the K+ systems, through the search and the diagnosis
+pass, with the marks each earns), `montague-exercise`, and
+`dom/montague-element`.
 
 ## Not yet
 
-- Rules that need a condition on the whole derivation, not one sequent:
-  Kalish–Montague `QC`'s direct existential instantiation (EI, a name new
-  to the derivation), and Hardegree's modal systems, whose □O, ◇I and
-  ordinary rules may only name a world already in use. Without that check,
-  `□⊥ ⊢ ⊥` is derivable in K. New-world conditions (□D, ◇D) are
-  eigenvariable conditions and would be expressible.
+- Kalish–Montague `QC` as a built-in: its EI works as an implicit box (the
+  design note's spike), but the theory is not shipped yet.
+- Hardegree's world index as the book writes it (`01`, `012`): a world here
+  is `0.a.b`, since the worlds are variables the goal binds and an MM0
+  variable cannot be spelled with a digit.
+- Hardegree's absolute systems (WTL, L).
 - `D-` derived rules.
