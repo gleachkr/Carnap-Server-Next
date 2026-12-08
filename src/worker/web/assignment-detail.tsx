@@ -4293,7 +4293,7 @@ export function renderInstructorSubmissions(
             studentHref={`${base}/assignments/${model.assignmentId}`}
           />
         ) : null,
-      title: i18n.t("Review submissions"),
+      title: i18n.t("Submissions"),
     },
     <>
       {model.manualEvaluation ? (
@@ -4344,7 +4344,7 @@ export function renderInstructorAttempts(
           model.assignmentTitle,
         ),
       ],
-      title: i18n.t("Review attempts"),
+      title: i18n.t("Attempts"),
     },
     <>
       {model.attemptReset ? (
@@ -4354,7 +4354,7 @@ export function renderInstructorAttempts(
           )}
         </Notice>
       ) : null}
-      <Sheet title={i18n.t("Attempt ledger")}>
+      <Sheet title={i18n.t("Attempts")}>
         <AttemptsTable
           assignmentId={model.assignmentId}
           attempts={model.attempts}

@@ -217,9 +217,9 @@ export const GradingTable: FC<{
               </td>
               <td>
                 {collects ? (
-                  <a href={`${base}/submissions`}>
-                    {i18n.t("Review submissions")}
-                  </a>
+                  // The column already says what is there; the link says what
+                  // the grader does with it.
+                  <a href={`${base}/submissions`}>{i18n.t("Review")}</a>
                 ) : null}
               </td>
               <td>

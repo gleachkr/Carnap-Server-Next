@@ -1656,7 +1656,7 @@ export function renderCourseDetail(
                   courseId={model.course.id}
                 />
               }
-              title={i18n.t("Assignment management")}
+              title={i18n.t("Assignments")}
             >
               <AssignmentsTable
                 assignments={model.assignments}

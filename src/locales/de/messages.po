@@ -1216,17 +1216,9 @@ msgstr "Die Beschreibung der Aufgabe darf höchstens 4000 Zeichen lang sein."
 msgid "Assignment draft"
 msgstr "Aufgabenentwurf"
 
-#: src/worker/web/gradebook.tsx
-msgid "Assignment grades"
-msgstr "Noten der Aufgabe"
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Assignment late policy"
 msgstr "Verspätungsregel der Aufgabe"
-
-#: src/worker/web/courses.tsx
-msgid "Assignment management"
-msgstr "Aufgabenverwaltung"
 
 #: src/worker/routes/assignments.ts
 msgid "Assignment not created"
@@ -1317,10 +1309,6 @@ msgstr "Versuch {ordinal}: {status}"
 #: src/worker/routes/assignments.ts
 msgid "Attempt could not start"
 msgstr "Versuch konnte nicht begonnen werden"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Attempt ledger"
-msgstr "Versuchsübersicht"
 
 #: src/worker/routes/assignments.ts
 msgid "Attempt not reset"
@@ -3144,6 +3132,7 @@ msgstr "Bewertete Aufgabe"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Grades"
 msgstr "Noten"
 
@@ -4596,10 +4585,6 @@ msgstr "Übung"
 msgid "Practice activity"
 msgstr "Übungsaktivität"
 
-#: src/worker/web/gradebook.tsx
-msgid "Practice scores"
-msgstr "Übungspunktzahlen"
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Practice scores and submission review, not counted toward the course total"
 msgstr "Übungspunkte und Durchsicht der Abgaben, nicht in der Kursgesamtwertung"
@@ -4987,14 +4972,9 @@ msgstr "Ohne Auswahl zurückkehren"
 msgid "Returning to your LMS"
 msgstr "Rückkehr zu Ihrem LMS"
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Review attempts"
-msgstr "Versuche prüfen"
-
-#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
-msgid "Review submissions"
-msgstr "Abgaben prüfen"
+msgid "Review"
+msgstr "Prüfen"
 
 #: src/worker/web/labels.ts
 msgid "Reviewed"
@@ -5255,6 +5235,7 @@ msgstr "Punktzahl von {maxScore}"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Scores"
 msgstr "Punktzahlen"
 
@@ -5623,6 +5604,7 @@ msgid "Subject"
 msgstr "Subjekt"
 
 #: src/worker/web/admin.tsx
+#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
 #: src/worker/web/gradebook.tsx
 msgid "Submissions"

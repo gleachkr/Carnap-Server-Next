@@ -458,9 +458,9 @@ export function renderAssignmentGradebook(
   // practice set's points are scores and not grades — they reach no course
   // total and no LMS — and a page headed "grades" over a sheet that says the
   // opposite is how an instructor comes away unsure which they are looking at.
-  const title = graded
-    ? i18n.t("Assignment grades")
-    : i18n.t("Practice scores");
+  // The name is the one the links here use, so the crumb, the sheet and the
+  // way in all say the same word.
+  const title = graded ? i18n.t("Grades") : i18n.t("Scores");
 
   return renderShell(
     context,
@@ -501,8 +501,7 @@ export function renderAssignmentGradebook(
           {
             hint: i18n.t("Newest submissions and manual grading"),
             href: `/courses/${courseId}/instructor/assignments/${gradebook.assignment.id}/submissions`,
-            // Not "Review submissions", which broke onto two lines on a
-            // phone; the hint says what is done there.
+            // The page's own name; the hint says what is done there.
             label: i18n.t("Submissions"),
           },
         ]}

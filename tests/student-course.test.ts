@@ -541,9 +541,7 @@ describe("the course description", () => {
       expect(staffPage.html).toContain("1 student, 1 staff.");
       expect(
         staffPage.html.indexOf("<h2>Course description</h2>"),
-      ).toBeGreaterThan(
-        staffPage.html.indexOf("<h2>Assignment management</h2>"),
-      );
+      ).toBeGreaterThan(staffPage.html.indexOf("<h2>Assignments</h2>"));
 
       // A clone keeps it, for the next term to edit.
       const clone = await appRequest(

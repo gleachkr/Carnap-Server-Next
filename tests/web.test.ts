@@ -317,7 +317,7 @@ describe("native web workflow", () => {
       const instructorCourseHtml = await instructorCoursePage.text();
       const studentCourseHtml = await studentCoursePage.text();
 
-      expect(instructorCourseHtml).toContain("Assignment management");
+      expect(instructorCourseHtml).toContain("<h2>Assignments</h2>");
       expect(instructorCourseHtml).toContain("Inline homework");
       expect(instructorCourseHtml).toContain(
         '<span class="bar-field-label">New assignment title</span>',
@@ -379,7 +379,7 @@ describe("native web workflow", () => {
       // with the text itself, where there is any.
       expect(instructorCourseHtml).toContain("<h2>Course description</h2>");
       expect(studentCourseHtml).not.toContain("Course description");
-      expect(studentCourseHtml).not.toContain("Assignment management");
+      expect(studentCourseHtml).not.toContain("<h2>Members</h2>");
       expect(studentCourseHtml).not.toContain(
         '<span class="bar-field-label">New assignment title</span>',
       );
@@ -1866,7 +1866,7 @@ describe("course staff and student views", () => {
 
       expect(console_.status).toBe(200);
       expect(console_.html).toContain("<h2>Members</h2>");
-      expect(console_.html).toContain("<h2>Assignment management</h2>");
+      expect(console_.html).toContain("<h2>Assignments</h2>");
       expect(console_.html).toContain(switchMarkup("staff", coursePath));
 
       // The assistant's grading page: the assignments as things to grade,
@@ -1876,9 +1876,7 @@ describe("course staff and student views", () => {
       expect(grading.status).toBe(200);
       expect(grading.html).toContain("<h2>Grading</h2>");
       expect(grading.html).toContain(`<td>Week one homework</td>`);
-      expect(grading.html).toContain(
-        `<a href="${reviewPath}">Review submissions</a>`,
-      );
+      expect(grading.html).toContain(`<a href="${reviewPath}">Review</a>`);
       expect(grading.html).toContain(
         `<a href="${coursePath}/instructor/assignments/${assignmentId}/gradebook">Grades</a>`,
       );
@@ -1897,6 +1895,7 @@ describe("course staff and student views", () => {
 
       expect(studentPage.status).toBe(200);
       expect(studentPage.html).toContain("<h2>Assignments</h2>");
+      expect(studentPage.html).not.toContain("<h2>Members</h2>");
       expect(studentPage.html).not.toContain("course-view-switch");
 
       for (const staff of [instructor, assistant]) {
@@ -1904,6 +1903,7 @@ describe("course staff and student views", () => {
 
         expect(asStudent.status).toBe(200);
         expect(asStudent.html).toContain("<h2>Assignments</h2>");
+        expect(asStudent.html).not.toContain("<h2>Members</h2>");
         expect(asStudent.html).toContain(
           `<a href="${coursePath}/assignments/${assignmentId}">Week one homework</a>`,
         );

@@ -1216,16 +1216,8 @@ msgstr ""
 msgid "Assignment draft"
 msgstr ""
 
-#: src/worker/web/gradebook.tsx
-msgid "Assignment grades"
-msgstr ""
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Assignment late policy"
-msgstr ""
-
-#: src/worker/web/courses.tsx
-msgid "Assignment management"
 msgstr ""
 
 #: src/worker/routes/assignments.ts
@@ -1316,10 +1308,6 @@ msgstr ""
 
 #: src/worker/routes/assignments.ts
 msgid "Attempt could not start"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Attempt ledger"
 msgstr ""
 
 #: src/worker/routes/assignments.ts
@@ -3144,6 +3132,7 @@ msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Grades"
 msgstr ""
 
@@ -4596,10 +4585,6 @@ msgstr ""
 msgid "Practice activity"
 msgstr ""
 
-#: src/worker/web/gradebook.tsx
-msgid "Practice scores"
-msgstr ""
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Practice scores and submission review, not counted toward the course total"
 msgstr ""
@@ -4987,13 +4972,8 @@ msgstr ""
 msgid "Returning to your LMS"
 msgstr ""
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Review attempts"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
-msgid "Review submissions"
+msgid "Review"
 msgstr ""
 
 #: src/worker/web/labels.ts
@@ -5255,6 +5235,7 @@ msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Scores"
 msgstr ""
 
@@ -5623,6 +5604,7 @@ msgid "Subject"
 msgstr ""
 
 #: src/worker/web/admin.tsx
+#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
 #: src/worker/web/gradebook.tsx
 msgid "Submissions"

@@ -341,7 +341,7 @@ describe("gradebook", () => {
         `/courses/${courseId}/instructor/gradebook`,
       );
 
-      expect(coursePage).toContain("Assignment management");
+      expect(coursePage).toContain("<h2>Assignments</h2>");
       expect(coursePage).toContain(
         `/courses/${courseId}/instructor/assignments/${assignmentId}/gradebook`,
       );
@@ -1082,10 +1082,10 @@ Choose yes.
       const gradebookHtml = await gradebookPage.text();
 
       expect(gradebookHtml).toContain("do not count toward the course total");
-      // Named for what it holds. "Assignment grades" over a table of points
-      // that reach no course total is the confusing half of this.
-      expect(gradebookHtml).toContain("Practice scores");
-      expect(gradebookHtml).not.toContain("Assignment grades");
+      // Named for what it holds. "Grades" over a table of points that reach
+      // no course total is the confusing half of this.
+      expect(gradebookHtml).toContain("<h2>Scores</h2>");
+      expect(gradebookHtml).not.toContain("<h2>Grades</h2>");
 
       const assignmentPage = await appRequest(
         createTestApp(),

@@ -1216,17 +1216,9 @@ msgstr "Assignment description must be 4000 characters or less."
 msgid "Assignment draft"
 msgstr "Assignment draft"
 
-#: src/worker/web/gradebook.tsx
-msgid "Assignment grades"
-msgstr "Assignment grades"
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Assignment late policy"
 msgstr "Assignment late policy"
-
-#: src/worker/web/courses.tsx
-msgid "Assignment management"
-msgstr "Assignment management"
 
 #: src/worker/routes/assignments.ts
 msgid "Assignment not created"
@@ -1317,10 +1309,6 @@ msgstr "Attempt {ordinal}: {status}"
 #: src/worker/routes/assignments.ts
 msgid "Attempt could not start"
 msgstr "Attempt could not start"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "Attempt ledger"
-msgstr "Attempt ledger"
 
 #: src/worker/routes/assignments.ts
 msgid "Attempt not reset"
@@ -3144,6 +3132,7 @@ msgstr "Graded assignment"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Grades"
 msgstr "Grades"
 
@@ -4596,10 +4585,6 @@ msgstr "Practice"
 msgid "Practice activity"
 msgstr "Practice activity"
 
-#: src/worker/web/gradebook.tsx
-msgid "Practice scores"
-msgstr "Practice scores"
-
 #: src/worker/web/assignment-detail.tsx
 msgid "Practice scores and submission review, not counted toward the course total"
 msgstr "Practice scores and submission review, not counted toward the course total"
@@ -4987,14 +4972,9 @@ msgstr "Return without selecting"
 msgid "Returning to your LMS"
 msgstr "Returning to your LMS"
 
-#: src/worker/web/assignment-detail.tsx
-msgid "Review attempts"
-msgstr "Review attempts"
-
-#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
-msgid "Review submissions"
-msgstr "Review submissions"
+msgid "Review"
+msgstr "Review"
 
 #: src/worker/web/labels.ts
 msgid "Reviewed"
@@ -5255,6 +5235,7 @@ msgstr "Score out of {maxScore}"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
+#: src/worker/web/gradebook.tsx
 msgid "Scores"
 msgstr "Scores"
 
@@ -5623,6 +5604,7 @@ msgid "Subject"
 msgstr "Subject"
 
 #: src/worker/web/admin.tsx
+#: src/worker/web/assignment-detail.tsx
 #: src/worker/web/assignments.tsx
 #: src/worker/web/gradebook.tsx
 msgid "Submissions"
