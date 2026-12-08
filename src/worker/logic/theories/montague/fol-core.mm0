@@ -1,42 +1,5 @@
--- The Carnap book's first-order system (`FirstOrder` in the old Carnap,
--- `Languages/PureFirstOrder/Logic/Carnap.hs`), for the `aufbau-proof-montague`
--- exercise type: the book's `Prop` (`carnap-book-prop.mm0`, whose header
--- explains the rules and their chains) lifted to first-order formulas, with
--- the book's quantifier and identity rules.
---
--- Served at `/theories/carnap-book-fol.mm0`; `system="carnap-book-fol"`.
---
--- ## The language
---
--- The old Carnap's `folFormulaParser`: predicate letters F to O taking
--- arguments, sentence letters P to W, names a to e, function symbols f, g
--- and h, variables v to z, `=`, and `∀`/`∃` (typed `Ax`, `Ex` or `@x`,
--- `3x`). A letter's arguments are an argument list, so `F`, `F(a)` and
--- `F(a,b)` are one letter, as in forallx: Calgary, whose first-order
--- apparatus (sorts, substitution, rewrite equations, congruences) this file
--- repeats with the book's lexicon; its header is where that apparatus is
--- explained. One consequence: the sentence letters take arguments too, which
--- the book's parser would refuse.
---
--- Names and variables are distinct sorts, so the eigenvariable conditions of
--- UD and ED are MM0 dependency typing, as they are for forallx's ∀I and ∃E.
--- The context join is `;`, since the comma separates a letter's arguments.
---
--- ## The rules
---
--- Every rule of the book's `Prop`, under the same names, plus:
---
---   UI  universal instantiation        EG  existential generalization
---   UD  universal derivation           ED  existential derivation
---   QN  quantifier negation            LL  Leibniz's law
---   Id  identity                       Sm  symmetry
---   EL  Euclid's law
---
--- UD and ED close Show boxes, and carry `montague.closes-box` with DD, CD
--- and ID. ED cites three lines — the existential, the
--- box's conclusion, and the assumption of the instance (`:ED 2 8 5`) — in any
--- order: each order is its own axiom in the chain, as each of the old
--- Carnap's two ED variants is.
+-- The text shared by `carnap-book-fol` and `kalish-montague-qc`; each one's
+-- header comes before it and its own rules after. See either header.
 
 --| @syntax delimiter $ A E F G H I J K L M N O P Q R S T U V W $
 --| @syntax delimiter $ a b c d e f g h v w x y z $
@@ -58,11 +21,6 @@
 -- `A; B ⊢ C`. The comma stays two-sided, so arguments print tight, `R(a,b)`.
 delimiter $ ( ) [ ] , { } $ $ ( ) [ ] , { } ; $;
 
--- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
--- *this application* reads student input at, so the reader can name it instead
--- of guessing from declaration order. See the note on `provable` in the header.
---| @syntax role sentence
-provable sort wff;
 sort ctx;
 -- A box closes with a closing line at its Show line's indentation (`:CD 4`),
 -- never by a rule on the Show line.
@@ -517,9 +475,9 @@ axiom CD (ga de: ctx) (ph ps: wff):
 -- which of the pair depends on the assumption; each is here in both citation
 -- orders, the formula before its negation first. The chain's head — the
 -- first form tried, and the one a proof cites as `ID` — is not here but in
--- the closing fragment, `id-constructive.mm0` for the book and
--- `id-classical.mm0` for Kalish–Montague, which is where the two systems
--- part company (see the header).
+-- the ending, `fol-book.mm0` for the book and `fol-km.mm0` for
+-- Kalish–Montague, which is where the two systems part company (see either
+-- header).
 axiom id_4_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
 --| @fallback id_4_swap
@@ -585,113 +543,12 @@ axiom cb_swap (ga de si: ctx) (ph ps: wff):
 axiom CB (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga ; de ; si ⊢ ph ↔ ps $;
 
--- The head of the ID chain.
---| @fallback id_1_swap
---| @syntax alias ID
---| @syntax role montague.closes-box
-axiom id_1 (ga de si: ctx) (ph ps: wff):
-  $ ga ; ph ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
-
 -- ## Quantifiers
 --
--- UI and EG name their instance by `@recover`, as forallx's ∀E and ∃I do.
---| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ps $
---| @recover te ps ph x
-axiom UI {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
-  $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ {x / te} ph $;
-
---| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∃ x ph $
---| @recover te ps ph x
-axiom EG {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
-  $ ga ⊢ {x / te} ph $ > $ ga ; de ⊢ ∃ x ph $;
-
--- Universal derivation, closing a Show box: the instance for a name that
--- occurs in no open assumption and not in the generalization. The binder
--- list is the proviso: `ga`, `de` and `ph` may not depend on `a`.
---| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∀ x ph $
---| @recover a ps ph x
---| @syntax role montague.closes-box
-axiom UD {x: var} {a: name} (ga de: ctx x) (ph: wff x):
-  $ ga ⊢ {x / a} ph $ > $ ga ; de ⊢ ∀ x ph $;
-
--- Existential derivation, closing a Show box. The first variant's conclusion
--- depends on the instance's assumption, the second's does not; each comes in
--- all six citation orders, and the book's (existential, conclusion,
--- instance) is the head. The name may not occur in the contexts, the
--- existential's matrix or the conclusion: the binder list again.
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
-axiom ed_2_ecu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_ecu
-axiom ed_2_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_euc
-axiom ed_2_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_ceu
-axiom ed_2_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_cue
-axiom ed_2_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_uec
-axiom ed_2_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_2_uce
-axiom ed_1_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_1_euc
-axiom ed_1_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_1_ceu
-axiom ed_1_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_1_cue
-axiom ed_1_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_1_uec
-axiom ed_1_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ >
-  $ ga ; de ; si ⊢ ch $;
---| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
---| @recover a ps ph x
---| @fallback ed_1_uce
---| @syntax role montague.closes-box
-axiom ED {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
-  $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
-  $ ga ; de ; si ⊢ ch $;
-
+-- Quantifier negation is shared; each system's instantiation and derivation
+-- rules end its file (`fol-book.mm0`, `fol-km.mm0`), with the head of its ID
+-- chain.
+--
 -- Quantifier negation, the old Carnap's four exchanges in both directions.
 axiom qn_8 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∀ x ¬ ph $ > $ ga ; de ⊢ ∃ x ph $;
 --| @fallback qn_8

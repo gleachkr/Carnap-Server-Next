@@ -385,6 +385,10 @@ msgid "{rule} also needs a line you do not cite, and none in reach fits yet. Fix
 msgstr "{rule} braucht außerdem eine Zeile, die Sie nicht zitieren, und noch passt keine erreichbare. Beheben Sie Fehler über dieser Zeile oder schließen Sie den Kasten ab, in dem sie steht."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line."
+msgstr "{rule} kann nicht über {variable} verallgemeinern: Die Variable kommt in Zeile {line} frei vor, und diese Zeile ist von der Show-Zeile dieses Kastens aus verfügbar."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 msgstr "{rule} schließt einen Kasten und gehört daher dorthin, wo ein Kasten geschlossen wird, nicht in eine gewöhnliche Zeile."
 

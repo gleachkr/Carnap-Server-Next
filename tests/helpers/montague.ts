@@ -27,13 +27,13 @@ export function montagueExercise(
   goalName: string,
   theoremDecl: string,
   system = "carnap-book-prop",
+  /** The system's text, where a test varies a built-in's. */
+  source: string | undefined = THEORY_SOURCES[`${system}.mm0`],
 ): {
   readonly mm0: string;
   readonly notations: MontagueNotations;
   readonly readers: Required<MontagueReaders>;
 } {
-  const source = THEORY_SOURCES[`${system}.mm0`];
-
   if (source === undefined) {
     throw new Error(`no ${system} theory is registered`);
   }

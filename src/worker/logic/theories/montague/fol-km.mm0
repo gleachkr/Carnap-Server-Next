@@ -1,0 +1,106 @@
+-- ## Kalish and Montague's indirect derivation
+--
+-- Classical, as in `kalish-montague-sc` (see `montague/prop-km.mm0`,
+-- whose chain this is over the first-order join): the constructive chain is
+-- finished without the name, the classical forms follow, and the last of them
+-- carries the `ID` alias.
+--| @fallback id_1_swap
+axiom id_1 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+--| @fallback id_1
+axiom id_nc_4_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_4_swap
+axiom id_nc_4 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_4
+axiom id_nc_3_swap (ga de si: ctx) (ph ps: wff):
+  $ de ; ¬ ph ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_3_swap
+axiom id_nc_3 (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ps $ > $ de ; ¬ ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_3
+axiom id_nc_2_swap (ga de si: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ; ¬ ph ⊢ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_2_swap
+axiom id_nc_2 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ¬ ph ⊢ ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_2
+axiom id_nc_1_swap (ga de si: ctx) (ph ps: wff):
+  $ de ; ¬ ph ⊢ ¬ ps $ > $ ga ; ¬ ph ⊢ ps $ > $ ga ; de ; si ⊢ ph $;
+--| @fallback id_nc_1_swap
+--| @syntax alias ID
+--| @syntax role montague.closes-box
+axiom id_nc_1 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ¬ ph ⊢ ps $ > $ de ; ¬ ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ph $;
+
+-- ## Kalish and Montague's quantifier rules
+--
+-- UI and EG name their instance by `@recover`, as forallx's ∀E and ∃I do. The
+-- instance is any term, a variable included, and may be the very variable
+-- the quantifier binds (`∀xF(x)` ⟹ `F(x)`).
+--| @view {x: var} (ga de: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ps $
+--| @recover te ps ph x
+axiom UI {x: var} (ga de: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ {x / te} ph $;
+
+--| @view {x: var} (ga de: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∃ x ph $
+--| @recover te ps ph x
+axiom EG {x: var} (ga de: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ {x / te} ph $ > $ ga ; de ⊢ ∃ x ph $;
+
+-- Universal derivation, closing a Show box `Show ∀x φ` whose last line is φ
+-- itself, over the Show line's own variable. The engine's proviso is the
+-- eigenvariable condition: `x` free in no open assumption, premise or
+-- witness hypothesis, which @freshen renames away where a context holds it
+-- only bound. Kalish and Montague ask more, that `x` be free on no line
+-- *available* from the Show line, derived lines included; `montague.arbitrary`
+-- has the format refuse a closing that breaks it. Refused, never relied on:
+-- the condition the engine checks is the one soundness needs.
+--| @freshen ga x
+--| @freshen de x
+--| @syntax role montague.closes-box
+--| @syntax role montague.arbitrary
+axiom UD {x: var} (ga de: ctx) (ph: wff x):
+  $ ga ⊢ ph $ > $ ga ; de ⊢ ∀ x ph $;
+
+-- Existential instantiation: from `∃x φ`, φ for a variable new to the
+-- derivation. Sound as a rule because it opens an *implicit box*: the line
+-- assumes the Henkin hypothesis `∃xφ → φy`, which the format writes as a named
+-- unknown of the sort marked `montague.implicit-hypothesis` and this rule's
+-- conclusion fills, and which the hidden closer `EI_close` discharges at the
+-- end of the box around the line, where `y` occurs nowhere else. The witness
+-- must be new (`montague.new-instance`: on no earlier line, free or bound);
+-- the format refuses one that is not, though the closer is what keeps a
+-- reused witness from proving anything.
+--| @view {x: var} (ga de: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ de ⊢ ∃ x ph $ > $ ga ; ((∃ x ph) → ps) ⊢ ps $
+--| @recover te ps ph x
+--| @syntax role montague.implicit-box
+--| @syntax role montague.closed-by.EI_close
+--| @syntax role montague.new-instance
+axiom EI {x: var} (ga de: ctx x) (te: tm x) (ph: wff x):
+  $ de ⊢ ∃ x ph $ > $ ga ; de ; ((∃ x ph) → {x / te} ph) ⊢ {x / te} ph $;
+
+-- The hidden closer: drop the witness hypothesis where its variable occurs
+-- nowhere else (bound occurrences renamed away). No line cites it.
+--| @view {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x) (ps: wff): $ ga ; ((∃ x ph) → ps) ⊢ ch $ > $ ga ⊢ ch $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @freshen ch y
+axiom EI_close {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; ((∃ x ph) → {x / y} ph) ⊢ ch $ > $ ga ⊢ ch $;
+
+-- ## Repetition
+--
+-- Kalish and Montague's R (Parsons' `r`): a line may repeat any line
+-- available to it. As a sequent rule it is bare weakening, which every rule
+-- here already does through its slack context. In Parsons' text its use is
+-- ID's condition that no uncancelled Show line separate a contradictory
+-- pair: a line from outside the box is repeated inside it first. This ID
+-- has no such condition (its forms without the assumption take the pair as
+-- it stands), so R adds no power here; it is the book's way of writing a
+-- line again. Named `rep`, since `R` is a letter of the language; a proof
+-- cites it as `R`. (The old Carnap's `MontagueSC` and `MontagueQC` leave it
+-- out.)
+--| @syntax alias R
+axiom rep (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;

@@ -81,6 +81,11 @@ function buildMontagueDiagnosticStrings(i18n: Translator) {
         "{rule} must instantiate to a name or variable that occurs on no earlier line.",
         placeholders("rule"),
       ),
+    "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line.":
+      i18n.t(
+        "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line.",
+        placeholders("rule", "variable", "line"),
+      ),
     "{rule} lines may stand only at the top of the proof, before any other line.":
       i18n.t(
         "{rule} lines may stand only at the top of the proof, before any other line.",

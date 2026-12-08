@@ -385,6 +385,10 @@ msgid "{rule} also needs a line you do not cite, and none in reach fits yet. Fix
 msgstr "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line."
+msgstr "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line."
+
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 msgstr "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 

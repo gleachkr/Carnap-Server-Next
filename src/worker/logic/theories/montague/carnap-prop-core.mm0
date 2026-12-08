@@ -3,11 +3,12 @@
 -- writes and the Kalish–Montague-style natural deduction they write proofs in,
 -- as one artifact, for the `aufbau-proof-montague` exercise type.
 --
--- Two systems share this text and differ in one rule. Served at
+-- Two systems share this text and differ in ID, and in R, which only Kalish
+-- and Montague's has. Served at
 -- `/theories/carnap-book-prop.mm0` (`system="carnap-book-prop"`), it ends
--- with `montague/id-constructive.mm0` and its ID is the book's constructive
+-- with `montague/prop-book.mm0` and its ID is the book's constructive
 -- one. Served at `/theories/kalish-montague-sc.mm0`, it ends with
--- `montague/id-classical.mm0` instead and its ID is Kalish and Montague's
+-- `montague/prop-km.mm0` instead and its ID is Kalish and Montague's
 -- classical one (the old Carnap's `MontagueSC`, and the book's `PropNonC`).
 -- Each ending supplies the head of the ID chain, and the alias a proof cites
 -- it by: a theory can name a rule `ID` only once, so the chain cannot be
@@ -255,9 +256,9 @@ axiom CD (ga de: ctx) (ph ps: wff):
 -- which of the pair depends on the assumption; each is here in both citation
 -- orders, the formula before its negation first. The chain's head — the
 -- first form tried, and the one a proof cites as `ID` — is not here but in
--- the closing fragment, `id-constructive.mm0` for the book and
--- `id-classical.mm0` for Kalish–Montague, which is where the two systems
--- part company (see the header).
+-- the ending, `prop-book.mm0` for the book and `prop-km.mm0` for
+-- Kalish–Montague, which is where the two systems part company (see the
+-- header).
 axiom id_4_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ¬ ps $ > $ ga ⊢ ps $ > $ ga , de , si ⊢ ¬ ph $;
 --| @fallback id_4_swap

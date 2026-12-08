@@ -137,7 +137,8 @@ export type MontagueDiagnosticCode =
   | "too_many_citations"
   | "unclosed_show"
   | "unknown_reference"
-  | "unmatched_closing";
+  | "unmatched_closing"
+  | "variable_not_arbitrary";
 
 /**
  * A structural problem, keyed to its source line: a code and its values, worded
@@ -335,6 +336,12 @@ export interface MontagueBoxRules {
    */
   readonly newInstance: ReadonlySet<string>;
   /**
+   * The box rules whose closing generalizes on an *arbitrary* variable
+   * (`montague.arbitrary`: KM's UD): one free on no line available from the
+   * box's Show line.
+   */
+  readonly arbitrary: ReadonlySet<string>;
+  /**
    * Whether premise lines (the `premise` role's rule) must open the proof,
    * before any other line (`montague.premises-at-top` on the turnstile's
    * sort: Bonevac, as the old Carnap reads him). Otherwise a premise line may
@@ -419,6 +426,9 @@ export interface MontagueLine {
   readonly sourceLine: number;
   readonly step: number;
   readonly variables: readonly ProofVariable[] | null;
+  /** The names of the variables occurring free in the formula; `null` where
+   *  it would not read. */
+  readonly free: readonly string[] | null;
 }
 
 interface Frame {
@@ -746,6 +756,7 @@ export function walkMontague(
         sourceLine: line.sourceLine,
         step,
         variables: [],
+        free: [],
       });
       continue;
     }
@@ -823,7 +834,7 @@ export function walkMontague(
         });
       }
 
-      const { formula, variables } = read(
+      const { formula, free, variables } = read(
         formulaText,
         column,
         line.sourceLine,
@@ -859,6 +870,7 @@ export function walkMontague(
         sourceLine: line.sourceLine,
         step,
         variables,
+        free,
       });
       continue;
     }
@@ -889,7 +901,11 @@ export function walkMontague(
       line.sourceLine,
       false,
     );
-    const { formula, variables } = read(formulaText, indent, line.sourceLine);
+    const { formula, free, variables } = read(
+      formulaText,
+      indent,
+      line.sourceLine,
+    );
 
     const isAssumption = rule.length > 0 && assumptions.has(rule);
     // A line with deeper lines under it opens a case box, which holds the
@@ -962,6 +978,7 @@ export function walkMontague(
       sourceLine: line.sourceLine,
       step,
       variables,
+      free,
     });
   }
 
@@ -1174,6 +1191,80 @@ export function montagueToAuf(
         params: { rule: line.rule },
         sourceLine: line.sourceLine,
       });
+    }
+  }
+
+  // An arbitrary variable (`montague.arbitrary`: KM's UD). The variable a
+  // closing generalizes — one its Show line binds and the lines it cites hold
+  // free — must occur free on no line *available* from the Show line: an
+  // earlier line neither in a box closed by then nor a Show line still open
+  // (Parsons' text, ch. 1 §8 and ch. 3 §7). Only refused, never relied on:
+  // the engine's eigenvariable proviso is what soundness needs, and it sees
+  // only what the conclusion depends on, so it is the weaker of the two. A
+  // box the end of the text closes reports nothing, as ever.
+  const arbitrary = boxRules?.arbitrary ?? new Set<string>();
+  const generalizing: {
+    readonly cites: readonly number[];
+    readonly rule: string;
+    readonly show: number;
+    readonly sourceLine: number;
+  }[] = [];
+  for (const line of lines) {
+    if (
+      line.kind === "closing" &&
+      line.closes !== null &&
+      arbitrary.has(line.rule)
+    ) {
+      generalizing.push({
+        cites: line.refs,
+        rule: line.rule,
+        show: line.closes,
+        sourceLine: line.sourceLine,
+      });
+    }
+  }
+  for (const closing of implicitClosings) {
+    if (!closing.atEnd && arbitrary.has(closing.rule)) {
+      // A box closing without a closing line cites its last line.
+      generalizing.push({
+        cites: [closing.afterStep, ...closing.refs],
+        rule: closing.rule,
+        show: closing.showStep,
+        sourceLine: closing.sourceLine,
+      });
+    }
+  }
+  for (const closing of generalizing) {
+    const show = lines[closing.show - 1];
+    if (show?.free == null || show.variables === null) {
+      continue;
+    }
+    const free = new Set(show.free);
+    const binds = new Set(
+      show.variables.map((one) => one.name).filter((name) => !free.has(name)),
+    );
+    const generalized = new Set(
+      closing.cites
+        .flatMap((ref) => lines[ref - 1]?.free ?? [])
+        .filter((name) => binds.has(name)),
+    );
+    const available = (earlier: MontagueLine) =>
+      earlier.kind !== "closing" &&
+      onOpenPath(earlier.scopePath, show.scopePath) &&
+      (earlier.kind !== "show" ||
+        (closedAt.get(earlier.step) ?? Number.POSITIVE_INFINITY) < show.step);
+    for (const earlier of lines.slice(0, show.step - 1)) {
+      const variable = available(earlier)
+        ? earlier.free?.find((name) => generalized.has(name))
+        : undefined;
+      if (variable !== undefined) {
+        diagnostics.push({
+          code: "variable_not_arbitrary",
+          params: { line: `${earlier.step}`, rule: closing.rule, variable },
+          sourceLine: closing.sourceLine,
+        });
+        break;
+      }
     }
   }
 

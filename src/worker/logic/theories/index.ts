@@ -50,7 +50,6 @@
  */
 
 import bonevacSl from "./bonevac-sl.mm0" with { type: "text" };
-import carnapBookFol from "./carnap-book-fol.mm0" with { type: "text" };
 import carnapProp from "./carnap-prop.mm0" with { type: "text" };
 import forallxCalgaryDerived from "./derived/forallx-calgary.mm0" with {
   type: "text",
@@ -69,20 +68,25 @@ import modal4r from "./modal/4r.mm0" with { type: "text" };
 import modalB from "./modal/b.mm0" with { type: "text" };
 import modalD from "./modal/d.mm0" with { type: "text" };
 import modalT from "./modal/t.mm0" with { type: "text" };
+import carnapBookFolHead from "./montague/carnap-book-fol-head.mm0" with {
+  type: "text",
+};
 import montaguePropCore from "./montague/carnap-prop-core.mm0" with {
   type: "text",
 };
+import folBook from "./montague/fol-book.mm0" with { type: "text" };
+import folCore from "./montague/fol-core.mm0" with { type: "text" };
+import folKm from "./montague/fol-km.mm0" with { type: "text" };
 import hardegree4 from "./montague/hardegree-4.mm0" with { type: "text" };
 import hardegree5 from "./montague/hardegree-5.mm0" with { type: "text" };
 import hardegreeB from "./montague/hardegree-b.mm0" with { type: "text" };
 import hardegreeD from "./montague/hardegree-d.mm0" with { type: "text" };
 import hardegreeT from "./montague/hardegree-t.mm0" with { type: "text" };
-import montagueIdClassical from "./montague/id-classical.mm0" with {
+import kalishMontagueQcHead from "./montague/kalish-montague-qc-head.mm0" with {
   type: "text",
 };
-import montagueIdConstructive from "./montague/id-constructive.mm0" with {
-  type: "text",
-};
+import propBook from "./montague/prop-book.mm0" with { type: "text" };
+import propKm from "./montague/prop-km.mm0" with { type: "text" };
 import openLogicIntuitionistic from "./open-logic-intuitionistic.mm0" with {
   type: "text",
 };
@@ -137,15 +141,21 @@ export const MODAL_LOGICS: Readonly<Record<string, readonly string[]>> = {
 /**
  * The systems the Montague proof format ships with, each composed from
  * `montague/` the way a modal logic is from `modal/`: the Carnap book's `Prop`
- * and Kalish and Montague's `SC` share their language and every rule but ID,
- * so they share one file, and each ends it with its own head for the ID chain
- * (see that file's header for why the head cannot be added from outside).
- * Hardegree's modal systems past K are `hardegree-k.mm0` with each one's
+ * and Kalish and Montague's `SC` share their language and every rule but ID
+ * and repetition, so they share one file, and each ends it with its own
+ * (`prop-book.mm0`, `prop-km.mm0`): the head of the ID chain (see the shared
+ * file's header for why the head cannot be added from outside), and for
+ * Kalish and Montague the R the old Carnap left out.
+ * The first-order pair, the book's `FirstOrder` and Kalish and Montague's
+ * `QC`, share `fol-core.mm0` between a header of their own (the sentence
+ * sort differs: `QC`'s carries the implicit-box hypothesis) and an ending of
+ * their own (ID, the quantifier rules, and Kalish and Montague's R). Hardegree's modal systems past K are `hardegree-k.mm0` with each one's
  * rules after it, as the old Carnap composes them: B includes T's rules, S4
  * is T and 4, S5 is T, B and 5.
  */
 export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
-  "carnap-book-prop.mm0": [montaguePropCore, montagueIdConstructive],
+  "carnap-book-fol.mm0": [carnapBookFolHead, folCore, folBook],
+  "carnap-book-prop.mm0": [montaguePropCore, propBook],
   "hardegree-4.mm0": [hardegreeK, hardegree4],
   "hardegree-5.mm0": [hardegreeK, hardegree5],
   "hardegree-b.mm0": [hardegreeK, hardegreeT, hardegreeB],
@@ -153,7 +163,8 @@ export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
   "hardegree-s4.mm0": [hardegreeK, hardegreeT, hardegree4],
   "hardegree-s5.mm0": [hardegreeK, hardegreeT, hardegreeB, hardegree5],
   "hardegree-t.mm0": [hardegreeK, hardegreeT],
-  "kalish-montague-sc.mm0": [montaguePropCore, montagueIdClassical],
+  "kalish-montague-qc.mm0": [kalishMontagueQcHead, folCore, folKm],
+  "kalish-montague-sc.mm0": [montaguePropCore, propKm],
 };
 
 /**
@@ -163,7 +174,6 @@ export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
  */
 export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   "bonevac-sl.mm0": bonevacSl,
-  "carnap-book-fol.mm0": carnapBookFol,
   "carnap-prop.mm0": carnapProp,
   "forallx-calgary.mm0": forallxCalgary,
   "forallx-calgary-plus.mm0": withDerivedRules(

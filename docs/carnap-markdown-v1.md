@@ -1608,9 +1608,14 @@ The twenty-two built-in IDs are:
   [Montague proofs](#aufbau-proof-montague-directive); its ID is
   constructive (affirming what was denied needs DN).
 - `kalish-montague-sc`: the same rules with Kalish and Montague's
-  classical ID.
+  classical ID, and their R (repetition).
 - `carnap-book-fol`: the Carnap book's first-order system, for Montague
   proofs: UI, EG, UD, ED, QN, LL, EL.
+- `kalish-montague-qc`: Kalish and Montague's first-order system, for
+  Montague proofs, with the same language, a classical ID and R. UI and EG
+  take any term, variables included; UD generalizes on the Show line's
+  variable; EI instantiates an existential to a new variable, and there is
+  no ED.
 - `hardegree-sl`: Hardegree's sentential logic, for Montague proofs written
   with the rule on the Show line.
 - `hardegree-k`: Hardegree's relative modal logic K, in the same layout,
@@ -2396,6 +2401,35 @@ accepted. Like Fitch, the theory must declare the `assumption`,
 `turnstile` and `context-join` roles. Submission data contains
 `montagueText`, generated `proofText`, and `mmb`. See
 [the Montague reference](../src/worker/exercises/aufbau-proof-montague/README.md).
+
+### First-order proofs with EI
+
+In `kalish-montague-qc` a line may hold free variables, as Kalish and
+Montague's do:
+
+```md
+:::aufbau-proof-montague{system="kalish-montague-qc" id="qc1"}
+Show that if every F is G and something is F, something is G.
+
+theorem qc1 {x y: var}: $ Ax(F(x)->G(x)) ; ExF(x) ⊢ ExG(x) $
+----
+Show: ExG(x)
+    ExF(x)          :PR
+    F(y)            :EI 2
+    Ax(F(x)->G(x))  :PR
+    F(y)->G(y)      :UI 4
+    G(y)            :MP 3 5
+    ExG(x)          :EG 6
+:DD 7
+:::
+```
+
+The goal binds every variable the proof uses. EI's variable must occur on
+no earlier line, free or bound. UD's variable must occur free on no line
+available from its Show line — an earlier line that is not inside a closed
+box and not a Show line still open — as Parsons' UCLA text states the rule.
+A line inside a box that has closed does not count; a Show line whose box
+has closed does.
 
 ### Modal proofs
 

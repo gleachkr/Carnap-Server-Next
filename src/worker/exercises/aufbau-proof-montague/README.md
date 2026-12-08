@@ -36,7 +36,9 @@ are accessible. The **system** owns every rule — names, variants, what each
 needs — as an MM0 theory, and the format adds none of its own. The built-in
 systems are the Carnap book's `carnap-book-prop` and `carnap-book-fol`,
 Kalish and Montague's `kalish-montague-sc` (the book's rules with a
-classical ID; both assembled from `logic/theories/montague/`), Hardegree's
+classical ID and R) and `kalish-montague-qc` (first-order, instantiating to
+variables, with EI; it and `carnap-book-fol` share `fol-core.mm0`), all
+assembled from `logic/theories/montague/`, Hardegree's
 `hardegree-sl`, his modal `hardegree-k` (with `-d`, `-t`, `-b`, `-4`, `-5`,
 `-s4` and `-s5`, assembled from `logic/theories/montague/`), and Bonevac's
 `bonevac-sl`. Each file's header says what it follows and where it departs.
@@ -161,6 +163,16 @@ writes it for the engine, by role, and never knows what it means.
   mention that name; any other just after. `montague.new-instance` refuses an
   opening line that instantiates to a name an earlier line holds. The hidden
   closers are `MontagueLineSpan.quiet`: never reported.
+- **Arbitrary variables.** A box rule with `montague.arbitrary` (KM's UD)
+  generalizes only on a variable free on no line *available* from its Show
+  line: an earlier line not in a box closed by then and not a Show line
+  still open, as Parsons' UCLA text states the rule (`variable_not_arbitrary`).
+  What it generalizes is read off the lines, not the rule: a variable the
+  Show line binds and the lines the closing cites hold free. The engine's
+  eigenvariable proviso, which sees only what the conclusion depends on, is
+  what soundness needs; this is the book's stricter condition, refused and
+  never relied on. The old Carnap counted every earlier line, closed boxes
+  included.
 - **Hidden assumptions.** A box rule with `montague.hidden-assumption` (ND,
   whose box assumes its new world exists) puts a named unknown (`?k5`) in the
   box's context and a quiet line stating it at the box's top, which the
@@ -274,13 +286,14 @@ Tests: `montague-translate`, `montague-verify` (the Carnap book's worked
 derivations and problem solutions, compiled and verified for real),
 `montague-modal` (Hardegree's chapter 4 examples and counterfeits, partial
 and broken proofs, and the K+ systems, through the search and the diagnosis
-pass, with the marks each earns), `montague-exercise`, and
+pass, with the marks each earns), `montague-qc` (Kalish and Montague's EI and
+UD, with the cases where the book's conditions are stricter than the
+engine's, and the worked derivations, answers and fallacies of Parsons'
+UCLA text, ch. 3 §§6–8 and ch. 4 §3), `montague-exercise`, and
 `dom/montague-element`.
 
 ## Not yet
 
-- Kalish–Montague `QC` as a built-in: its EI works as an implicit box (the
-  design note's spike), but the theory is not shipped yet.
 - Hardegree's world index as the book writes it (`01`, `012`): a world here
   is `0.a.b`, since the worlds are variables the goal binds and an MM0
   variable cannot be spelled with a digit.

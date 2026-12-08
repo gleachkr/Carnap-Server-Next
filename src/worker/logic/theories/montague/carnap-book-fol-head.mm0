@@ -1,0 +1,50 @@
+-- The Carnap book's first-order system (`FirstOrder` in the old Carnap,
+-- `Languages/PureFirstOrder/Logic/Carnap.hs`), for the `aufbau-proof-montague`
+-- exercise type: the book's `Prop` (`carnap-book-prop.mm0`, whose header
+-- explains the rules and their chains) lifted to first-order formulas, with
+-- the book's quantifier and identity rules.
+--
+-- Served at `/theories/carnap-book-fol.mm0`; `system="carnap-book-fol"`.
+-- The file is three pieces: this header, `montague/fol-core.mm0` (the
+-- language, the judgement layer, and every rule the book shares with Kalish
+-- and Montague's `QC`), and `montague/fol-book.mm0` (the book's ID head and
+-- its quantifier rules). `kalish-montague-qc.mm0` is the same core between
+-- its own header and ending.
+--
+-- ## The language
+--
+-- The old Carnap's `folFormulaParser`: predicate letters F to O taking
+-- arguments, sentence letters P to W, names a to e, function symbols f, g
+-- and h, variables v to z, `=`, and `∀`/`∃` (typed `Ax`, `Ex` or `@x`,
+-- `3x`). A letter's arguments are an argument list, so `F`, `F(a)` and
+-- `F(a,b)` are one letter, as in forallx: Calgary, whose first-order
+-- apparatus (sorts, substitution, rewrite equations, congruences) this file
+-- repeats with the book's lexicon; its header is where that apparatus is
+-- explained. One consequence: the sentence letters take arguments too, which
+-- the book's parser would refuse.
+--
+-- Names and variables are distinct sorts, so the eigenvariable conditions of
+-- UD and ED are MM0 dependency typing, as they are for forallx's ∀I and ∃E.
+-- The context join is `;`, since the comma separates a letter's arguments.
+--
+-- ## The rules
+--
+-- Every rule of the book's `Prop`, under the same names, plus:
+--
+--   UI  universal instantiation        EG  existential generalization
+--   UD  universal derivation           ED  existential derivation
+--   QN  quantifier negation            LL  Leibniz's law
+--   Id  identity                       Sm  symmetry
+--   EL  Euclid's law
+--
+-- UD and ED close Show boxes, and carry `montague.closes-box` with DD, CD
+-- and ID. ED cites three lines — the existential, the
+-- box's conclusion, and the assumption of the instance (`:ED 2 8 5`) — in any
+-- order: each order is its own axiom in the chain, as each of the old
+-- Carnap's two ED variants is.
+
+-- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
+-- *this application* reads student input at, so the reader can name it instead
+-- of guessing from declaration order. See the note on `provable` in the header.
+--| @syntax role sentence
+provable sort wff;

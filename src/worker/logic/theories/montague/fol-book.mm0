@@ -1,0 +1,108 @@
+-- ## The book's indirect derivation
+--
+-- The head of the constructive ID chain, and the name a proof cites it by.
+--| @fallback id_1_swap
+--| @syntax alias ID
+--| @syntax role montague.closes-box
+axiom id_1 (ga de si: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ de ; ph ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
+
+-- ## Quantifiers
+--
+-- UI and EG name their instance by `@recover`, as forallx's ∀E and ∃I do.
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ps $
+--| @recover te ps ph x
+axiom UI {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ {x / te} ph $;
+
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∃ x ph $
+--| @recover te ps ph x
+axiom EG {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ {x / te} ph $ > $ ga ; de ⊢ ∃ x ph $;
+
+-- Universal derivation, closing a Show box: the instance for a name that
+-- occurs in no open assumption and not in the generalization. The binder
+-- list is the proviso: `ga`, `de` and `ph` may not depend on `a`.
+--| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∀ x ph $
+--| @recover a ps ph x
+--| @syntax role montague.closes-box
+axiom UD {x: var} {a: name} (ga de: ctx x) (ph: wff x):
+  $ ga ⊢ {x / a} ph $ > $ ga ; de ⊢ ∀ x ph $;
+
+-- Existential derivation, closing a Show box. The first variant's conclusion
+-- depends on the instance's assumption, the second's does not; each comes in
+-- all six citation orders, and the book's (existential, conclusion,
+-- instance) is the head. The name may not occur in the contexts, the
+-- existential's matrix or the conclusion: the binder list again.
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+axiom ed_2_ecu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_ecu
+axiom ed_2_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_euc
+axiom ed_2_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_ceu
+axiom ed_2_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_cue
+axiom ed_2_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_uec
+axiom ed_2_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ⊢ ch $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_2_uce
+axiom ed_1_euc {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_euc
+axiom ed_1_ceu {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_ceu
+axiom ed_1_cue {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_cue
+axiom ed_1_uec {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ta ; ps ⊢ ps $ > $ ga ; ps ⊢ ch $ > $ de ⊢ ∃ x ph $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_uec
+axiom ed_1_uce {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ ta ; {x / a} ph ⊢ {x / a} ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ de ⊢ ∃ x ph $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @view {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ de ⊢ ∃ x ph $ > $ ga ; ps ⊢ ch $ > $ ta ; ps ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @fallback ed_1_uce
+--| @syntax role montague.closes-box
+axiom ED {x: var} {a: name} (ga de si ta: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ∃ x ph $ > $ ga ; {x / a} ph ⊢ ch $ > $ ta ; {x / a} ph ⊢ {x / a} ph $ >
+  $ ga ; de ; si ⊢ ch $;

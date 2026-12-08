@@ -118,8 +118,9 @@ describe("language specs", () => {
     ];
     const OLP_MODAL_NOTATIONS = ["_", "≜", "⟚", "closes", "focus", "at"];
     const engineOnly: Readonly<Record<string, readonly string[]>> = {
-      // The Montague system: the judgement layer with no substitution terms.
+      // The first-order Montague systems: the forallx proof layer, one core.
       "carnap-book-fol": PROOF_THEORY_NOTATIONS,
+      "kalish-montague-qc": PROOF_THEORY_NOTATIONS,
       "carnap-book-prop": ["_", "⟺", "≜", "⟚"],
       "carnap-prop": [],
       "bonevac-sl": ["_", "⟺", "≜", "⟚"],

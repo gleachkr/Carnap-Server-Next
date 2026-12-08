@@ -408,9 +408,24 @@ const EXCLUDED_MIDDLE = lines(
  * one derivation that tells them apart is set in both: the closing ID affirms
  * `P ∨ ¬P` from the contradiction its denial led to, which only the
  * classical rule may do. The ID inside it denies an assumption, which both
- * allow.
+ * allow. `SC` also has Kalish and Montague's R, which the book does not.
  */
 export const MONTAGUE_CLASSICAL_CASES: readonly MontagueCase[] = [
+  {
+    name: "repetition brings a line into a box for DD",
+    goal: "theorem t: $ P ⊢ Q -> P $;",
+    proof: lines(
+      "Show: Q -> P",
+      "    P        :PR",
+      "    Show: Q -> P",
+      "        Q    :AS",
+      "        P    :R 2",
+      "    :CD 5",
+      ":DD 3",
+    ),
+    system: "kalish-montague-sc",
+    expect: verifies,
+  },
   {
     name: "excluded middle, by classical ID",
     goal: "theorem t: $ _ ⊢ P \\/ ~P $;",

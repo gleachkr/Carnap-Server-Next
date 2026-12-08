@@ -55,6 +55,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
   unknown_reference: "Line {token} is not an earlier line of the proof.",
   unmatched_closing:
     "There is no open Show line at this indentation for this line to close.",
+  variable_not_arbitrary:
+    "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line.",
 };
 
 /**

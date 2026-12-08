@@ -60,6 +60,7 @@ import type {
 } from "@aufbau/syntax";
 import {
   binderShadows,
+  freeVariables,
   printTerm,
   statementScope,
   stripSyntaxAnnotations,
@@ -98,15 +99,17 @@ export interface ProofVariable {
 
 /**
  * Surface text read to engine text. `variables` is every variable the term
- * holds, deduplicated in first-occurrence order — and absent from a reading
- * that never parsed, which is {@link ENGINE_TEXT}'s: text passed through
- * holds whatever variables it holds, and nothing here has looked.
+ * holds, deduplicated in first-occurrence order, and `free` the names of
+ * those occurring free — both absent from a reading that never parsed, which
+ * is {@link ENGINE_TEXT}'s: text passed through holds whatever variables it
+ * holds, and nothing here has looked.
  */
 export type ProofFormulaReading =
   | {
       readonly ok: true;
       readonly text: string;
       readonly variables?: readonly ProofVariable[];
+      readonly free?: readonly string[];
     }
   | { readonly ok: false; readonly errors: readonly SpecFormulaError[] };
 
@@ -230,6 +233,7 @@ export function proofFormulaReader(
     }
 
     return {
+      free: [...freeVariables(result.term)],
       ok: true,
       text: printTerm(language, result.term, "engine"),
       variables: termVariables(result.term),
@@ -654,19 +658,25 @@ export function readLineFormula(
   problems: LineFormulaProblem[],
 ): {
   readonly formula: string;
+  /** The names occurring free, or `null` where nothing has looked. */
+  readonly free: readonly string[] | null;
   readonly variables: readonly ProofVariable[] | null;
 } {
   const reading = readFormula(text);
 
   if (reading.ok) {
-    return { formula: reading.text, variables: reading.variables ?? null };
+    return {
+      formula: reading.text,
+      free: reading.free ?? null,
+      variables: reading.variables ?? null,
+    };
   }
 
   for (const error of reading.errors) {
     problems.push({ ...at, error, formula: text });
   }
 
-  return { formula: text, variables: null };
+  return { formula: text, free: null, variables: null };
 }
 
 /** A node whose formula would not read, named by the node that carries it. */

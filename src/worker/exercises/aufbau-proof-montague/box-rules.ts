@@ -38,7 +38,10 @@
  * partly forced is filled by the engine's preference, the empty context, and
  * the opening rule then fails. A rule marked `montague.new-instance` must instantiate to a name or variable that occurs
  * on no earlier line (KM's EI); the engine needs no such check, so the format
- * makes it, to say so where the student wrote it.
+ * makes it, to say so where the student wrote it. A box rule marked
+ * `montague.arbitrary` generalizes only on a variable free on no line
+ * available from its box's Show line (KM's UD), a format check for the same
+ * reason.
  *
  * Facts about the whole system rather than any rule are roles on the sort its
  * turnstile yields: `montague.case-boxes`, whether a line with lines indented
@@ -70,6 +73,7 @@ const ANY_RULE_CLOSES = "montague.any-rule-closes";
 const PREMISES_AT_TOP = "montague.premises-at-top";
 const IMPLICIT_BOX = "montague.implicit-box";
 const NEW_INSTANCE = "montague.new-instance";
+const ARBITRARY = "montague.arbitrary";
 const IMPLICIT_HYPOTHESIS = "montague.implicit-hypothesis";
 const SIDE_CONDITION = "side-condition.";
 const HIDDEN_ASSUMPTION = "montague.hidden-assumption";
@@ -78,6 +82,7 @@ const MONTAGUE = "montague.";
 /** The `montague.*` roles this module reads on a rule, besides
  *  `montague.closed-by.<rule>`. */
 const RULE_ROLES: ReadonlySet<string> = new Set([
+  ARBITRARY,
   CLOSES_BOX,
   DEFAULT_CLOSING,
   HIDDEN_ASSUMPTION,
@@ -129,6 +134,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
   const fallbacks = new Map<string, string>();
   const implicit = new Set<string>();
   const newInstance = new Set<string>();
+  const arbitrary = new Set<string>();
   const sideConditions = new Map<string, number[]>();
   const hiddenAssumptions = new Set<string>();
   let defaultClosing: string | null = null;
@@ -144,6 +150,8 @@ function readBoxRules(source: string): MontagueBoxRules | null {
         closers.add(name);
       } else if (role === NEW_INSTANCE) {
         newInstance.add(name);
+      } else if (role === ARBITRARY) {
+        arbitrary.add(name);
       } else if (role === IMPLICIT_BOX) {
         implicit.add(name);
       } else if (role === HIDDEN_ASSUMPTION) {
@@ -238,6 +246,7 @@ function readBoxRules(source: string): MontagueBoxRules | null {
 
   return {
     anyRuleCloses: systemRoles.includes(ANY_RULE_CLOSES),
+    arbitrary,
     assumptions,
     caseBoxes: systemRoles.includes(CASE_BOXES),
     closedBy,

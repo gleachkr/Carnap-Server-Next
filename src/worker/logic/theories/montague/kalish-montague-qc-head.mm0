@@ -1,0 +1,58 @@
+-- Kalish and Montague's first-order system (`QC`; `MontagueQC` in the old
+-- Carnap, `Languages/PureFirstOrder/Logic/KalishAndMontague.hs`), for the
+-- `aufbau-proof-montague` exercise type: `kalish-montague-sc.mm0` lifted to
+-- first-order formulas, with Kalish and Montague's quantifier rules, which
+-- instantiate to variables rather than names. Terence Parsons' UCLA text (*An
+-- Exposition of Symbolic Logic with Kalish-Montague derivations*) uses the
+-- same system, and is the reference quoted below.
+--
+-- Served at `/theories/kalish-montague-qc.mm0`;
+-- `system="kalish-montague-qc"`. The file is three pieces: this header,
+-- `montague/fol-core.mm0` (the language, the judgement layer, and every rule
+-- shared with the Carnap book's first-order system), and `montague/fol-km.mm0`
+-- (classical ID and the quantifier rules below).
+--
+-- ## The language
+--
+-- The old Carnap's `folFormulaParser`, as for `carnap-book-fol`: predicate
+-- letters F to O taking arguments, sentence letters P to W, names a to e,
+-- function symbols f, g and h, variables v to z, `=`, and `∀`/`∃` (typed `Ax`,
+-- `Ex` or `@x`, `3x`). Parsons' lexicon (names a to h, variables i to z) is
+-- not this one. The context join is `;`, since the comma separates a letter's
+-- arguments.
+--
+-- ## The rules
+--
+-- Every rule of `kalish-montague-sc` (ID classical, and R), under the same
+-- names, plus:
+--
+--   UI  universal instantiation        EG  existential generalization
+--   UD  universal derivation           EI  existential instantiation
+--   QN  quantifier negation            LL  Leibniz's law
+--   Id  identity                       Sm  symmetry
+--   EL  Euclid's law
+--
+-- A line may hold free variables: UI instantiates to any term, the bound
+-- variable included (`∀xF(x)` ⟹ `F(x)`). UD closes `Show ∀x φ` from φ, over
+-- the Show line's own variable, which must be free on no line available from
+-- the Show line, nor in a premise cited on one (Parsons, ch. 3 §7; a line is
+-- available if it is not an uncancelled Show line and not in a closed box,
+-- ch. 1 §8). EI instantiates `∃x φ` to a variable that occurs on no earlier
+-- line (ch. 3 §6). There is no ED.
+--
+-- EI is not a rule of the sequent calculus underneath: its conclusion does
+-- not follow from its premise. It opens an *implicit box* instead, assuming
+-- the Henkin hypothesis `∃xφ → φy`, which a hidden closer discharges where
+-- `y` occurs nowhere else; see `fol-km.mm0`. The two occurrence conditions
+-- are the format's, refused by `montague.new-instance` and
+-- `montague.arbitrary`: neither is needed for soundness, which the engine's
+-- eigenvariable conditions secure.
+
+-- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which
+-- sort *this application* reads student input at. An implicit box's
+-- hypothesis is a formula too, written as a named unknown of this sort (`?h3`)
+-- that the opening line fills.
+--| @syntax role sentence
+--| @unknown ?
+--| @syntax role montague.implicit-hypothesis
+provable sort wff;
