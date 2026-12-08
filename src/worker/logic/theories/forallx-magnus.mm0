@@ -472,9 +472,9 @@ axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
 -- Alpha-renaming, for @freshen when a context already binds the variable a
 -- quantifier rule wants.
 --| @alpha x y
-axiom all_alpha {x y: var} (ph: wff x y): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
+axiom all_alpha {x y: var} (ph: wff x): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
 --| @alpha x y
-axiom ex_alpha {x y: var} (ph: wff x y): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
+axiom ex_alpha {x y: var} (ph: wff x): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
 
 -- Push {x / te} through the syntax. At a predicate the substitution moves onto
 -- the argument sequence, then distributes over `,` one at a time. There are no

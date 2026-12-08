@@ -583,9 +583,9 @@ axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
   $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
 
 --| @alpha x y
-axiom all_alpha {x y: var} (ph: wff x y): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
+axiom all_alpha {x y: var} (ph: wff x): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
 --| @alpha x y
-axiom ex_alpha {x y: var} (ph: wff x y): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
+axiom ex_alpha {x y: var} (ph: wff x): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
 
 --| @rewrite
 axiom sb_f_not {x: var} (te: tm x) (ph: wff x): $ {x / te} (¬ ph) ⟺ ¬ ({x / te} ph) $;
