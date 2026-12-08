@@ -40,8 +40,10 @@ classical ID and R) and `kalish-montague-qc` (first-order, instantiating to
 variables, with EI; it and `carnap-book-fol` share `fol-core.mm0`), all
 assembled from `logic/theories/montague/`, Hardegree's
 `hardegree-sl`, his modal `hardegree-k` (with `-d`, `-t`, `-b`, `-4`, `-5`,
-`-s4` and `-s5`, assembled from `logic/theories/montague/`), and Bonevac's
-`bonevac-sl`. Each file's header says what it follows and where it departs.
+`-s4` and `-s5`, assembled from `logic/theories/montague/`), his absolute
+modal `hardegree-l`, world theory `hardegree-wtl`, predicate logic
+`hardegree-pl` and modal predicate logic over K `hardegree-mpl`, and
+Bonevac's `bonevac-sl`. Each file's header says what it follows and where it departs.
 
 What the format needs from a theory, it reads by role:
 
@@ -161,8 +163,9 @@ writes it for the engine, by role, and never knows what it means.
   a name of its own (ND's world, UD's variable: `MontagueBoxRules.eigenRules`)
   is discharged just before, on the box's last line, since the hypothesis may
   mention that name; any other just after. `montague.new-instance` refuses an
-  opening line that instantiates to a name an earlier line holds. The hidden
-  closers are `MontagueLineSpan.quiet`: never reported.
+  opening line that instantiates to a name an earlier line holds
+  (`instance_not_new`). The hidden closers are `MontagueLineSpan.quiet`:
+  never reported.
 - **Arbitrary variables.** A box rule with `montague.arbitrary` (KM's UD)
   generalizes only on a variable free on no line *available* from its Show
   line: an earlier line not in a box closed by then and not a Show line
@@ -172,7 +175,17 @@ writes it for the engine, by role, and never knows what it means.
   eigenvariable proviso, which sees only what the conclusion depends on, is
   what soundness needs; this is the book's stricter condition, refused and
   never relied on. The old Carnap counted every earlier line, closed boxes
-  included.
+  included. What a closing generalizes is what the lines it cites hold free
+  and its Show line does not: KM's variable, Hardegree's UD constant, ND's
+  world.
+- **Hardegree's "old".** A theory whose turnstile's sort says
+  `montague.old-unless-boxed-or-cancelled` gives both checks Hardegree's
+  definition instead (*Modal Logic*, ch. 4 §14, ch. 6 §11): a name or world
+  is old when it occurs in an earlier line neither boxed nor cancelled. An
+  open Show line makes one old and a cancelled one does not, the reverse of
+  Parsons' availability, and a name a closed box used is new again. Both
+  checks then report `name_old`, naming the line. Every Hardegree system with
+  a "new" declares it.
 - **Hidden assumptions.** A box rule with `montague.hidden-assumption` (ND,
   whose box assumes its new world exists) puts a named unknown (`?k5`) in the
   box's context and a quiet line stating it at the box's top, which the
@@ -289,13 +302,11 @@ and broken proofs, and the K+ systems, through the search and the diagnosis
 pass, with the marks each earns), `montague-qc` (Kalish and Montague's EI and
 UD, with the cases where the book's conditions are stricter than the
 engine's, and the worked derivations, answers and fallacies of Parsons'
-UCLA text, ch. 3 §§6–8 and ch. 4 §3), `montague-exercise`, and
+UCLA text, ch. 3 §§6–8 and ch. 4 §3), `montague-hardegree` (L, WT(L), PL
+and MPL from Hardegree's chapters 3 and 6, with counterfeits for each "new",
+and K's reuse of a world from a closed box), `montague-exercise`, and
 `dom/montague-element`.
 
 ## Not yet
 
-- Hardegree's world index as the book writes it (`01`, `012`): a world here
-  is `0.a.b`, since the worlds are variables the goal binds and an MM0
-  variable cannot be spelled with a digit.
-- Hardegree's absolute systems (WTL, L).
 - `D-` derived rules.

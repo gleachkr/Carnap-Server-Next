@@ -40,6 +40,8 @@ export const MONTAGUE_DIAGNOSTIC_MESSAGES: Readonly<
     "Show line {token} can be cited only once its box has closed.",
   instance_not_new:
     "{rule} must instantiate to a name or variable that occurs on no earlier line.",
+  name_old:
+    "{rule} needs {name} to be new, but it occurs on line {line}, which is neither boxed nor cancelled.",
   premise_not_at_top:
     "{rule} lines may stand only at the top of the proof, before any other line.",
   rule_does_not_close:

@@ -129,6 +129,7 @@ export type MontagueDiagnosticCode =
   | "missing_justification"
   | "missing_rule"
   | "missing_show_formula"
+  | "name_old"
   | "open_show_cited"
   | "premise_not_at_top"
   | "rule_does_not_close"
@@ -331,16 +332,33 @@ export interface MontagueBoxRules {
    */
   readonly implicitBoxes: ReadonlyMap<string, string>;
   /**
-   * The rules that must instantiate to a name or variable no earlier line
-   * holds, free or bound (`montague.new-instance`: KM's EI).
+   * The rules that must instantiate to a *new* name or variable
+   * (`montague.new-instance`: KM's EI, Hardegree's ∃O and ◇O): one no earlier
+   * line holds, free or bound — or, with `oldUnlessBoxedOrCancelled`, no old
+   * line.
    */
   readonly newInstance: ReadonlySet<string>;
   /**
-   * The box rules whose closing generalizes on an *arbitrary* variable
-   * (`montague.arbitrary`: KM's UD): one free on no line available from the
-   * box's Show line.
+   * The box rules whose closing generalizes on an *arbitrary* name or
+   * variable (`montague.arbitrary`: KM's UD, Hardegree's UD and ND): one free
+   * on no line available from the box's Show line — or, with
+   * `oldUnlessBoxedOrCancelled`, on no old line before it.
    */
   readonly arbitrary: ReadonlySet<string>;
+  /**
+   * Whether "old" means Hardegree's "occurs in a line that is neither boxed
+   * nor cancelled" (`montague.old-unless-boxed-or-cancelled` on the
+   * turnstile's sort; *Modal Logic*, ch. 4 §14 and ch. 6): an open Show line
+   * makes a name old, a cancelled one does not, nor does a line in a closed
+   * box. Otherwise `newInstance` counts every earlier line and `arbitrary`
+   * the lines available from the Show line (Parsons' Kalish and Montague).
+   */
+  readonly oldUnlessBoxedOrCancelled: boolean;
+  /**
+   * How a rule is named to the student: its first `@syntax alias` (`◇O` for
+   * `dia_o`), by axiom name. A rule without one is named as it is declared.
+   */
+  readonly ruleText: ReadonlyMap<string, string>;
   /**
    * Whether premise lines (the `premise` role's rule) must open the proof,
    * before any other line (`montague.premises-at-top` on the turnstile's
@@ -1159,12 +1177,24 @@ export function montagueToAuf(
     }
   }
 
+  // Hardegree's old lines, as seen from `at`: an earlier line neither inside
+  // a box closed by then nor a Show line cancelled by then. An open Show
+  // line counts.
+  const hardegreeOld = boxRules?.oldUnlessBoxedOrCancelled === true;
+  const ruleText = (rule: string) => boxRules?.ruleText.get(rule) ?? rule;
+  const old = (earlier: MontagueLine, at: MontagueLine) =>
+    earlier.kind !== "closing" &&
+    onOpenPath(earlier.scopePath, at.scopePath) &&
+    (earlier.kind !== "show" ||
+      (closedAt.get(earlier.step) ?? Number.POSITIVE_INFINITY) >= at.step);
+
   // A new instance: what the line holds beyond the line it cites must occur on
   // no earlier line, free or bound (the old Carnap's
-  // `montagueNewExistentialConstraint`); a line adding nothing has
-  // instantiated to something already there. Only refused, never relied on:
-  // the engine's own closer is what keeps a reused witness from proving
-  // anything, so a forged certificate gains nothing by skipping this.
+  // `montagueNewExistentialConstraint`) — in Hardegree, on no old line; a
+  // line adding nothing has instantiated to something already there. Only
+  // refused, never relied on: the engine's own closer is what keeps a reused
+  // witness from proving anything, so a forged certificate gains nothing by
+  // skipping this.
   for (const line of lines) {
     if (
       line.kind !== "line" ||
@@ -1179,29 +1209,49 @@ export function montagueToAuf(
       continue;
     }
     const before = new Set(cited.variables.map((one) => one.name));
-    const added = line.variables.filter((one) => !before.has(one.name));
-    const earlier = new Set(
-      lines
-        .slice(0, line.step - 1)
-        .flatMap((one) => (one.variables ?? []).map((v) => v.name)),
+    const added = new Set(
+      line.variables
+        .map((one) => one.name)
+        .filter((name) => !before.has(name)),
     );
-    if (added.length === 0 || added.some((one) => earlier.has(one.name))) {
+    const earlier = lines.slice(0, line.step - 1);
+    if (hardegreeOld && added.size > 0) {
+      for (const one of earlier) {
+        const found = old(one, line)
+          ? one.variables?.find((v) => added.has(v.name))
+          : undefined;
+        if (found !== undefined) {
+          const name = found.display ?? found.name;
+          diagnostics.push({
+            code: "name_old",
+            params: { line: `${one.step}`, name, rule: ruleText(line.rule) },
+            sourceLine: line.sourceLine,
+          });
+          break;
+        }
+      }
+    } else if (
+      added.size === 0 ||
+      earlier.some((one) => one.variables?.some((v) => added.has(v.name)))
+    ) {
       diagnostics.push({
         code: "instance_not_new",
-        params: { rule: line.rule },
+        params: { rule: ruleText(line.rule) },
         sourceLine: line.sourceLine,
       });
     }
   }
 
-  // An arbitrary variable (`montague.arbitrary`: KM's UD). The variable a
-  // closing generalizes — one its Show line binds and the lines it cites hold
-  // free — must occur free on no line *available* from the Show line: an
+  // An arbitrary variable (`montague.arbitrary`: KM's UD, Hardegree's UD and
+  // ND). What a closing generalizes on — free on the lines it cites, not on
+  // its Show line (the quantifier's variable, the instance's name, ND's
+  // world) — must occur free on no line *available* from the Show line: an
   // earlier line neither in a box closed by then nor a Show line still open
-  // (Parsons' text, ch. 1 §8 and ch. 3 §7). Only refused, never relied on:
-  // the engine's eigenvariable proviso is what soundness needs, and it sees
-  // only what the conclusion depends on, so it is the weaker of the two. A
-  // box the end of the text closes reports nothing, as ever.
+  // (Parsons' text, ch. 1 §8 and ch. 3 §7). In Hardegree it must be new where
+  // the box opens: on no old line before the Show line. Only refused, never
+  // relied on: the engine's eigenvariable proviso is what soundness needs,
+  // and it sees only what the conclusion depends on, so it is the weaker of
+  // the two. A box the end of the text closes reports nothing, as ever.
   const arbitrary = boxRules?.arbitrary ?? new Set<string>();
   const generalizing: {
     readonly cites: readonly number[];
@@ -1240,29 +1290,48 @@ export function montagueToAuf(
       continue;
     }
     const free = new Set(show.free);
-    const binds = new Set(
-      show.variables.map((one) => one.name).filter((name) => !free.has(name)),
-    );
     const generalized = new Set(
       closing.cites
         .flatMap((ref) => lines[ref - 1]?.free ?? [])
-        .filter((name) => binds.has(name)),
+        .filter((name) => !free.has(name)),
     );
     const available = (earlier: MontagueLine) =>
-      earlier.kind !== "closing" &&
-      onOpenPath(earlier.scopePath, show.scopePath) &&
-      (earlier.kind !== "show" ||
-        (closedAt.get(earlier.step) ?? Number.POSITIVE_INFINITY) < show.step);
+      hardegreeOld
+        ? old(earlier, show)
+        : earlier.kind !== "closing" &&
+          onOpenPath(earlier.scopePath, show.scopePath) &&
+          (earlier.kind !== "show" ||
+            (closedAt.get(earlier.step) ?? Number.POSITIVE_INFINITY) <
+              show.step);
     for (const earlier of lines.slice(0, show.step - 1)) {
       const variable = available(earlier)
         ? earlier.free?.find((name) => generalized.has(name))
         : undefined;
       if (variable !== undefined) {
-        diagnostics.push({
-          code: "variable_not_arbitrary",
-          params: { line: `${earlier.step}`, rule: closing.rule, variable },
-          sourceLine: closing.sourceLine,
-        });
+        const spelled =
+          earlier.variables?.find((one) => one.name === variable)?.display ??
+          variable;
+        diagnostics.push(
+          hardegreeOld
+            ? {
+                code: "name_old",
+                params: {
+                  line: `${earlier.step}`,
+                  name: spelled,
+                  rule: ruleText(closing.rule),
+                },
+                sourceLine: closing.sourceLine,
+              }
+            : {
+                code: "variable_not_arbitrary",
+                params: {
+                  line: `${earlier.step}`,
+                  rule: ruleText(closing.rule),
+                  variable: spelled,
+                },
+                sourceLine: closing.sourceLine,
+              },
+        );
         break;
       }
     }

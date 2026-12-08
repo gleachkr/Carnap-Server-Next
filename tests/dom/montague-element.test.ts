@@ -316,12 +316,12 @@ describe("review", () => {
 });
 
 describe("side conditions (Hardegree K)", () => {
-  const K_GOAL = "theorem t {a: num}: $ □P/0 ⊢ ◇P/0 $";
+  const K_GOAL = "theorem t: $ □P/0 ⊢ ◇P/0 $";
   // □P ⊢ ◇P, the book's counterfeit: □O to a world no line shows.
   const K_PROOF = [
     "□P/0 :PR",
     "Show ◇P/0 :DD",
-    "    P/0.a :□O 1",
+    "    P/01 :□O 1",
     "    ◇P/0 :◇I 3",
   ].join("\n");
   const k = (body: string) =>
@@ -348,8 +348,8 @@ describe("side conditions (Hardegree K)", () => {
     const TWO = [
       "□P/0 :PR",
       "Show ◇P/0 :DD",
-      "    P/0.a :□O 1",
-      "    P/0.a :□O 1",
+      "    P/01 :□O 1",
+      "    P/01 :□O 1",
       "    ◇P/0 :◇I 3",
     ].join("\n");
     let release = (): void => {};
@@ -449,7 +449,7 @@ describe("side conditions (Hardegree K)", () => {
       expect(squiggles(mounted)).toEqual([
         [
           "□O also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in.",
-          "    P/0.a :□O 1",
+          "    P/01 :□O 1",
         ],
       ]);
       expect(markState(mounted)).toBe("idle");

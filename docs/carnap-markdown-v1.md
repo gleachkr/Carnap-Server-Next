@@ -1619,10 +1619,22 @@ The twenty-two built-in IDs are:
 - `hardegree-sl`: Hardegree's sentential logic, for Montague proofs written
   with the rule on the Show line.
 - `hardegree-k`: Hardegree's relative modal logic K, in the same layout,
-  over world-indexed lines (`P/0`, `□Q/0.a`); see
+  over world-indexed lines (`P/0`, `□Q/01`); see
   [Modal proofs](#modal-proofs). `hardegree-d`, `hardegree-t`, `hardegree-b`
   (with T's rules), `hardegree-4`, `hardegree-5`, `hardegree-s4` and
   `hardegree-s5` add each system's □O and ◇I variants (`□O(t)`, `◇I(4)`, …).
+- `hardegree-l`: Hardegree's absolute modal logic L, over lines at flat
+  worlds (`P/0`, `Q/1`): □O and ◇I between any two worlds, ND and ◇O to a
+  new one.
+- `hardegree-wtl`: Hardegree's Leibnizian world theory WT(L), whose formulas
+  hold `φ/i` and quantify over indices (`∀i[P/i]`), with the world-theory
+  axioms as rules each way (`wt(0)`, `wt(□)`, …) and PL's quantifier rules.
+- `hardegree-pl`: Hardegree's predicate logic, in the `hardegree-sl` layout:
+  juxtaposed arguments (`Fa`), constants a to s, variables t to z, and ∀O,
+  ∃I, UD, ∃O, ~∀O, ~∃O, QN.
+- `hardegree-mpl`: Hardegree's modal predicate logic over K: `hardegree-k`
+  with PL's language and quantifier rules at a world, worlds written as in
+  K (`Fa/01`).
 - `bonevac-sl`: Bonevac's sentential logic, for Montague proofs whose boxes
   close by their first line (ACP, AIP), with replacement rules that rewrite
   inside a sentence.
@@ -2435,14 +2447,17 @@ has closed does.
 
 In `hardegree-k` and its extensions every line is a sentence at a world,
 `φ/i`, except ⨳. The actual world is `0`; `i.a` is a world accessible from
-`i`. The worlds are variables, so the goal binds every one the proof will
-use:
+`i`. Worlds are written as the book writes them, a digit per step from
+`0`: `01`, `012`, `0123`. Each step is a variable to the engine (`012` is
+`0 . w1 . w12`), so `012` can be new even when `01` is not; steps run from
+1 to 4, three deep. A goal needs no binders for worlds unless it names one
+past `0` (`{w1: num}` for `01`):
 
 ```md
 :::aufbau-proof-montague{system="hardegree-k" id="k1"}
 Show that □(P → Q) and □P give □Q.
 
-theorem k1 {a: num}: $ □(P→Q)/0 , □P/0 ⊢ □Q/0 $
+theorem k1: $ □(P→Q)/0 , □P/0 ⊢ □Q/0 $
 ----
 □(P→Q)/0 :PR
 □P/0 :PR
@@ -2450,17 +2465,52 @@ Show □Q/0 :ND
 :::
 ```
 
-Hardegree writes `0a` as `01`; here it is `0.a`. ASCII spellings are `[]`
-and `<>`, so `<>` is ◇ in these systems, not ↔.
+ASCII spellings are `[]` and `<>`, so `<>` is ◇ in these systems, not ↔.
 
-Some rules may only name a world already in use: □O to `i.a` needs a line
-at `i.a` in reach, and CD, ID, ~D, ∨D and ND at a world need a line at that
+Some rules may only name a world already in use: □O to `01` needs a line
+at `01` in reach, and CD, ID, ~D, ∨D and ND at a world need a line at that
 world outside their box. The student does not cite that line; the editor
 finds it. Where nothing in reach fits, the line is underlined with a
 warning ("□O also needs a line you do not cite…"), and the proof is not
 accepted. Inside an unfinished ND box the warning waits until the box is
 done, since its world is settled only then. ◇O opens a world of its own,
 which must be new.
+
+"New" is Hardegree's in all his systems: a world or constant is old when it
+occurs in an earlier line that is neither boxed nor cancelled. An open Show
+line makes one old; a cancelled one, or a line in a closed box, does not, so
+two separate boxes may each use `01`. ND's world and UD's constant must be
+new where their box opens; ◇O's, ~□O's, ∃O's and ~∀O's where they are
+written. A rule that breaks this is marked on its line ("◇O needs 01 to be
+new, but it occurs on line 6, which is neither boxed nor cancelled.").
+
+`hardegree-l` is the same layout over flat worlds: every world is
+accessible, so □O and ◇I go between any two, and nothing asks which worlds
+are in use. `hardegree-mpl` is K over first-order formulas:
+
+```md
+:::aufbau-proof-montague{system="hardegree-mpl" id="barcan"}
+Show the Barcan formula's converse.
+
+theorem barcan {x: var} {a: name}: $ (□∀xFx)/0 ⊢ (∀x□Fx)/0 $
+----
+□∀xFx/0 :PR
+Show ∀x□Fx/0 :UD
+    Show □Fa/0 :□D
+        Show Fa/01 :DD
+            ∀xFx/01 :□O 1
+            Fa/01 :∀O 5
+:::
+```
+
+In `hardegree-pl` and `hardegree-mpl` the goal binds the variables and
+constants a proof uses, as in Magnus's forallx; MPL's ASCII quantifiers
+are `@x`, `Ax.` and `Ex.`. `hardegree-l` numbers its worlds `1` to `20`,
+and `hardegree-wtl` its index constants, as the book does (`P/1`). In
+`hardegree-wtl`, `[ ]` and `{ }` group as the book's brackets do, and an
+empty `[]` is still the box; its quantifiers are typed `Ai`, `Ei` or `@i`.
+A goal that names a numbered world or constant binds it by its engine
+name: `{w2: idx}` in L, `{c1: name}` in WT(L).
 
 ## Style directive
 

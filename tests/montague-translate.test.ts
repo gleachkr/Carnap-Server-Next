@@ -31,6 +31,8 @@ const CASE_BOXES: MontagueBoxRules = {
   implicitBoxes: new Map<string, string>(),
   newInstance: new Set<string>(),
   arbitrary: new Set<string>(),
+  oldUnlessBoxedOrCancelled: false,
+  ruleText: new Map<string, string>(),
   premisesAtTop: false,
   ruleOnShow: true,
   shapes: new Map(),
@@ -376,6 +378,8 @@ describe("Montague translation", () => {
       implicitBoxes: new Map<string, string>(),
       newInstance: new Set<string>(),
       arbitrary: new Set<string>(),
+      oldUnlessBoxedOrCancelled: false,
+      ruleText: new Map<string, string>(),
       premisesAtTop: false,
       ruleOnShow: true,
       shapes: new Map([

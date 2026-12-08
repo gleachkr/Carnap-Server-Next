@@ -9,10 +9,11 @@
 -- ## Lines and worlds
 --
 -- Every line is a sentence at a world, `φ / i`, except ⨳, which is at none.
--- A world is `0`, the actual one, or `i . a`, a world accessible from `i`;
--- the world variables (`a`, `b`, …) are bound by the goal, as in
--- `theorem t {a b: num}: $ □(P → Q)/0 , □P/0 ⊢ □Q/0 $;`. The book writes
--- `0a` as `01`; here it is `0.a`.
+-- A world is written as the book writes it: `0`, the actual one, then a
+-- digit for each step to an accessible world (`01`, `012`). To the engine
+-- `012` is `0 . w1 . w12`, each step a variable (see the table below), so a
+-- goal needs no binders unless it names a world past `0` (`{w1: num}` for
+-- `01`).
 --
 -- A line `φ / i` says that world `i` exists and φ holds there. So a rule
 -- whose conclusion names a world none of its cited lines is at (□O to a
@@ -21,6 +22,12 @@
 -- some line in reach at that world, Hardegree's "old world". The format
 -- writes `exact?` there and the search fills it before the proof is
 -- compiled; where it finds nothing, the student is warned.
+--
+-- "New" is the book's (§14): a world is old when it occurs in a line that is
+-- neither boxed nor cancelled (`montague.old-unless-boxed-or-cancelled`), so
+-- a world a closed box used may be used again. ND's world must be new where
+-- its box opens (`montague.arbitrary`), ◇O's and ~□O's where they are
+-- written (`montague.new-instance`): the format's checks, which only refuse.
 --
 -- ND's box assumes its new world `i . n` exists without a line saying so
 -- (`montague.hidden-assumption`), and ◇O (and ~□O) opens an implicit box,
@@ -34,10 +41,10 @@
 -- boxes for separation of cases, any rule may close a box.
 --
 --   Show □Q/0       :ND
---       Show Q/0.a  :DD
---           (P → Q)/0.a  :□O 1
---           P/0.a        :□O 2
---           Q/0.a        :→O 4 5
+--       Show Q/01   :DD
+--           (P → Q)/01  :□O 1
+--           P/01        :□O 2
+--           Q/01        :→O 4 5
 --
 -- ## The rules
 --
@@ -62,12 +69,102 @@
 --| @syntax delimiter $ -> => > ⊃ → <-> <=> ≡ ↔ $
 --| @syntax delimiter $ [] □ <> ◇ ⊤ $
 --| @syntax delimiter $ !? _|_ ⊥ ⨳ $
---| @syntax delimiter $ / . 0 ⇛ $
+--| @syntax delimiter $ / . ⇛ $
+-- The world table: the book's `012` is `0 . w1 . w12` to the engine, each
+-- step a variable named for the whole index up to it, so an index is new
+-- exactly when its last step's variable is, and `012` is new even where
+-- `01` is not. Digits 1 to 4, three steps below `0`, as deep and wide as
+-- the book goes. The digits are no delimiters, so `012` is one chunk.
+--| @syntax elab $ 01 $ => $ 0 . w1 $
+--| @syntax elab $ 02 $ => $ 0 . w2 $
+--| @syntax elab $ 03 $ => $ 0 . w3 $
+--| @syntax elab $ 04 $ => $ 0 . w4 $
+--| @syntax elab $ 011 $ => $ 0 . w1 . w11 $
+--| @syntax elab $ 012 $ => $ 0 . w1 . w12 $
+--| @syntax elab $ 013 $ => $ 0 . w1 . w13 $
+--| @syntax elab $ 014 $ => $ 0 . w1 . w14 $
+--| @syntax elab $ 021 $ => $ 0 . w2 . w21 $
+--| @syntax elab $ 022 $ => $ 0 . w2 . w22 $
+--| @syntax elab $ 023 $ => $ 0 . w2 . w23 $
+--| @syntax elab $ 024 $ => $ 0 . w2 . w24 $
+--| @syntax elab $ 031 $ => $ 0 . w3 . w31 $
+--| @syntax elab $ 032 $ => $ 0 . w3 . w32 $
+--| @syntax elab $ 033 $ => $ 0 . w3 . w33 $
+--| @syntax elab $ 034 $ => $ 0 . w3 . w34 $
+--| @syntax elab $ 041 $ => $ 0 . w4 . w41 $
+--| @syntax elab $ 042 $ => $ 0 . w4 . w42 $
+--| @syntax elab $ 043 $ => $ 0 . w4 . w43 $
+--| @syntax elab $ 044 $ => $ 0 . w4 . w44 $
+--| @syntax elab $ 0111 $ => $ 0 . w1 . w11 . w111 $
+--| @syntax elab $ 0112 $ => $ 0 . w1 . w11 . w112 $
+--| @syntax elab $ 0113 $ => $ 0 . w1 . w11 . w113 $
+--| @syntax elab $ 0114 $ => $ 0 . w1 . w11 . w114 $
+--| @syntax elab $ 0121 $ => $ 0 . w1 . w12 . w121 $
+--| @syntax elab $ 0122 $ => $ 0 . w1 . w12 . w122 $
+--| @syntax elab $ 0123 $ => $ 0 . w1 . w12 . w123 $
+--| @syntax elab $ 0124 $ => $ 0 . w1 . w12 . w124 $
+--| @syntax elab $ 0131 $ => $ 0 . w1 . w13 . w131 $
+--| @syntax elab $ 0132 $ => $ 0 . w1 . w13 . w132 $
+--| @syntax elab $ 0133 $ => $ 0 . w1 . w13 . w133 $
+--| @syntax elab $ 0134 $ => $ 0 . w1 . w13 . w134 $
+--| @syntax elab $ 0141 $ => $ 0 . w1 . w14 . w141 $
+--| @syntax elab $ 0142 $ => $ 0 . w1 . w14 . w142 $
+--| @syntax elab $ 0143 $ => $ 0 . w1 . w14 . w143 $
+--| @syntax elab $ 0144 $ => $ 0 . w1 . w14 . w144 $
+--| @syntax elab $ 0211 $ => $ 0 . w2 . w21 . w211 $
+--| @syntax elab $ 0212 $ => $ 0 . w2 . w21 . w212 $
+--| @syntax elab $ 0213 $ => $ 0 . w2 . w21 . w213 $
+--| @syntax elab $ 0214 $ => $ 0 . w2 . w21 . w214 $
+--| @syntax elab $ 0221 $ => $ 0 . w2 . w22 . w221 $
+--| @syntax elab $ 0222 $ => $ 0 . w2 . w22 . w222 $
+--| @syntax elab $ 0223 $ => $ 0 . w2 . w22 . w223 $
+--| @syntax elab $ 0224 $ => $ 0 . w2 . w22 . w224 $
+--| @syntax elab $ 0231 $ => $ 0 . w2 . w23 . w231 $
+--| @syntax elab $ 0232 $ => $ 0 . w2 . w23 . w232 $
+--| @syntax elab $ 0233 $ => $ 0 . w2 . w23 . w233 $
+--| @syntax elab $ 0234 $ => $ 0 . w2 . w23 . w234 $
+--| @syntax elab $ 0241 $ => $ 0 . w2 . w24 . w241 $
+--| @syntax elab $ 0242 $ => $ 0 . w2 . w24 . w242 $
+--| @syntax elab $ 0243 $ => $ 0 . w2 . w24 . w243 $
+--| @syntax elab $ 0244 $ => $ 0 . w2 . w24 . w244 $
+--| @syntax elab $ 0311 $ => $ 0 . w3 . w31 . w311 $
+--| @syntax elab $ 0312 $ => $ 0 . w3 . w31 . w312 $
+--| @syntax elab $ 0313 $ => $ 0 . w3 . w31 . w313 $
+--| @syntax elab $ 0314 $ => $ 0 . w3 . w31 . w314 $
+--| @syntax elab $ 0321 $ => $ 0 . w3 . w32 . w321 $
+--| @syntax elab $ 0322 $ => $ 0 . w3 . w32 . w322 $
+--| @syntax elab $ 0323 $ => $ 0 . w3 . w32 . w323 $
+--| @syntax elab $ 0324 $ => $ 0 . w3 . w32 . w324 $
+--| @syntax elab $ 0331 $ => $ 0 . w3 . w33 . w331 $
+--| @syntax elab $ 0332 $ => $ 0 . w3 . w33 . w332 $
+--| @syntax elab $ 0333 $ => $ 0 . w3 . w33 . w333 $
+--| @syntax elab $ 0334 $ => $ 0 . w3 . w33 . w334 $
+--| @syntax elab $ 0341 $ => $ 0 . w3 . w34 . w341 $
+--| @syntax elab $ 0342 $ => $ 0 . w3 . w34 . w342 $
+--| @syntax elab $ 0343 $ => $ 0 . w3 . w34 . w343 $
+--| @syntax elab $ 0344 $ => $ 0 . w3 . w34 . w344 $
+--| @syntax elab $ 0411 $ => $ 0 . w4 . w41 . w411 $
+--| @syntax elab $ 0412 $ => $ 0 . w4 . w41 . w412 $
+--| @syntax elab $ 0413 $ => $ 0 . w4 . w41 . w413 $
+--| @syntax elab $ 0414 $ => $ 0 . w4 . w41 . w414 $
+--| @syntax elab $ 0421 $ => $ 0 . w4 . w42 . w421 $
+--| @syntax elab $ 0422 $ => $ 0 . w4 . w42 . w422 $
+--| @syntax elab $ 0423 $ => $ 0 . w4 . w42 . w423 $
+--| @syntax elab $ 0424 $ => $ 0 . w4 . w42 . w424 $
+--| @syntax elab $ 0431 $ => $ 0 . w4 . w43 . w431 $
+--| @syntax elab $ 0432 $ => $ 0 . w4 . w43 . w432 $
+--| @syntax elab $ 0433 $ => $ 0 . w4 . w43 . w433 $
+--| @syntax elab $ 0434 $ => $ 0 . w4 . w43 . w434 $
+--| @syntax elab $ 0441 $ => $ 0 . w4 . w44 . w441 $
+--| @syntax elab $ 0442 $ => $ 0 . w4 . w44 . w442 $
+--| @syntax elab $ 0443 $ => $ 0 . w4 . w44 . w443 $
+--| @syntax elab $ 0444 $ => $ 0 . w4 . w44 . w444 $
 --| @syntax delimiter $ :|-: ⊢ $
 --| @syntax display drop-outer-parens
 delimiter $ ( ) $ $ ( ) , $;
 
 sort wff;
+--| @vars w1 w2 w3 w4 w11 w12 w13 w14 w21 w22 w23 w24 w31 w32 w33 w34 w41 w42 w43 w44 w111 w112 w113 w114 w121 w122 w123 w124 w131 w132 w133 w134 w141 w142 w143 w144 w211 w212 w213 w214 w221 w222 w223 w224 w231 w232 w233 w234 w241 w242 w243 w244 w311 w312 w313 w314 w321 w322 w323 w324 w331 w332 w333 w334 w341 w342 w343 w344 w411 w412 w413 w414 w421 w422 w423 w424 w431 w432 w433 w434 w441 w442 w443 w444
 sort num;
 sort idx;
 -- A line is what the student writes and what a context holds. An implicit
@@ -80,6 +177,7 @@ sort ctx;
 --| @syntax role montague.rule-on-show
 --| @syntax role montague.case-boxes
 --| @syntax role montague.any-rule-closes
+--| @syntax role montague.old-unless-boxed-or-cancelled
 provable sort judgement;
 
 term A: wff;
@@ -585,6 +683,7 @@ axiom dia_close {n: num} (ga: ctx) (i: idx) (ph: wff) (X: line):
 -- to exist (the hidden `⊤ / i . n`); `i` itself must exist outside it.
 --| @syntax alias ND □D []D
 --| @syntax role montague.closes-box
+--| @syntax role montague.arbitrary
 --| @syntax role montague.hidden-assumption
 --| @syntax role side-condition.2
 axiom nd_ {n: num} (ga de ta: ctx) (i: idx) (ph ch: wff):

@@ -41,7 +41,8 @@
  * makes it, to say so where the student wrote it. A box rule marked
  * `montague.arbitrary` generalizes only on a variable free on no line
  * available from its box's Show line (KM's UD), a format check for the same
- * reason.
+ * reason. `montague.old-unless-boxed-or-cancelled` on the turnstile's sort
+ * gives both checks Hardegree's sense of "old" instead.
  *
  * Facts about the whole system rather than any rule are roles on the sort its
  * turnstile yields: `montague.case-boxes`, whether a line with lines indented
@@ -71,6 +72,8 @@ const CLOSING_LINES = "montague.closing-lines";
 const RULE_ON_SHOW = "montague.rule-on-show";
 const ANY_RULE_CLOSES = "montague.any-rule-closes";
 const PREMISES_AT_TOP = "montague.premises-at-top";
+const OLD_UNLESS_BOXED_OR_CANCELLED =
+  "montague.old-unless-boxed-or-cancelled";
 const IMPLICIT_BOX = "montague.implicit-box";
 const NEW_INSTANCE = "montague.new-instance";
 const ARBITRARY = "montague.arbitrary";
@@ -95,6 +98,7 @@ const SORT_ROLES: ReadonlySet<string> = new Set([
   CASE_BOXES,
   CLOSING_LINES,
   IMPLICIT_HYPOTHESIS,
+  OLD_UNLESS_BOXED_OR_CANCELLED,
   PREMISES_AT_TOP,
   RULE_ON_SHOW,
 ]);
@@ -139,7 +143,13 @@ function readBoxRules(source: string): MontagueBoxRules | null {
   const hiddenAssumptions = new Set<string>();
   let defaultClosing: string | null = null;
 
+  const ruleText = new Map<string, string>();
+
   for (const [name, info] of language.spec.rules) {
+    const alias = info.aliases[0];
+    if (alias !== undefined) {
+      ruleText.set(name, alias);
+    }
     if (info.fallback !== null && info.fallback !== undefined) {
       fallbacks.set(name, info.fallback);
     }
@@ -256,7 +266,11 @@ function readBoxRules(source: string): MontagueBoxRules | null {
     fallbacks,
     implicitBoxes,
     newInstance,
+    oldUnlessBoxedOrCancelled: systemRoles.includes(
+      OLD_UNLESS_BOXED_OR_CANCELLED,
+    ),
     premisesAtTop: systemRoles.includes(PREMISES_AT_TOP),
+    ruleText,
     ruleOnShow: either || ruleOnShow,
     shapes,
     hypothesisPrefix: hypothesisUnknownPrefix(language),

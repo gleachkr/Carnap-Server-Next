@@ -65,7 +65,6 @@ import {
   statementScope,
   stripSyntaxAnnotations,
   UnprintableTermError,
-  walkTerm,
 } from "@aufbau/syntax";
 import type { SpecFormulaError } from "../../logic/specs/diagnostics";
 import { formulaParseErrors } from "../../logic/specs/diagnostics";
@@ -95,6 +94,12 @@ export type ProofFormulaShape = "sentence" | "sequent";
 export interface ProofVariable {
   readonly name: string;
   readonly sort: string;
+  /**
+   * How the student writes the variable, where that is not its name: what an
+   * `@syntax elab` prints it as (Hardegree's world `12` is the variable
+   * `w12`). Absent where the two agree.
+   */
+  readonly display?: string;
 }
 
 /**
@@ -236,20 +241,65 @@ export function proofFormulaReader(
       free: [...freeVariables(result.term)],
       ok: true,
       text: printTerm(language, result.term, "engine"),
-      variables: termVariables(result.term),
+      variables: termVariables(language, result.term),
     };
   };
 }
 
-/** The variables a term holds, deduplicated in first-occurrence order. */
-function termVariables(term: Term): readonly ProofVariable[] {
+/**
+ * The variables a term holds, deduplicated in first-occurrence order. A
+ * variable a printing `@syntax elab` writes (the world `012` is
+ * `0 . w1 . w12` to the engine) has no spelling of its own, so its `display`
+ * is the smallest subterm around it that prints without it: `01` for `w1`.
+ */
+function termVariables(
+  language: SurfaceLanguage,
+  term: Term,
+): readonly ProofVariable[] {
   const seen = new Map<string, ProofVariable>();
+  const print = (node: Term) => printTerm(language, node, "display");
+  const elabbed = new Set(
+    language.spec.elabRules
+      .filter((rule) => !rule.inputOnly)
+      .flatMap((rule) =>
+        rule.template.flatMap((part) =>
+          part.kind === "literal" ? [part.token] : [],
+        ),
+      ),
+  );
+  // Whether `name` stands in `text` as a whole word, not inside a longer one.
+  const shows = (text: string, name: string) =>
+    text.split(/[^\p{L}\p{N}_]+/u).some((word) => word === name);
 
-  walkTerm(term, (node) => {
-    if (node.kind === "variable" && !seen.has(node.name)) {
-      seen.set(node.name, { name: node.name, sort: node.sort });
+  const visit = (node: Term, around: readonly Term[]): void => {
+    if (node.kind === "variable") {
+      if (seen.has(node.name)) {
+        return;
+      }
+      let display = print(node);
+      if (elabbed.has(node.name)) {
+        for (const outer of around) {
+          if (!shows(display, node.name)) {
+            break;
+          }
+          display = print(outer);
+        }
+      }
+      seen.set(
+        node.name,
+        display === node.name
+          ? { name: node.name, sort: node.sort }
+          : { display, name: node.name, sort: node.sort },
+      );
+      return;
     }
-  });
+    if (node.kind === "app") {
+      for (const arg of node.args) {
+        visit(arg, [node, ...around]);
+      }
+    }
+  };
+  visit(term, []);
 
   return [...seen.values()];
 }
@@ -367,7 +417,7 @@ export function statementVariables(
     sort,
   });
 
-  return result.ok ? termVariables(result.term) : null;
+  return result.ok ? termVariables(read.language, result.term) : null;
 }
 
 /**
@@ -1220,7 +1270,7 @@ function readAtSorts(
         ok: true,
         term: result.term,
         text: printTerm(language, result.term, "engine"),
-        variables: termVariables(result.term),
+        variables: termVariables(language, result.term),
       };
     }
 

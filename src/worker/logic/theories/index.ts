@@ -62,7 +62,11 @@ import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
 import hardegreeK from "./hardegree-k.mm0" with { type: "text" };
+import hardegreeL from "./hardegree-l.mm0" with { type: "text" };
+import hardegreeMpl from "./hardegree-mpl.mm0" with { type: "text" };
+import hardegreePl from "./hardegree-pl.mm0" with { type: "text" };
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
+import hardegreeWtl from "./hardegree-wtl.mm0" with { type: "text" };
 import modal4 from "./modal/4.mm0" with { type: "text" };
 import modal4r from "./modal/4r.mm0" with { type: "text" };
 import modalB from "./modal/b.mm0" with { type: "text" };
@@ -188,6 +192,10 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   "forallx-ubc.mm0": forallxUbc,
   "gentzen-lk.mm0": gentzenLk,
   "hardegree-k.mm0": hardegreeK,
+  "hardegree-l.mm0": hardegreeL,
+  "hardegree-mpl.mm0": hardegreeMpl,
+  "hardegree-pl.mm0": hardegreePl,
+  "hardegree-wtl.mm0": hardegreeWtl,
   "hardegree-sl.mm0": hardegreeSl,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
   "open-logic-modal-k.mm0": openLogicModalK,

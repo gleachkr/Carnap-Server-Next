@@ -404,6 +404,10 @@ msgstr "{rule} lines may stand only at the top of the proof, before any other li
 msgid "{rule} must instantiate to a name or variable that occurs on no earlier line."
 msgstr "{rule} must instantiate to a name or variable that occurs on no earlier line."
 
+#: src/worker/exercises/aufbau-proof-montague/strings.ts
+msgid "{rule} needs {name} to be new, but it occurs on line {line}, which is neither boxed nor cancelled."
+msgstr "{rule} needs {name} to be new, but it occurs on line {line}, which is neither boxed nor cancelled."
+
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
 msgstr "{rule} takes a different number of premises."

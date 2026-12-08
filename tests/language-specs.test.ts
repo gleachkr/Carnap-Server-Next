@@ -127,11 +127,34 @@ describe("language specs", () => {
       "hardegree-sl": ["_", "⟺", "≜", "⟚"],
       // Hardegree's modal systems: the same layer over lines, not sentences.
       ...Object.fromEntries(
-        ["4", "5", "b", "d", "k", "s4", "s5", "t"].map((system) => [
+        ["4", "5", "b", "d", "k", "l", "s4", "s5", "t"].map((system) => [
           `hardegree-${system}`,
-          ["_", "≜", "≋", "⟚"],
+          // `0` too: it is no delimiter, so that `012` is one index.
+          ["0", "_", "≜", "≋", "⟚"],
         ]),
       ),
+      // Hardegree's PL is Magnus's first-order layer.
+      "hardegree-pl": PROOF_THEORY_NOTATIONS,
+      // World theory substitutes indices, with `⟦ x := i ⟧`, since `/` is a
+      // connective there.
+      "hardegree-wtl": ["0", "isub", ":=", "⟦", "⟧", "_", "⟺", "≐", "≜", "⟚"],
+      // MPL: PL's layer with that substitution spelling, over K's lines.
+      "hardegree-mpl": [
+        "tsub",
+        ":=",
+        "ssub",
+        "⟦",
+        "⟧",
+        "0",
+        "_",
+        "≜",
+        "⟺",
+        "≐",
+        "≗",
+        "≑",
+        "≋",
+        "⟚",
+      ],
       "kalish-montague-sc": ["_", "⟺", "≜", "⟚"],
       "forallx-calgary": PROOF_THEORY_NOTATIONS,
       "forallx-magnus": PROOF_THEORY_NOTATIONS,
