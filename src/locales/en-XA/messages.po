@@ -5041,6 +5041,10 @@ msgstr ""
 msgid "Revoked {when}"
 msgstr ""
 
+#: src/worker/exercise-kit/help-strings.ts
+msgid "Rewrite the formula in the book's symbols"
+msgstr ""
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Right: every branch closes."
 msgstr ""

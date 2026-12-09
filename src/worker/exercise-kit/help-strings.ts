@@ -23,5 +23,11 @@ export function buildExerciseHelpStrings(i18n: Translator) {
     "Close help": i18n.t("Close help"),
     /** Heading over the key table, below the prose. */
     Keyboard: i18n.t("Keyboard"),
+    /** The Shift-Alt-F row, in each widget a formula is typed into: the
+     *  formula being typed is rewritten with the symbols the book prints
+     *  (`→` for `->`, `∧` for `&`), bracketed as it was read. */
+    "Rewrite the formula in the book's symbols": i18n.t(
+      "Rewrite the formula in the book's symbols",
+    ),
   };
 }

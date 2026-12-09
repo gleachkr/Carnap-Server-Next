@@ -873,8 +873,14 @@ describe("the (?) help", () => {
     const help = mounted.root.querySelector("dialog.help-dialog");
 
     expect(help?.hasAttribute("open")).toBe(true);
-    // The model has no keys of its own to list.
-    expect(help?.querySelector("kbd")).toBeNull();
+    // The model's one key is a playground's: Shift-Alt-F in its sentences.
+    const playground =
+      mounted.root.querySelector('[data-role="sentences"]') !== null;
+    expect(
+      [...(help?.querySelectorAll("kbd") ?? [])].map(
+        (key) => key.textContent,
+      ),
+    ).toEqual(playground ? ["Shift-Alt-F"] : []);
 
     return [...(help?.querySelectorAll(".dialog-body > p") ?? [])].map(
       (paragraph) => paragraph.textContent ?? "",

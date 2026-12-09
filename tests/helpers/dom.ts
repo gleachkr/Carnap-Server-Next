@@ -29,6 +29,7 @@ for (const name of [
   "Event",
   "HTMLButtonElement",
   "HTMLElement",
+  "HTMLInputElement",
   "MutationObserver",
   "Node",
   "customElements",

@@ -6,6 +6,7 @@
 import type { ResolvedTree } from "../../worker/exercises/truth-tree/grading";
 import type { TruthTreeStringId } from "../../worker/exercises/truth-tree/strings";
 import { SHOW_SOURCE_KEYS } from "./show-source";
+import { TIDY_FORMULA_KEYS } from "./tidy-formula";
 import type { ToolbarIconName } from "./toolbar-icons";
 
 interface Shortcut {
@@ -57,6 +58,10 @@ const SHORTCUTS: readonly Shortcut[] = [
       "Delete the row or take back its split; on an end mark, reopen the branch",
     icon: "tree-delete",
     keys: ["Delete"],
+  },
+  {
+    action: "Rewrite the formula in the book's symbols",
+    keys: TIDY_FORMULA_KEYS,
   },
   { action: "Undo or redo", icon: "undo", keys: ["Ctrl-Z", "Ctrl-Y"] },
   { action: "Show your work as source", keys: SHOW_SOURCE_KEYS },

@@ -57,6 +57,7 @@ import {
   ENGINE_TEXT,
   goalContextText,
   proofFormulaReader,
+  proofFormulaTidier,
   proofRuleReader,
   proofTheoryText,
 } from "../../worker/exercise-kit/proof/formulas";
@@ -89,6 +90,7 @@ import {
   type MontagueLineSpan,
   type MontagueNotations,
   montagueBoxGeometry,
+  montagueFormulaSpan,
   montagueToAuf,
 } from "../../worker/exercises/aufbau-proof-montague/translate";
 import { isAufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
@@ -111,6 +113,7 @@ import {
   problemKeys,
   showCompileFailure,
   showDiagnostics,
+  tidyFormulaLines,
 } from "./proof-editor";
 import editorStyles from "./proof-editor.css" with { type: "text" };
 import { type CompileRun, ProofExerciseElement } from "./proof-element";
@@ -386,6 +389,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       "sentence",
       data.goalName,
     );
+    const tidy = proofFormulaTidier(theory.source, "sentence", data.goalName);
     this.readRule = proofRuleReader(theory.source);
     this.readRules(theory.source, "sequent");
     this.boxRules = montagueBoxRules(theory.source);
@@ -447,6 +451,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
           this.showsDetail
             ? problemKeys((id, values) => this.t(id, values), chrome.problems)
             : [],
+          tidy === null ? [] : tidyFormulaLines(montagueFormulaSpan, tidy),
           completeField,
           caseBoxesFacet.of(this.boxRules?.caseBoxes ?? false),
           boxGuides,
@@ -474,6 +479,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
             "Close the box with a line at the Show line's indentation that has only a colon, the rule and the lines it cites, as in :CD 4. Once closed, the Show line can be cited like any other.",
           ),
         ],
+        tidy: tidy !== null,
         title: this.t("Using the Montague proof editor"),
       },
       this.showsDetail,

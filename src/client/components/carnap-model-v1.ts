@@ -22,7 +22,12 @@
  * function (`[0,0;1],[0,1;2]`), so what is recorded matches what an author
  * writes in a given.
  */
-import { formulaToString } from "../../worker/exercise-kit/formula";
+import type { SurfaceLanguage } from "@aufbau/syntax";
+import { splitTopLevel } from "@aufbau/syntax";
+import {
+  firstOrderLanguageFor,
+  formulaToString,
+} from "../../worker/exercise-kit/formula";
 import {
   isModelPublicData,
   judgeAnswer,
@@ -51,9 +56,15 @@ import {
   describeProblem,
   describeVerdict,
 } from "../../worker/exercises/model/verdict-text";
+import { tidyFormula } from "../../worker/logic/specs/tidy";
 import { mountActionButton } from "./action-bar";
 import { CarnapExerciseElement, register } from "./base";
 import { mountHelp } from "./help-dialog";
+import {
+  FORMULA_FIELD_ATTRIBUTE,
+  mountTidyFormula,
+  TIDY_FORMULA_KEYS,
+} from "./tidy-formula";
 
 /** A field's row in the shadow root, with the field it stands for. */
 interface FieldRow {
@@ -102,6 +113,13 @@ class CarnapModel extends CarnapExerciseElement<ModelStringId> {
       this.sentencesInput.addEventListener("input", () => {
         this.onSentencesEdit();
       });
+      // Shift-Alt-F rewrites each sentence that reads in the book's symbols,
+      // and leaves one that does not as it was typed.
+      const language = firstOrderLanguageFor(data);
+      if (language !== null) {
+        this.sentencesInput.setAttribute(FORMULA_FIELD_ATTRIBUTE, "");
+        mountTidyFormula(this, (text) => tidySentences(language, text));
+      }
     }
 
     this.restorePriorAnswer();
@@ -189,7 +207,15 @@ class CarnapModel extends CarnapExerciseElement<ModelStringId> {
       close: this.t("Close help"),
       intro: () => this.helpIntro(root),
       keyboard: this.t("Keyboard"),
-      shortcuts: [],
+      shortcuts:
+        this.sentencesInput === null
+          ? []
+          : [
+              {
+                action: this.t("Rewrite the formula in the book's symbols"),
+                keys: TIDY_FORMULA_KEYS,
+              },
+            ],
       title: this.t("Building a model"),
     });
   }
@@ -923,3 +949,28 @@ function isAnswerData(value: unknown): value is ModelAnswerData {
 }
 
 register("carnap-model", CarnapModel);
+
+/**
+ * A playground's comma-separated sentences, each that reads rewritten in the
+ * book's symbols and each that does not left as typed; `null` where none
+ * reads. Split as the grader splits them, outside the language's brackets.
+ */
+function tidySentences(
+  language: SurfaceLanguage,
+  text: string,
+): string | null {
+  let changed = false;
+  const pieces = splitTopLevel(language, text, ",")
+    .map((piece) => piece.trim())
+    .filter((piece) => piece !== "")
+    .map((piece) => {
+      const tidied = tidyFormula(language, piece);
+      if (tidied === null) {
+        return piece;
+      }
+      changed = true;
+      return tidied;
+    });
+
+  return changed ? pieces.join(", ") : null;
+}

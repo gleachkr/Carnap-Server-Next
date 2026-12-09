@@ -88,7 +88,9 @@ import {
 } from "../../exercise-kit/proof/formulas";
 import {
   indentedLines,
+  type LineFormulaSpan,
   leadingWidth,
+  trimmedSpan,
 } from "../../exercise-kit/proof/indented-lines";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
@@ -231,6 +233,18 @@ interface ParsedLine {
 }
 
 const REFERENCE = /^(\d+)(?:-(\d+))?$/;
+
+/**
+ * Where a line's formula is, as {@link parseJustification} reads it: after the
+ * indentation and up to the justification's colon, the last on the line, with
+ * the space round it left out. `null` for a line holding no formula. What the
+ * editor's Shift-Alt-F rewrites (gh #1).
+ */
+export function fitchFormulaSpan(line: string): LineFormulaSpan | null {
+  const colon = line.lastIndexOf(":");
+
+  return trimmedSpan(line, 0, colon === -1 ? line.length : colon);
+}
 
 /**
  * Parse one proof line into its formula, justification, and citations. The

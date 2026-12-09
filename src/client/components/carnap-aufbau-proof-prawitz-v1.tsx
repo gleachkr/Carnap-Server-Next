@@ -53,6 +53,7 @@ import {
   ENGINE_RULE,
   ENGINE_TEXT,
   proofFormulaReader,
+  proofFormulaTidier,
   proofRuleReader,
   proofTheoryText,
 } from "../../worker/exercise-kit/proof/formulas";
@@ -105,6 +106,11 @@ import {
 } from "./proof-problem";
 import { pageShortcutKey, pageShortcutRows } from "./shortcut-keys";
 import { mountShowSource, SHOW_SOURCE_KEYS } from "./show-source";
+import {
+  FORMULA_FIELD_ATTRIBUTE,
+  mountTidyFormula,
+  TIDY_FORMULA_KEYS,
+} from "./tidy-formula";
 import { ToolbarIcon } from "./toolbar-icon";
 import { TOOLBAR_STYLES, type ToolbarIconName } from "./toolbar-icons";
 import "../vendor/proofml.mjs";
@@ -530,6 +536,8 @@ const SHORTCUTS: readonly {
   readonly icon?: ToolbarIconName;
   readonly keys: readonly string[];
   readonly problems?: true;
+  /** Listed only where the theory's language reads the formulas. */
+  readonly tidies?: true;
 }[] = [
   {
     action: "Move between lines, leaving the ticks alone",
@@ -563,6 +571,11 @@ const SHORTCUTS: readonly {
     keys: ["Shift-F8"],
     problems: true,
   },
+  {
+    action: "Rewrite the formula in the book's symbols",
+    keys: TIDY_FORMULA_KEYS,
+    tidies: true,
+  },
   { action: "Open this help", keys: ["?"] },
   { action: "Show your work as source", keys: SHOW_SOURCE_KEYS },
 ];
@@ -583,6 +596,8 @@ const INTRO_IDS: readonly AufbauProofPrawitzStringId[] = [
 function EditableField(props: {
   readonly ariaLabel?: string;
   readonly className: string;
+  /** Whether it holds a formula, which Shift-Alt-F rewrites (`tidy-formula.ts`). */
+  readonly formula?: boolean;
   /** The hidden note saying this field's problem, when it has one. */
   readonly describedBy?: string | undefined;
   readonly error?: string | undefined;
@@ -638,6 +653,7 @@ function EditableField(props: {
       // reads textContent so it would never notice, but the stray elements
       // break the selection ring.
       contentEditable="plaintext-only"
+      {...(props.formula === true ? { [FORMULA_FIELD_ATTRIBUTE]: "" } : {})}
       onFocus={props.onSelect}
       onInput={(event) =>
         props.onInput(event.currentTarget.textContent ?? "")
@@ -760,6 +776,7 @@ function NodeView(props: {
           <EditableField
             ariaLabel={t("Formula")}
             className="pz-edit"
+            formula={true}
             describedBy={noteId}
             error={error}
             onInput={(text) =>
@@ -1106,6 +1123,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       "sentence",
       data.goalName,
     );
+    const tidy = proofFormulaTidier(theory.source, "sentence", data.goalName);
     this.readRule = proofRuleReader(theory.source);
     this.readRules(theory.source, "prawitz");
     this.goalName = data.goalName;
@@ -1180,7 +1198,9 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
         keyboard: this.t("Keyboard"),
         shortcuts: pageShortcutRows(
           SHORTCUTS.filter(
-            (shortcut) => shortcut.problems !== true || this.showsDetail,
+            (shortcut) =>
+              (shortcut.problems !== true || this.showsDetail) &&
+              (shortcut.tidies !== true || tidy !== null),
           ).map((shortcut) => ({
             action: this.t(shortcut.action),
             keys: shortcut.keys,
@@ -1198,6 +1218,10 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       { copied: this.t("Copied."), label: this.t("Copy as source") },
       () => this.starter(),
     );
+    // Shift-Alt-F in a formula field rewrites it in the book's symbols.
+    if (tidy !== null) {
+      mountTidyFormula(this, tidy);
+    }
     // And on any form, Ctrl-? shows it.
     mountShowSource(
       this,

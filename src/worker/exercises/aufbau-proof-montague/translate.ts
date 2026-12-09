@@ -104,7 +104,9 @@ import {
 } from "../../exercise-kit/proof/formulas";
 import {
   indentedLines,
+  type LineFormulaSpan,
   leadingWidth,
+  trimmedSpan,
 } from "../../exercise-kit/proof/indented-lines";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
@@ -495,6 +497,39 @@ const SHOW = /^(?:show|Show|SHOW)(?=$|[\s:])/;
 export function isShowLine(line: string): boolean {
   return SHOW.test(line.trim());
 }
+
+/**
+ * Where a line's formula is, as {@link walkMontague} reads it: a Show line's
+ * after `Show` and its optional colon, up to a rule's colon (Hardegree's
+ * `Show P → Q :CD`); an ordinary line's up to its justification's colon, the
+ * last on the line; the space round it left out. `null` for a closing line,
+ * which has no formula, and a blank one. What the editor's Shift-Alt-F
+ * rewrites (gh #1).
+ */
+export function montagueFormulaSpan(line: string): LineFormulaSpan | null {
+  const start = line.search(/\S/);
+
+  if (start === -1 || line[start] === ":") {
+    return null;
+  }
+
+  if (isShowLine(line)) {
+    const afterShow = start + "show".length;
+    const from = line[afterShow] === ":" ? afterShow + 1 : afterShow;
+    const ruleColon = line.lastIndexOf(":");
+
+    return trimmedSpan(
+      line,
+      from,
+      ruleColon < from ? line.length : ruleColon,
+    );
+  }
+
+  const colon = line.lastIndexOf(":");
+
+  return trimmedSpan(line, start, colon === -1 ? line.length : colon);
+}
+
 const STEP = /^\d+$/;
 
 /** The rule name and citations after a justification's colon. */

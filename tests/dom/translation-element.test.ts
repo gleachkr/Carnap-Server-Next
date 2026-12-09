@@ -468,7 +468,8 @@ describe("the (?) help", () => {
         "Any sentence logically equivalent to the intended answer counts.",
         "The mark beside Submit shows whether your translation is right, and changes as you type. Press Enter to check at once and see why.",
       ],
-      keys: ["Enter"],
+      // Enter checks; Shift-Alt-F rewrites the answer in the book's symbols.
+      keys: ["Enter", "Shift-Alt-F"],
     });
   });
 
@@ -497,7 +498,7 @@ describe("the (?) help", () => {
     expect(helpOf(terse).intro).toContain(
       "The mark beside Submit shows whether your translation is right, and changes as you type.",
     );
-    expect(helpOf(terse).keys).toEqual(["Enter"]);
+    expect(helpOf(terse).keys).toEqual(["Enter", "Shift-Alt-F"]);
 
     const none = mount(await translationExercise(PROP), {
       options: { feedback: "none" },
@@ -508,6 +509,6 @@ describe("the (?) help", () => {
       "Use sentence letters and connectives only.",
       "Any sentence logically equivalent to the intended answer counts.",
     ]);
-    expect(helpOf(none).keys).toEqual([]);
+    expect(helpOf(none).keys).toEqual(["Shift-Alt-F"]);
   });
 });

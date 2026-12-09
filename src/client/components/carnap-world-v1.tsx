@@ -67,6 +67,7 @@ import type {
   WorldPublicData,
 } from "../../worker/exercises/world/types";
 import { describeWorldVerdict } from "../../worker/exercises/world/verdict-text";
+import { tidyFormula } from "../../worker/logic/specs/tidy";
 import { mountActionButton } from "./action-bar";
 import { CarnapExerciseElement, register } from "./base";
 import islandStyles from "./carnap-world-v1.css" with { type: "text" };
@@ -74,6 +75,11 @@ import { isAuthorPreview, mountCopySource } from "./copy-source";
 import { mountHelp, openHelpDialog } from "./help-dialog";
 import { pageShortcutKey, pageShortcutRows } from "./shortcut-keys";
 import { mountShowSource, SHOW_SOURCE_KEYS } from "./show-source";
+import {
+  FORMULA_FIELD_ATTRIBUTE,
+  mountTidyFormula,
+  TIDY_FORMULA_KEYS,
+} from "./tidy-formula";
 import { ToolbarIcon } from "./toolbar-icon";
 import { TOOLBAR_STYLES, type ToolbarIconName } from "./toolbar-icons";
 import {
@@ -1215,6 +1221,13 @@ class CarnapWorld extends CarnapExerciseElement<WorldStringId> {
     // Ctrl-? shows a world the student edits; the game's board is the
     // author's, not the student's work.
     const showsSource = this.world !== null && !game;
+    // A pair of worlds is told apart by a sentence the student writes, which
+    // Shift-Alt-F rewrites in the book's symbols.
+    const writesSentence = this.parked !== null && !game;
+    if (writesSentence) {
+      const { language } = resolved;
+      mountTidyFormula(this, (text) => tidyFormula(language, text));
+    }
 
     // The `(?)` only where there is something to work; the `?` key opens the
     // panel either way.
@@ -1234,6 +1247,15 @@ class CarnapWorld extends CarnapExerciseElement<WorldStringId> {
         shortcuts: pageShortcutRows(
           [
             ...(game ? GAME_SHORTCUTS : SHORTCUTS),
+            ...(writesSentence
+              ? [
+                  {
+                    action:
+                      "Rewrite the formula in the book's symbols" as const,
+                    keys: TIDY_FORMULA_KEYS,
+                  },
+                ]
+              : []),
             ...(showsSource
               ? [
                   {
@@ -2397,6 +2419,7 @@ class CarnapWorld extends CarnapExerciseElement<WorldStringId> {
           <input
             autocomplete="off"
             class="world-answer"
+            {...{ [FORMULA_FIELD_ATTRIBUTE]: "" }}
             id="world-sentence"
             onInput={(event) => {
               this.sentence = (event.currentTarget as HTMLInputElement).value;

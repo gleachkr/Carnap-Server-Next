@@ -19,6 +19,10 @@ import {
 import type { ProofEditorStringId } from "../../worker/exercise-kit/proof/editor-strings";
 import type { ProofEngineStringId } from "../../worker/exercise-kit/proof/engine-strings";
 import type { ProofGoalRow } from "../../worker/exercise-kit/proof/goal-row";
+import {
+  formulaReplacement,
+  type LineFormulaSpan,
+} from "../../worker/exercise-kit/proof/indented-lines";
 import { mountHelp } from "./help-dialog";
 import { mountProblemLine, type ProblemLine } from "./problem-line";
 import {
@@ -27,6 +31,7 @@ import {
   problemNodes,
   problemsNodes,
 } from "./proof-problem";
+import { isTidyFormulaKey, TIDY_FORMULA_KEYS } from "./tidy-formula";
 
 /**
  * What the two CodeMirror proof editors — linear `.auf` and Fitch — share
@@ -239,6 +244,73 @@ export function problemKeys(
   ];
 }
 
+/**
+ * Shift-Alt-F in a line editor (gh #1; the key itself is `tidy-formula.ts`):
+ * the formula on every line the selection touches, rewritten as Carnap reads
+ * it. With a caret that is the line being typed; with the whole proof
+ * selected, it is the whole proof, in one undoable step.
+ *
+ * `span` finds a line's formula — the format's business, since what else is
+ * on the line (a justification, a Show) differs — and `tidy` rewrites it, or
+ * answers `null` to leave it be. The justification and indentation stay as
+ * typed, and the justification keeps its column ({@link formulaReplacement}),
+ * so a proof laid out in aligned columns stays aligned.
+ *
+ * On the editor's own keydown rather than in its keymap, so the key is read
+ * as every widget shortcut reads it: by the letter, or by the physical key
+ * where Option types `Ï`.
+ */
+export function tidyFormulaLines(
+  span: (line: string) => LineFormulaSpan | null,
+  tidy: (text: string) => string | null,
+): Extension {
+  return EditorView.domEventHandlers({
+    keydown(event, view) {
+      if (!isTidyFormulaKey(event)) {
+        return false;
+      }
+
+      event.preventDefault();
+
+      const { doc } = view.state;
+      const lines = new Set<number>();
+      for (const range of view.state.selection.ranges) {
+        const last = doc.lineAt(range.to).number;
+        for (let at = doc.lineAt(range.from).number; at <= last; at += 1) {
+          lines.add(at);
+        }
+      }
+
+      const changes = [...lines].flatMap((number) => {
+        const line = doc.line(number);
+        const where = span(line.text);
+        if (where === null) {
+          return [];
+        }
+        const text = line.text.slice(where.from, where.to);
+        const tidied = tidy(text);
+        if (tidied === null || tidied === text) {
+          return [];
+        }
+        const edit = formulaReplacement(line.text, where, tidied);
+        return [
+          {
+            from: line.from + edit.from,
+            insert: edit.insert,
+            to: line.from + edit.to,
+          },
+        ];
+      });
+
+      if (changes.length > 0) {
+        view.dispatch({ changes, userEvent: "input.tidy" });
+      }
+
+      return true;
+    },
+  });
+}
+
 /** Where a problem is in the document: a diagnostic's range. */
 interface ProblemRange {
   readonly from: number;
@@ -442,7 +514,13 @@ export function mountProofEditorHelp(
   element: HTMLElement,
   root: ShadowRoot,
   t: ProofEditorText,
-  content: { readonly intro: readonly string[]; readonly title: string },
+  content: {
+    readonly intro: readonly string[];
+    readonly title: string;
+    /** Whether Shift-Alt-F rewrites a line's formula ({@link tidyFormulaLines}):
+     *  not in the linear editor, whose formulas are the engine's own text. */
+    readonly tidy?: boolean;
+  },
   problems: boolean,
 ): void {
   const mod = MAC ? "Cmd" : "Ctrl";
@@ -458,6 +536,14 @@ export function mountProofEditorHelp(
     shortcuts: [
       { action: t("Undo"), keys: [`${mod}-Z`] },
       { action: t("Redo"), keys: [MAC ? "Cmd-Shift-Z" : "Ctrl-Y"] },
+      ...(content.tidy === true
+        ? [
+            {
+              action: t("Rewrite the formula in the book's symbols"),
+              keys: TIDY_FORMULA_KEYS,
+            },
+          ]
+        : []),
       ...(problems
         ? [
             { action: t("Go to the next error"), keys: ["F8"] },

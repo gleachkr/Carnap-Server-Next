@@ -50,6 +50,7 @@ import {
   ENGINE_TEXT,
   goalHypothesisTexts,
   proofFormulaReader,
+  proofFormulaTidier,
   proofRuleReader,
   proofTheoryText,
 } from "../../worker/exercise-kit/proof/formulas";
@@ -98,6 +99,11 @@ import {
 } from "./proof-problem";
 import { pageShortcutKey, pageShortcutRows } from "./shortcut-keys";
 import { mountShowSource, SHOW_SOURCE_KEYS } from "./show-source";
+import {
+  FORMULA_FIELD_ATTRIBUTE,
+  mountTidyFormula,
+  TIDY_FORMULA_KEYS,
+} from "./tidy-formula";
 import { ToolbarIcon } from "./toolbar-icon";
 import { TOOLBAR_STYLES, type ToolbarIconName } from "./toolbar-icons";
 import "../vendor/proofml.mjs";
@@ -428,6 +434,8 @@ const SHORTCUTS: readonly {
   readonly icon?: ToolbarIconName;
   readonly keys: readonly string[];
   readonly problems?: true;
+  /** Listed only where the theory's language reads the formulas. */
+  readonly tidies?: true;
 }[] = [
   { action: "Move between lines", keys: ["↑", "↓", "←", "→"] },
   { action: "Edit the line's formula", keys: ["Enter"] },
@@ -452,6 +460,11 @@ const SHORTCUTS: readonly {
     keys: ["Shift-F8"],
     problems: true,
   },
+  {
+    action: "Rewrite the formula in the book's symbols",
+    keys: TIDY_FORMULA_KEYS,
+    tidies: true,
+  },
   { action: "Open this help", keys: ["?"] },
   { action: "Show your work as source", keys: SHOW_SOURCE_KEYS },
 ];
@@ -474,6 +487,8 @@ function EditableField(props: {
   readonly describedBy?: string | undefined;
   readonly editable: boolean;
   readonly error: string | undefined;
+  /** Whether it holds a formula, which Shift-Alt-F rewrites (`tidy-formula.ts`). */
+  readonly formula?: boolean;
   /** The field's name. Only an editable field is a textbox and has one: a
    *  fixed one is just the line's text. */
   readonly label: string;
@@ -531,6 +546,9 @@ function EditableField(props: {
       aria-label={editable ? props.label : undefined}
       class={classes}
       contentEditable={editable ? true : undefined}
+      {...(props.formula === true && editable
+        ? { [FORMULA_FIELD_ATTRIBUTE]: "" }
+        : {})}
       onFocus={props.onSelect}
       onInput={
         onInput === undefined
@@ -721,6 +739,7 @@ function NodeView(props: {
             describedBy={error === undefined ? undefined : noteId}
             editable={!fixed}
             error={error}
+            formula={true}
             label={t("Formula")}
             problemNote={
               error === undefined || noteId === undefined
@@ -976,6 +995,7 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
       "sequent",
       data.goalName,
     );
+    const tidy = proofFormulaTidier(theory.source, "sequent", data.goalName);
     this.readRule = proofRuleReader(theory.source);
     this.readRules(theory.source, "sequent");
     this.goalName = data.goalName;
@@ -1062,7 +1082,9 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
         keyboard: this.t("Keyboard"),
         shortcuts: pageShortcutRows(
           SHORTCUTS.filter(
-            (shortcut) => shortcut.problems !== true || this.showsDetail,
+            (shortcut) =>
+              (shortcut.problems !== true || this.showsDetail) &&
+              (shortcut.tidies !== true || tidy !== null),
           ).map((shortcut) => ({
             action: this.t(shortcut.action),
             keys: shortcut.keys,
@@ -1079,6 +1101,10 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
       { copied: this.t("Copied."), label: this.t("Copy as source") },
       () => proofTreeStarter(serialize(this.doc.model)),
     );
+    // Shift-Alt-F in a formula field rewrites it in the book's symbols.
+    if (tidy !== null) {
+      mountTidyFormula(this, tidy);
+    }
     // And on any form, Ctrl-? shows it.
     mountShowSource(
       this,

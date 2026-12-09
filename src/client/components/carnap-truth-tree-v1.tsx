@@ -109,6 +109,7 @@ import {
   engineFailureText,
   layoutNumbers,
 } from "../../worker/exercises/truth-tree/verdict-text";
+import { tidyFormula } from "../../worker/logic/specs/tidy";
 import { mountActionButton } from "./action-bar";
 import { register } from "./base";
 import islandStyles from "./carnap-truth-tree-v1.css" with { type: "text" };
@@ -118,6 +119,7 @@ import { mountProblemPopup } from "./problem-popup";
 import { ProofExerciseElement } from "./proof-element";
 import { pageShortcutRows, singleKeyShortcutsOn } from "./shortcut-keys";
 import { mountShowSource } from "./show-source";
+import { mountTidyFormula } from "./tidy-formula";
 import { ToolbarIcon } from "./toolbar-icon";
 import { TOOLBAR_STYLES, type ToolbarIconName } from "./toolbar-icons";
 import {
@@ -317,6 +319,16 @@ class CarnapTruthTree extends ProofExerciseElement<TruthTreeStringId> {
       source,
     );
     mountShowSource(this, root, (id) => this.t(id), source);
+    // Shift-Alt-F in a row being written rewrites it in the book's symbols,
+    // read at the row sort as the tree reads it.
+    mountTidyFormula(
+      this,
+      (text) =>
+        tidyFormula(resolved.reader.language, text, {
+          sort: resolved.reader.sort,
+        }),
+      "input.tableau-input",
+    );
 
     this.buildCheck();
     this.gateSubmit((event) => this.gate(event));

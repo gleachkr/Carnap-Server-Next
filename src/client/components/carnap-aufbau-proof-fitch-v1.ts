@@ -52,6 +52,7 @@ import {
   ENGINE_RULE,
   ENGINE_TEXT,
   proofFormulaReader,
+  proofFormulaTidier,
   proofRuleReader,
   proofTheoryText,
 } from "../../worker/exercise-kit/proof/formulas";
@@ -70,6 +71,7 @@ import {
   FITCH_DIAGNOSTIC_MESSAGES,
 } from "../../worker/exercises/aufbau-proof-fitch/strings";
 import {
+  fitchFormulaSpan,
   fitchScopeGeometry,
   fitchToAuf,
   type RuleCitationShape,
@@ -94,6 +96,7 @@ import {
   problemKeys,
   showCompileFailure,
   showDiagnostics,
+  tidyFormulaLines,
 } from "./proof-editor";
 import editorStyles from "./proof-editor.css" with { type: "text" };
 import { ProofExerciseElement } from "./proof-element";
@@ -381,6 +384,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
     }
     this.showGoal = chrome.showGoal;
 
+    const tidy = proofFormulaTidier(theory.source, "sentence", data.goalName);
     const prior = this.priorAnswer as { fitchText?: unknown } | null;
     const initialText =
       prior !== null && typeof prior.fitchText === "string"
@@ -424,6 +428,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
           this.showsDetail
             ? problemKeys((id, values) => this.t(id, values), chrome.problems)
             : [],
+          tidy === null ? [] : tidyFormulaLines(fitchFormulaSpan, tidy),
           assumptionRuleFacet.of(this.assumptionRule),
           ruleReaderFacet.of(this.readRule),
           scopeGuides,
@@ -451,6 +456,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
             "Indent an assumption to open a subproof. The lines indented with it are inside it; the first line further out closes it, and can cite it.",
           ),
         ],
+        tidy: tidy !== null,
         title: this.t("Using the Fitch proof editor"),
       },
       this.showsDetail,

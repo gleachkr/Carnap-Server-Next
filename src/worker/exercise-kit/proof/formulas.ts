@@ -74,6 +74,7 @@ import {
   sentenceSort,
   sortYieldedBy,
 } from "../../logic/specs/roles";
+import { tidyFormula } from "../../logic/specs/tidy";
 
 /**
  * What a proof's formulas *are*, which differs by input modality.
@@ -244,6 +245,41 @@ export function proofFormulaReader(
       variables: termVariables(language, result.term),
     };
   };
+}
+
+/**
+ * The rewriting of a proof formula as display text (gh #1, Shift-Alt-F), or
+ * `null` where the theory names no sort to read this shape at — the theory
+ * whose lines {@link proofFormulaReader} passes through as engine text, and
+ * which a widget offers no key for. The function itself answers `null` for
+ * text with nothing to write: blank, or not reading.
+ *
+ * Read exactly where the reader reads it, in the goal's binder scope and at
+ * the shape's sort, so what comes back is what the line already meant; a
+ * sequent is set out as the proof views set it, its context listed.
+ */
+export function proofFormulaTidier(
+  source: string | null | undefined,
+  shape: ProofFormulaShape,
+  goalName: string,
+): ((text: string) => string | null) | null {
+  const read =
+    source === null || source === undefined ? null : proofLanguage(source);
+  const sort = read === null ? undefined : sortFor(read, shape);
+
+  if (read === null || sort === undefined) {
+    return null;
+  }
+
+  const { language } = read;
+  const scope = goalBinderScope(source, goalName);
+
+  return (text) =>
+    tidyFormula(language, text, {
+      print: (term) => displayStatement(language, term),
+      scope,
+      sort,
+    });
 }
 
 /**

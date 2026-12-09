@@ -318,6 +318,22 @@ exercise's starting point. A Prawitz workspace that is not a single tree has
 no source, and the dialog says so. Linear and Fitch proofs are text already,
 and are copied straight from the editor.
 
+### The book's symbols
+
+Wherever a student types a formula, **Shift-Alt-F** (Shift-Option-F on a
+Mac) rewrites it as Carnap reads it: each symbol in the spelling the
+language declares last, which for the built-in systems is the book's
+(`(P -> Q) & ~R` becomes `(P → Q) ∧ ¬R`), and each binary compound
+bracketed. This works in the node and line fields of the proof tree,
+Prawitz and truth-tree editors, the answer fields of translation, world and
+a model playground, and the line being typed in a Fitch or Montague proof.
+In a Fitch or Montague proof with several lines selected, every selected
+line is rewritten. A formula that does not read is left exactly as typed.
+The linear editor has no such key, because its formulas are already in the
+engine's own notation. A screen reader reads the rewritten symbols by name,
+`→` as an arrow, where it would have spelled out `->` character by
+character.
+
 ## Recording and feedback
 
 Three settings control different parts of assessment:

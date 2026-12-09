@@ -48,10 +48,16 @@ import type { TranslationStringId } from "../../worker/exercises/translation/str
 import type { TranslationPublicData } from "../../worker/exercises/translation/types";
 import { isTranslationPublicData } from "../../worker/exercises/translation/types";
 import { describeTestFailure } from "../../worker/exercises/translation/verdict-text";
+import { tidyFormula } from "../../worker/logic/specs/tidy";
 import { bytesToBase64, loadProofCompiler } from "../proof-compiler";
 import { findEquivalenceProof } from "../proof-search";
 import { CarnapExerciseElement, register } from "./base";
 import { mountHelp } from "./help-dialog";
+import {
+  FORMULA_FIELD_ATTRIBUTE,
+  mountTidyFormula,
+  TIDY_FORMULA_KEYS,
+} from "./tidy-formula";
 
 const DEBOUNCE_MS = 600;
 
@@ -115,6 +121,10 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
     input.addEventListener("input", () => {
       this.onEdit();
     });
+    // Shift-Alt-F rewrites the answer in the book's symbols.
+    const language = this.language;
+    input.setAttribute(FORMULA_FIELD_ATTRIBUTE, "");
+    mountTidyFormula(this, (text) => tidyFormula(language, text));
     // Carnap parity: return checks. It must not submit — preventDefault keeps
     // the form quiet while the (async) check runs.
     input.addEventListener("keydown", (event) => {
@@ -197,9 +207,20 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
       close: this.t("Close help"),
       intro: intro.map((id) => this.t(id)),
       keyboard: this.t("Keyboard"),
-      shortcuts: told
-        ? [{ action: this.t("Check your translation now"), keys: ["Enter"] }]
-        : [],
+      shortcuts: [
+        ...(told
+          ? [
+              {
+                action: this.t("Check your translation now"),
+                keys: ["Enter"],
+              },
+            ]
+          : []),
+        {
+          action: this.t("Rewrite the formula in the book's symbols"),
+          keys: TIDY_FORMULA_KEYS,
+        },
+      ],
       title: this.t("Writing a translation"),
     });
   }
