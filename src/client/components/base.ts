@@ -705,11 +705,11 @@ export abstract class CarnapExerciseElement<
    * `title` is the specific complaint behind an `error`, shown on hover; it is
    * cleared on every other state so a fixed problem does not linger there.
    *
-   * Under `feedback: "none"` this refuses to make the claim at all: `ok` and
-   * `working` both come out `idle`. That is the whole reported bug — the server
-   * withheld an exam's verdict and the widget wrote a green check over the top
-   * of the same mark, because the mark is one element and the widget was the
-   * last to touch it. Enforcing it here rather than in every widget means the
+   * Under `feedback: "none"` this refuses to make the claim at all: `ok`,
+   * `unfinished` and `working` all come out `idle`. That is the whole reported
+   * bug — the server withheld an exam's verdict and the widget wrote a green
+   * check over the top of the same mark, because the mark is one element and
+   * the widget was the last to touch it. Enforcing it here rather than in every widget means the
    * next one cannot reintroduce it by forgetting.
    *
    * `error` still passes: a proof engine that will not load is a malfunction,
@@ -743,8 +743,8 @@ export abstract class CarnapExerciseElement<
 
     mark.dataset.state = state;
 
-    // The names for all four states ride on the element the server rendered,
-    // so no widget has to carry four more strings of its own.
+    // The names for every state ride on the element the server rendered, so
+    // no widget has to carry five more strings of its own.
     const label = mark.getAttribute(CORRECTNESS_MARK_LABEL_ATTRIBUTES[state]);
 
     if (label !== null) {

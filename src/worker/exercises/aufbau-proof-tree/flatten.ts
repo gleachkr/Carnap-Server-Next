@@ -24,6 +24,11 @@
  * node through untouched. A node's rule goes through `readRule` the same way:
  * an alias the theory declares becomes the engine's name, and a name the
  * theory has no rule by stands as cited and comes back in `ruleProblems`.
+ *
+ * A tree mid-edit still compiles. A node with no rule yet is sent as the
+ * engine's open step, `by ?`, and a node with no formula yet is left out with
+ * its parent sent the same way, so the rest of the tree is checked and the
+ * editor can tell unfinished work from a mistake (#551).
  */
 
 import type {
@@ -35,8 +40,10 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
+  isBlankFormula,
   nodeRuleReader,
   readNodeFormulas,
+  withoutBlankPremises,
 } from "../../exercise-kit/proof/formulas";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
@@ -82,9 +89,16 @@ export function flattenProofTree(
   readRule: ProofRuleReader = ENGINE_RULE,
 ): FlattenedProofTree {
   // A `hyp` leaf cites the goal's n-th hypothesis and emits no line at all, so
-  // whatever text it holds is never read and never reaches the compiler.
-  const read = readNodeFormulas(
+  // whatever text it holds is never read and never reaches the compiler. A
+  // node not yet written is left out, and its parent sent as still to be
+  // proved; a node with no rule yet is sent that way too (#551).
+  const written = withoutBlankPremises(
     root,
+    "parent",
+    (node) => node.hyp === undefined && isBlankFormula(node),
+  );
+  const read = readNodeFormulas(
+    written,
     readFormula,
     (node) => node.hyp === undefined,
   );

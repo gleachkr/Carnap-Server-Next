@@ -16,8 +16,8 @@ import { treeExercise, treeRootField, treeRootRule } from "./tree-widget";
  * this one is the island the fixture mounts). With the attribute, a rule
  * admitted with `sorry!` is a warning on the rule field rather than an error
  * on the line, the status line says the rest checks, and the proof is still
- * not correct: no certificate, mark idle. Outside an exam the widget will not
- * submit it and says why; on an exam it lets it go. And a submit that lands
+ * not correct: no certificate, mark unfinished. Outside an exam the widget
+ * will not submit it and says why; on an exam it lets it go. And a submit that lands
  * while the compile is still pending waits for it, so the gate judges the
  * proof as it stands and not as it stood.
  *
@@ -92,7 +92,7 @@ describe("allow-sorry on the tree widget", () => {
     );
     // Not an error anywhere: the line itself is clean.
     expect(treeRootField(mounted).classList.contains("is-error")).toBe(false);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(status(mounted)).toBe(HOMEWORK);
     // No certificate: the verifier would refuse one, so none is sent.
     expect(JSON.parse(mounted.answerData.value)).toMatchObject({ mmb: "" });
@@ -198,6 +198,6 @@ describe("allow-sorry on the tree widget", () => {
     expect(treeRootRule(mounted).classList.contains("is-warning")).toBe(
       false,
     );
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
   });
 });

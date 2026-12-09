@@ -89,7 +89,7 @@ describe("an editor opened on a starter that does not read", () => {
     expect(mounted.element.dataset.enhanced).toBe("true");
     expect(editorOf(mounted).state.doc.toString()).toBe(starter);
     expect(underlinedLines(mounted)).toEqual(["?", "Q ∧     :→E 1 2"]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 
@@ -106,7 +106,7 @@ describe("an editor opened on a starter that does not read", () => {
 
     expect(mounted.element.dataset.enhanced).toBe("true");
     expect(invalidFields(mounted)).toEqual(["P → Q ; P ⊢ ?"]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 
@@ -123,7 +123,7 @@ describe("an editor opened on a starter that does not read", () => {
 
     expect(mounted.element.dataset.enhanced).toBe("true");
     expect(invalidFields(mounted)).toEqual(["?"]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 });
@@ -163,7 +163,7 @@ describe("an editor opened on a starter citing a rule the theory lacks", () => {
     expect(underlineMessages(mounted)).toEqual([
       "There is no rule called “\\/Elim”.",
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 
@@ -180,7 +180,7 @@ describe("an editor opened on a starter citing a rule the theory lacks", () => {
 
     // The root carries the goal, so the problem is its line's, not a field's.
     expect(invalidFields(mounted)).toEqual([]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 
@@ -197,7 +197,7 @@ describe("an editor opened on a starter citing a rule the theory lacks", () => {
 
     expect(invalidFields(mounted)).toEqual(["Q"]);
     expect(says(mounted, "There is no rule called “->Elim”.")).toBe(true);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compiled).toBe(false);
   });
 });

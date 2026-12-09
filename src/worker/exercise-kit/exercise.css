@@ -193,6 +193,13 @@
   color: var(--exercise-correct);
 }
 
+/* "Not finished yet": the idle ring made solid, in the same muted ink. Nothing
+   is wrong, so no red; nothing is done, so no green. */
+.exercise-mark[data-state="unfinished"] {
+  border-style: solid;
+  cursor: help;
+}
+
 .exercise-mark[data-state="error"] {
   background: var(--exercise-incorrect-bg);
   border-color: color-mix(

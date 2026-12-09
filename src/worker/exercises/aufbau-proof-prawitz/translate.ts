@@ -65,9 +65,11 @@ import type {
 import {
   ENGINE_RULE,
   ENGINE_TEXT,
+  isBlankFormula,
   nodeRuleReader,
   readNodeFormulas,
   unionVariables,
+  withoutBlankPremises,
 } from "../../exercise-kit/proof/formulas";
 import type { ProofStatement } from "../../exercise-kit/proof/playground";
 import type { ProofLineSpan } from "../../exercise-kit/proof/proof-text";
@@ -137,6 +139,35 @@ interface WalkedNode {
   readonly parent: WalkedNode | null;
 }
 
+/**
+ * The labels of the assumptions the translation leaves out: one whose formula
+ * is still blank, or one above a line whose formula is (#551). A discharge
+ * mark naming one is waiting for it, not discharging nothing.
+ */
+function leftOutAssumptionLabels(
+  root: PrawitzProofNode,
+  assumption: string,
+  readRule: ProofRuleReader,
+): ReadonlySet<string> {
+  const labels = new Set<string>();
+  const visit = (node: PrawitzProofNode, leftOut: boolean): void => {
+    const out = leftOut || isBlankFormula(node);
+    const label = node.label?.trim() ?? "";
+    if (
+      out &&
+      label.length > 0 &&
+      (readRule(node.rule) ?? node.rule) === assumption
+    ) {
+      labels.add(label);
+    }
+    for (const premise of node.premises) {
+      visit(premise, out);
+    }
+  };
+  visit(root, false);
+  return labels;
+}
+
 /** The discharge labels of a node, trimmed, with empties dropped. */
 function dischargeLabels(node: PrawitzProofNode): string[] {
   return (node.discharge ?? [])
@@ -176,7 +207,16 @@ export function prawitzToAuf(
   // below decides which leaves a mark answers to by comparing their formulas
   // as strings, so reading first is what makes `~P` under one mark and `¬P`
   // under the same mark one assumption instead of a formula mismatch.
-  const read = readNodeFormulas(root, readFormula);
+  // A node not yet written is left out, and every line below it sent as
+  // still to be proved: the contexts are inferred from the leaves, so a
+  // missing one changes each of them (#551). The labels of the assumptions
+  // left out are remembered, so a mark that will discharge one is not
+  // reported as discharging nothing.
+  const pendingLabels = leftOutAssumptionLabels(root, assumption, readRule);
+  const read = readNodeFormulas(
+    withoutBlankPremises(root, "ancestors"),
+    readFormula,
+  );
   const formulaProblems = read.problems;
 
   // Preorder walk: parent pointers for discharge resolution, a stable index
@@ -263,7 +303,7 @@ export function prawitzToAuf(
     const byLabel = dischargedAt.get(walked.index);
     for (const label of marks) {
       const formulas = byLabel?.get(label) ?? [];
-      if (formulas.length === 0) {
+      if (formulas.length === 0 && !pendingLabels.has(label)) {
         diagnostics.push({
           code: "discharge_without_leaf",
           nodeId: walked.node.id,

@@ -33,14 +33,23 @@ export const CORRECTNESS_MARK_CLASS = "exercise-mark";
  * reflow the button row under it.
  *
  * `working` belongs to the proof and translation types, whose verdict comes
- * from a compile or a search that takes a moment. `error` is *could not check*
+ * from a compile or a search that takes a moment. `unfinished` belongs to the
+ * proof types too: the student has written something, and it is not right
+ * yet. It says nothing about whether what is written has a mistake in it —
+ * the lines say that — so the mark does not flicker between states as
+ * mistakes come and go mid-edit. `error` is *could not check*
  * rather than *wrong* — a WASM engine that failed to load, a playground whose
  * last line states nothing the goal can be made from, an equivalence checker
  * that did not answer — and a widget that reaches it says why in the mark's
  * `title`. A wrong answer is `idle`: nothing has said the work is right, which
  * is all the mark ever claims.
  */
-export type CorrectnessMarkState = "idle" | "working" | "ok" | "error";
+export type CorrectnessMarkState =
+  | "idle"
+  | "working"
+  | "ok"
+  | "unfinished"
+  | "error";
 
 /**
  * The glyph for each state. `idle` is empty — the stylesheet draws it as a
@@ -59,6 +68,11 @@ export const CORRECTNESS_MARK_GLYPHS: Readonly<
   error: "!",
   idle: "",
   ok: "✓",
+  // An ellipsis rather than a question mark: the claim is "more to come",
+  // and a question mark beside a button reads as "help". The midline one
+  // (U+22EF), whose dots sit on the maths axis and so centre in the ring
+  // without nudging; the ordinary `…` sits on the baseline.
+  unfinished: "⋯",
 };
 
 /**
@@ -72,8 +86,8 @@ export const CORRECTNESS_MARK_GLYPHS: Readonly<
  *
  * They live on the element rather than in each widget's string payload: the
  * widgets are separate bundles and the page runtime is a template literal, so
- * none of the writers can reach a translator, and four strings in six bundles
- * would be six copies of one translation. The server writes all four names onto
+ * none of the writers can reach a translator, and five strings in six bundles
+ * would be six copies of one translation. The server writes all five names onto
  * the mark it renders, and every writer reads them back off the element it is
  * already holding.
  *
@@ -87,5 +101,6 @@ export const CORRECTNESS_MARK_LABEL_ATTRIBUTES: Readonly<
   error: "data-label-error",
   idle: "data-label-idle",
   ok: "data-label-ok",
+  unfinished: "data-label-unfinished",
   working: "data-label-working",
 };

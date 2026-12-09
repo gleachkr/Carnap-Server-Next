@@ -12,7 +12,7 @@ import { dom } from "./helpers/dom";
  * `CarnapExerciseElement.setMark`: the widget's side of the shared correctness
  * mark, driven straight rather than through a browser.
  *
- * Three of its four states are reachable by working an exercise, and are checked
+ * Four of its five states are reachable by working an exercise, and are checked
  * that way. `error` is not: every widget that reaches it does so because the
  * WASM proof engine failed to load, which takes a broken asset to provoke — so
  * the state that carries a *specific* message is exactly the one no ordinary run
@@ -44,15 +44,28 @@ class TestMarkElement extends CarnapExerciseElement {
 
 dom.window.customElements.define("test-mark-exercise", TestMarkElement);
 
+/** The same, on an exercise whose reader is told nothing. */
+class SilentMarkElement extends TestMarkElement {
+  protected override get feedback(): "none" {
+    return "none";
+  }
+}
+
+dom.window.customElements.define(
+  "test-silent-mark-exercise",
+  SilentMarkElement,
+);
+
 /** The state names the server writes onto the mark, in a recognisable shape. */
 const LABELS: Readonly<Record<CorrectnessMarkState, string>> = {
   error: "Could not check",
   idle: "Not correct yet",
   ok: "Correct",
+  unfinished: "Not finished yet",
   working: "Checking",
 };
 
-function mount(): {
+function mount(tag = "test-mark-exercise"): {
   readonly element: TestMarkElement;
   readonly mark: HTMLElement;
 } {
@@ -73,9 +86,7 @@ function mount(): {
     `${CORRECTNESS_MARK_GLYPHS.idle}</span></div>`;
   dom.window.document.body.appendChild(form);
 
-  const element = dom.window.document.createElement(
-    "test-mark-exercise",
-  ) as TestMarkElement;
+  const element = dom.window.document.createElement(tag) as TestMarkElement;
 
   form.appendChild(element);
 
@@ -89,7 +100,7 @@ describe("the correctness mark a widget sets", () => {
   test("each state brings its glyph, its name and its tooltip", () => {
     const { element, mark } = mount();
 
-    for (const state of ["ok", "idle", "error"] as const) {
+    for (const state of ["ok", "idle", "unfinished", "error"] as const) {
       element.mark(state);
 
       expect(mark.dataset.state).toBe(state);
@@ -144,6 +155,17 @@ describe("the correctness mark a widget sets", () => {
     element.mark("ok", "");
 
     expect(mark.title).toBe(LABELS.ok);
+  });
+
+  test("with no feedback, unfinished is no more said than correct is", () => {
+    const { element, mark } = mount("test-silent-mark-exercise");
+
+    // Telling a half-done proof from a wrong one is a reason, and `none`
+    // withholds reasons as it withholds the verdict.
+    element.mark("unfinished");
+
+    expect(mark.dataset.state).toBe("idle");
+    expect(mark.title).toBe(LABELS.idle);
   });
 
   test("a widget with no mark in its form does not throw", () => {

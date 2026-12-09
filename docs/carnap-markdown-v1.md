@@ -359,11 +359,11 @@ on a graded assignment with unreleased grades, omission means `true`.
 | --- | --- | --- | --- |
 | `full` | Available | Shown | Shown |
 | `terse` | Available | Shown | Hidden |
-| `none` | Hidden | Never green | Hidden |
+| `none` | Hidden | Never green or unfinished | Hidden |
 
 Details include truth-table cell highlighting, proof diagnostics, and
-messages identifying which formula failed. `terse` supplies a verdict
-without these explanations. Some exercise types check automatically rather
+messages identifying which formula failed.
+`terse` supplies a verdict without these explanations. Some exercise types check automatically rather
 than through a Check button.
 
 The model exercise is the one exception: its Check is a verdict and a
@@ -2400,8 +2400,9 @@ A box that ends without a way to close, because a less-indented line
 follows it, is an error on its Show line. A box still open at the end of
 the proof is work in progress, and nothing about it is reported. In the
 layouts without closing lines, a box at the end is still tried, so a
-finished proof is accepted; one that does not close yet leaves the
-correctness mark empty, without an error.
+finished proof is accepted; one that does not close yet is marked "Not
+finished yet", without an error, as an unfinished proof is in every proof
+editor.
 
 The editor draws each box as a bar from its Show line, and each case box
 as a bar from its assumption. Once a closing line

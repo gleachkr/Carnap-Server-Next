@@ -185,7 +185,7 @@ describe("the boxes", () => {
     compile.mockImplementationOnce(() => ({ diagnostics: [], ok: false }));
     const mounted = mountExercise(await compileExercise(montague()));
     await until(() => compile.mock.calls.length > before);
-    await until(() => markState(mounted) === "idle");
+    await until(() => markState(mounted) === "unfinished");
     const corners = () =>
       // A rule along a line's foot; the strike is a rule halfway up.
       [...mounted.root.querySelectorAll(".cm-line")].filter((line) => {
@@ -206,7 +206,7 @@ describe("the boxes", () => {
     expect(struck(mounted)).toBe(1);
   });
 
-  test("an unfinished box at the end is not told its last line misses the goal", async () => {
+  test("a proof whose last line misses the goal is unfinished, not wrong (#551)", async () => {
     const finalLine = () => ({
       diagnostics: [
         {
@@ -221,17 +221,19 @@ describe("the boxes", () => {
     compile.mockImplementationOnce(finalLine);
     const open = mountExercise(await compileExercise(montague()));
     await until(() => compile.mock.calls.length > before);
-    await until(() => markState(open) === "idle");
+    await until(() => markState(open) === "unfinished");
     expect(squiggles(open)).toEqual([]);
 
-    // Once the box is closed, the same complaint is the student's to see.
+    // With the box closed it is the same: every format says the proof does
+    // not reach its goal with the mark, and only with the mark.
     const closed = compile.mock.calls.length;
     compile.mockImplementationOnce(finalLine);
     const done = mountExercise(
       await compileExercise(montague(`${GOAL}\n----\n${PROOF}`)),
     );
     await until(() => compile.mock.calls.length > closed);
-    await until(() => squiggles(done).length > 0);
+    await until(() => markState(done) === "unfinished");
+    expect(squiggles(done)).toEqual([]);
   });
 
   test("Enter after a Show line opens its box one step in", async () => {
@@ -265,7 +267,7 @@ describe("the translator's own problems", () => {
         "    P->R   :DNE 1",
       ],
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(compile.mock.calls.length).toBe(calls);
   });
 });
@@ -452,7 +454,7 @@ describe("side conditions (Hardegree K)", () => {
           "    P/01 :□O 1",
         ],
       ]);
-      expect(markState(mounted)).toBe("idle");
+      expect(markState(mounted)).toBe("unfinished");
     } finally {
       compile.mockImplementation(compilesFine);
     }

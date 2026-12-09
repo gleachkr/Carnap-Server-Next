@@ -334,14 +334,6 @@ describe("Montague translation", () => {
     ]);
   });
 
-  test("the translation says whether the text ends inside a box", () => {
-    const ends = (text: string) =>
-      montagueToAuf(text, "t", NOTATIONS, { premises: "" }).endsInBox;
-    expect(ends(["Show: p", "    p :PR"].join("\n"))).toBe(true);
-    expect(ends(["Show: p", "    p :PR", ":DD 2"].join("\n"))).toBe(false);
-    expect(ends("p :PR")).toBe(false);
-  });
-
   test("a box nothing has ended yet is drawn open, its Show not struck", () => {
     const text = ["Show: p → q", "    p :AS", "    q :PR"].join("\n");
     expect(montagueBoxGeometry(text)).toEqual([

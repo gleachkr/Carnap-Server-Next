@@ -81,8 +81,9 @@
  * claim: a box still open there is work in progress and nothing about it is
  * reported. Where the end closes it by rule, the closing is still tried, so a
  * finished proof is certified, but its line is listed in `quietLines` for the
- * editor to keep the compiler's verdict on it to itself; `endsInBox` lets the
- * editor drop the engine's "the last line is not the goal" too.
+ * editor to keep the compiler's verdict on it to itself. That the last line
+ * is not the goal is the editors' general rule for unfinished work, said by
+ * the correctness mark rather than on a line (#551).
  *
  * Formulas are read in the theory's language (`readFormula`) and rule names
  * resolved through its aliases (`readRule`), exactly as for Fitch; see that
@@ -172,12 +173,6 @@ export interface MontagueLineSpan extends ProofLineSpan {
 
 export interface TranslatedMontagueProof {
   readonly diagnostics: readonly MontagueDiagnostic[];
-  /**
-   * Whether the text ends inside a box: the proof is unfinished by its own
-   * shape, so that its last line is not the goal is not news. The editor
-   * drops the engine's final-line complaint while this holds.
-   */
-  readonly endsInBox: boolean;
   /** Lines whose formula the theory's language refused, worded by the
    *  parser. */
   readonly formulaProblems: readonly LineFormulaProblem[];
@@ -1871,7 +1866,6 @@ export function montagueToAuf(
       owners,
     ),
     diagnostics,
-    endsInBox: walk.boxEnds.some((end) => end.atEnd),
     formulaProblems: walk.formulaProblems,
     quietLines,
     ruleProblems: walk.ruleProblems,

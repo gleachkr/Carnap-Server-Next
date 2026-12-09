@@ -256,7 +256,8 @@ taken as a claim that a box is done:
   closing is tried only if the box is long enough and opens with the
   assumptions its rule takes; the source lines of those tried closings are
   `quietLines`, whose compiler problems the editor drops. A finished proof
-  is certified; an unfinished one leaves the mark empty, with no message.
+  is certified; an unfinished one is marked "Not finished yet", with no
+  message on a line, by the rule every proof editor shares (#551).
 
 The drawing follows the same line (`montagueBoxGeometry`). A box something
 ended gets a corner under its last line and its "Show" struck out, whether

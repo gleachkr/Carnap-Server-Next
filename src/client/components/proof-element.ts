@@ -1,4 +1,5 @@
 import type { CompileResult, LoadedCompiler } from "@aufbau/compiler";
+import type { CorrectnessMarkState } from "../../worker/exercise-kit/correctness-mark";
 import type { ProofEngineStringId } from "../../worker/exercise-kit/proof/engine-strings";
 import type { ProofGoalRow } from "../../worker/exercise-kit/proof/goal-row";
 import {
@@ -21,6 +22,7 @@ import {
   type CompileDiagnostic,
   type CompileVerdict,
   isRuleMisfit,
+  isUnfinished,
   loadProofCompiler,
   readCompileResult,
 } from "../proof-compiler";
@@ -268,12 +270,6 @@ export abstract class ProofExerciseElement<
           return said(this.t("This does not follow by {rule}.", { rule }));
         }
         break;
-      case "FinalLineMismatch":
-        return said(
-          this.t(
-            "This does not prove the goal: its conclusion or its assumptions differ from the goal's.",
-          ),
-        );
       case "DepViolation":
         if (rule !== undefined && problem.name !== undefined) {
           const [before, after] = splitAtValue(
@@ -299,6 +295,43 @@ export abstract class ProofExerciseElement<
     }
 
     return said(problem.message ?? fallback);
+  }
+
+  /**
+   * Whether the student has written anything: a step, a node, a formula. What
+   * tells an untouched proof, whose mark is `idle` like every other type's on
+   * the page, from one begun, whose mark is `unfinished` until it is right.
+   * Each format counts its own way; a starter the author wrote counts. The
+   * five proof editors answer it; the truth tree, which sets its marks by
+   * its own rules (#453), never asks.
+   */
+  protected hasWrittenWork(): boolean {
+    return false;
+  }
+
+  /**
+   * The mark for work that is not right yet (#551): `unfinished` once anything
+   * is written, `idle` before. It does not depend on whether the work has a
+   * mistake in it, which the lines and nodes already say: a mark that turned
+   * from dots to an empty ring with every mistake, and back with every fix,
+   * would flicker through an edit and repeat what the squiggles show. So it
+   * says nothing about correctness and stands under `terse` too; `none`
+   * clamps it to `idle` in `setMark`, as it does every claim.
+   */
+  protected notYetMark(): CorrectnessMarkState {
+    return this.hasWrittenWork() ? "unfinished" : "idle";
+  }
+
+  /** The mark a compile earns: a check for a certificate, else not yet. */
+  protected verdictMark(verdict: CompileVerdict): CorrectnessMarkState {
+    return verdict.certificate !== null ? "ok" : this.notYetMark();
+  }
+
+  /** The compile's problems a widget draws: all but the unfinished ones. */
+  protected drawnProblems(
+    problems: readonly CompileDiagnostic[],
+  ): readonly CompileDiagnostic[] {
+    return problems.filter((problem) => !isUnfinished(problem));
   }
 
   /** A rule as the proof cites it: the theory's alias for an axiom. */

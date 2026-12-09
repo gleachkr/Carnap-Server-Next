@@ -92,11 +92,6 @@ export function buildProofEngineStrings(i18n: Translator) {
       "This does not follow by {rule}.",
       placeholders("rule"),
     ),
-    /** On the proof's last line, or the root of a tree. */
-    "This does not prove the goal: its conclusion or its assumptions differ from the goal's.":
-      i18n.t(
-        "This does not prove the goal: its conclusion or its assumptions differ from the goal's.",
-      ),
     /**
      * A rule's condition on a name broken: ∀I's eigenvariable occurs in an
      * assumption the line depends on, say. `{name}` is the name, drawn in

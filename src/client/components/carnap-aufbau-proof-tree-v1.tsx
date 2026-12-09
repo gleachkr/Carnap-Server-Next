@@ -1445,6 +1445,20 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
   }
 
   /**
+   * Begun once the root has a rule or a premise; in a playground, whose root
+   * the student writes, once it has a formula too. An ordinary root holds the
+   * goal from the start, which is not the student's writing.
+   */
+  protected override hasWrittenWork(): boolean {
+    const root = this.doc.model;
+    return (
+      root.rule.trim().length > 0 ||
+      root.premises.length > 0 ||
+      (this.playground && root.formula.trim().length > 0)
+    );
+  }
+
+  /**
    * What the tree compiles against: the frozen text, or — in a playground —
    * the frozen text plus the goal the root makes. `null` when there is
    * nothing to compile: a playground whose root is empty, or whose
@@ -1511,7 +1525,7 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
       this.goal = null;
       this.syncAnswer();
       this.setStatus({
-        mark: "idle",
+        mark: this.notYetMark(),
         markTitle: "",
         nodeErrors: this.untranslatedNodeErrors(
           flattened.formulaProblems,
@@ -1592,7 +1606,7 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
     }
     if (run.kind === "unreadable") {
       this.setStatus({
-        mark: "idle",
+        mark: this.notYetMark(),
         markTitle: "",
         nodeErrors: this.compileFailureErrors(),
         nodeWarnings: {},
@@ -1601,11 +1615,15 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
       return;
     }
 
-    const { verdict } = run;
+    // A tree not yet done — a node with no rule, or none written yet — is
+    // said by the mark alone (#551).
     this.setStatus({
-      mark: verdict.certificate !== null ? "ok" : "idle",
+      mark: this.verdictMark(run.verdict),
       markTitle: "",
-      ...this.collectNodeProblems(verdict.problems, proof),
+      ...this.collectNodeProblems(
+        this.drawnProblems(run.verdict.problems),
+        proof,
+      ),
     });
     // An admitted proof also gets the status line: the mark says nothing, and
     // what it is not saying deserves a sentence.

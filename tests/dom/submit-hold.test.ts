@@ -182,7 +182,7 @@ describe("a proof, checked as it is typed", () => {
     expect(held(mounted)).toBe(false);
 
     await until(() => compile.mock.calls.length > calls);
-    await until(() => markState(mounted) === "idle");
+    await until(() => markState(mounted) === "unfinished");
     expect(held(mounted)).toBe(true);
   });
 
@@ -205,7 +205,7 @@ describe("a proof, checked as it is typed", () => {
     // Submit is still released, so the press is the proof widget's to hold
     // until the compile is in; the resubmit then meets the failed check.
     expect(submitForm(mounted).defaultPrevented).toBe(true);
-    await until(() => markState(mounted) === "idle");
+    await until(() => markState(mounted) === "unfinished");
     // The resubmit after the compile is a separate turn of the loop.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(sent).toBe(0);

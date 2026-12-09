@@ -1678,7 +1678,11 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       this.cancelCompile();
       this.formulaProblems = [];
       this.ruleProblems = [];
-      this.setStatus({ mark: "idle", markTitle: "", nodeErrors: {} });
+      this.setStatus({
+        mark: this.notYetMark(),
+        markTitle: "",
+        nodeErrors: {},
+      });
       this.syncAnswer();
       return;
     }
@@ -1709,7 +1713,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       this.compileMm0 = null;
       this.syncAnswer();
       this.setStatus({
-        mark: "idle",
+        mark: this.notYetMark(),
         markTitle: "",
         nodeErrors: this.structuralErrors(),
       });
@@ -1733,16 +1737,34 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
     this.scheduleCompile();
   }
 
+  /** Begun once any line of any tree has a formula. */
+  protected override hasWrittenWork(): boolean {
+    const written = (node: PNode): boolean =>
+      node.formula.trim().length > 0 || node.premises.some(written);
+    return this.doc.trees.some(written);
+  }
+
   /**
    * What the derivation compiles against: the frozen text, or — in a
    * playground — the frozen text plus the goal the root makes. `null` when
-   * there is nothing to compile: a playground whose root is empty, or whose
-   * statement's variables the theory cannot name (the mark says so).
+   * there is nothing to compile: a root not yet written, or a playground
+   * whose statement's variables the theory cannot name (the mark says so).
    */
   private compileTheory(
     statement: ReturnType<typeof prawitzToAuf>["statement"],
     rootBlank: boolean,
   ): string | null {
+    // A derivation whose conclusion is not written yet has no line to end
+    // on: nothing compiles, and nothing is wrong with it (#551).
+    if (rootBlank && !this.playground) {
+      this.goal = null;
+      this.setStatus({
+        mark: this.notYetMark(),
+        markTitle: "",
+        nodeErrors: this.structuralErrors(),
+      });
+      return null;
+    }
     if (!this.playground) {
       return this.theory.mm0;
     }
@@ -1755,7 +1777,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
     if (goal === null) {
       this.setStatus(
         rootBlank
-          ? { mark: "idle", markTitle: "", nodeErrors: {} }
+          ? { mark: this.notYetMark(), markTitle: "", nodeErrors: {} }
           : {
               mark: "error",
               markTitle: this.t(
@@ -1809,7 +1831,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
     }
     if (run.kind === "unreadable") {
       this.setStatus({
-        mark: "idle",
+        mark: this.notYetMark(),
         markTitle: "",
         nodeErrors: this.compileFailureErrors(this.structuralErrors()),
       });
@@ -1817,9 +1839,12 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       return;
     }
 
+    // A derivation not yet done — a line with no rule, or none written yet —
+    // is said by the mark alone (#551).
     const { verdict } = run;
+    const drawn = this.drawnProblems(verdict.problems);
     const nodeErrors = {
-      ...this.collectNodeErrors(verdict.problems, proof),
+      ...this.collectNodeErrors(drawn, proof),
       ...this.structuralErrors(),
     };
     // A certificate over a translation the translator itself faulted is not
@@ -1833,7 +1858,7 @@ class AufbauProofPrawitz extends ProofExerciseElement<AufbauProofPrawitzStringId
       this.setStatus({ mark: "ok", markTitle: "", nodeErrors });
     } else {
       this.mmb = "";
-      this.setStatus({ mark: "idle", markTitle: "", nodeErrors });
+      this.setStatus({ mark: this.notYetMark(), markTitle: "", nodeErrors });
     }
     this.syncAnswer();
   }

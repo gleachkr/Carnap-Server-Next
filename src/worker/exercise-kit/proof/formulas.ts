@@ -589,10 +589,20 @@ export interface NodeRuleProblem {
 }
 
 /**
+ * The justification a step with none yet is sent with: the engine's open goal
+ * (engine 0.0.20), a step still to be proved. The compile goes on past it and
+ * checks the rest, where an empty citation would stop it at a parse error, and
+ * the editors read the open goal back as unfinished work rather than a
+ * mistake (#551).
+ */
+export const OPEN_STEP = "?";
+
+/**
  * Reads a proof tree's citations, each node's once: the engine's name for its
  * rule, or the name as cited where the theory has none — recorded in
  * `problems`, once per node however often the translator asks. An empty
- * citation stands unreported: an unfinished node is a different complaint.
+ * citation is a node not yet justified, sent as {@link OPEN_STEP} and not
+ * reported: an unfinished node is not a mistake.
  */
 export function nodeRuleReader(readRule: ProofRuleReader): {
   readonly problems: readonly NodeRuleProblem[];
@@ -613,7 +623,8 @@ export function nodeRuleReader(readRule: ProofRuleReader): {
         return known;
       }
 
-      const resolved = node.rule.length === 0 ? "" : readRule(node.rule);
+      const resolved =
+        node.rule.trim().length === 0 ? OPEN_STEP : readRule(node.rule);
 
       if (resolved === null) {
         problems.push({ nodeId: node.id, rule: node.rule });
@@ -750,7 +761,10 @@ export interface NodeFormulaProblem {
  *
  * `shouldRead` skips nodes that carry no formula worth reading: a tree leaf
  * standing for the goal's n-th hypothesis has a `hyp` and contributes `#n`,
- * and whatever text it happens to hold never reaches the `.auf`.
+ * and whatever text it happens to hold never reaches the `.auf`. A blank
+ * formula is not read either: it is a node the student has not written yet,
+ * which is unfinished rather than wrong, and the translators leave it out
+ * ({@link withoutBlankPremises}).
  */
 export function readNodeFormulas<
   Node extends {
@@ -773,9 +787,10 @@ export function readNodeFormulas<
   const variables = new Map<string, readonly ProofVariable[] | null>();
 
   const visit = (node: Node): Node => {
-    const reading = shouldRead(node)
-      ? readFormula(node.formula)
-      : ({ ok: true, text: node.formula } as const);
+    const reading =
+      shouldRead(node) && !isBlankFormula(node)
+        ? readFormula(node.formula)
+        : ({ ok: true, text: node.formula } as const);
 
     variables.set(node.id, reading.ok ? (reading.variables ?? null) : null);
 
@@ -798,6 +813,62 @@ export function readNodeFormulas<
   const read = visit(root);
 
   return { problems, root: read, variables };
+}
+
+/** Whether a node's formula is still to be written. */
+export function isBlankFormula(node: { readonly formula: string }): boolean {
+  return node.formula.trim().length === 0;
+}
+
+/**
+ * The tree without the premises not yet written (#551): each node whose
+ * formula is blank is left out, with everything above it, and what it hung
+ * from is sent as a step still to be proved — its rule cleared, which the
+ * rule reader sends as {@link OPEN_STEP}. The rest of the tree still compiles,
+ * so a mistake elsewhere is reported while the student is mid-edit.
+ *
+ * `reach` is how far down the gap is felt. In a tree of sequents only the
+ * parent's inference cites the missing node, so only the `parent` is opened.
+ * Where contexts are inferred from the leaves above (Prawitz), a missing
+ * assumption changes every line below it until it is discharged, and the line
+ * that discharges it too, so every one of the `ancestors` is opened, or each
+ * would fail for want of an assumption the student is still typing.
+ *
+ * `isBlank` says which nodes count as unwritten; a tree leaf that stands for a
+ * hypothesis has no formula of its own and is never one.
+ */
+export function withoutBlankPremises<
+  Node extends {
+    readonly formula: string;
+    readonly premises: readonly Node[];
+    readonly rule: string;
+  },
+>(
+  root: Node,
+  reach: "parent" | "ancestors",
+  isBlank: (node: Node) => boolean = isBlankFormula,
+): Node {
+  const visit = (
+    node: Node,
+  ): { readonly node: Node; readonly gap: boolean } => {
+    const kept = node.premises.filter((premise) => !isBlank(premise));
+    const above = kept.map(visit);
+    const gapHere = kept.length < node.premises.length;
+    const gapAbove = above.some((premise) => premise.gap);
+    const open = gapHere || (reach === "ancestors" && gapAbove);
+
+    // As in `readNodeFormulas`: two fields replaced, the rest carried through.
+    return {
+      gap: gapHere || gapAbove,
+      node: {
+        ...node,
+        premises: above.map((premise) => premise.node),
+        rule: open ? "" : node.rule,
+      } as Node,
+    };
+  };
+
+  return visit(root).node;
 }
 
 /**

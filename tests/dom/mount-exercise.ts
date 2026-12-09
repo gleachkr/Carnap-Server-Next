@@ -260,7 +260,8 @@ export async function until(
   }
 }
 
-/** The correctness mark's state (`idle`, `working`, `ok`, `error`), on the bar. */
+/** The correctness mark's state (`idle`, `working`, `ok`, `unfinished`,
+ *  `error`), on the bar. */
 export function markState(mounted: MountedExercise): string {
   return (
     mounted.form.querySelector<HTMLElement>(`.${CORRECTNESS_MARK_CLASS}`)

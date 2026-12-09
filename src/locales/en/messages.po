@@ -4179,6 +4179,10 @@ msgstr "Not every name in the sentence names something in both worlds: {names}."
 msgid "Not every sentence comes out as marked. Take another look at: {formulas}."
 msgstr "Not every sentence comes out as marked. Take another look at: {formulas}."
 
+#: src/worker/exercise-kit/actions.ts
+msgid "Not finished yet"
+msgstr "Not finished yet"
+
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/ui-strings.ts
 msgid "Not graded"
@@ -6704,10 +6708,6 @@ msgstr "This does not exactly match the intended answer."
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "This does not follow by {rule}."
 msgstr "This does not follow by {rule}."
-
-#: src/worker/exercise-kit/proof/engine-strings.ts
-msgid "This does not prove the goal: its conclusion or its assumptions differ from the goal's."
-msgstr "This does not prove the goal: its conclusion or its assumptions differ from the goal's."
 
 #: src/worker/exercises/model/strings.ts
 msgid "This domain gives {field} too many arguments to fill in."

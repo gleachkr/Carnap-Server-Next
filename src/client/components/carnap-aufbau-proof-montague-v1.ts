@@ -93,7 +93,11 @@ import {
 } from "../../worker/exercises/aufbau-proof-montague/translate";
 import { isAufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
 import { pageDiagnosisEngine } from "../montague-diagnosis";
-import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
+import {
+  byteToCharIndex,
+  type CompileDiagnostic,
+  isUnfinished,
+} from "../proof-compiler";
 import { register } from "./base";
 import shadowStyles from "./carnap-aufbau-proof-montague-v1.css" with {
   type: "text",
@@ -556,6 +560,10 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     return playgroundTheoryText(this.theory, goal).mm0;
   }
 
+  protected override hasWrittenWork(): boolean {
+    return this.currentText().trim().length > 0;
+  }
+
   private currentText(): string {
     return this.editor?.state.doc.toString() ?? "";
   }
@@ -578,7 +586,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
 
     if (unreadable(translation)) {
       this.cancelCompile();
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       this.applyStructuralDiagnostics(translation);
       // No compile follows to say the proof is no longer finished, so say it
       // here — after this update, since CodeMirror refuses a dispatch from
@@ -600,7 +608,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     if (unreadable(translation)) {
       this.cancelCompile();
       this.mmb = "";
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       this.setComplete(false);
       this.applyStructuralDiagnostics(translation);
       this.syncAnswer();
@@ -668,7 +676,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       return;
     }
     if (run.kind === "unreadable") {
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       this.setComplete(false);
       if (this.editor !== null) {
         showCompileFailure(
@@ -685,8 +693,8 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     }
 
     const { diagnosis, proofText } = checked;
-    this.setMark(run.verdict.certificate !== null ? "ok" : "idle");
     this.setComplete(run.verdict.certificate !== null);
+    this.setMark(this.verdictMark(run.verdict));
     this.applyCompilerDiagnostics(
       run.verdict.problems,
       translation,
@@ -851,9 +859,8 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     const diagnostics: ProofDiagnostic[] = [];
     const errorLines = new Set<number>();
     for (const problem of shown) {
-      // An open box at the end is unfinished work: its last line not being
-      // the goal is what unfinished means, and the empty mark says so.
-      if (translation.endsInBox && problem.error === "FinalLineMismatch") {
+      // Work not yet done is the mark's to say, not a line's (#551).
+      if (isUnfinished(problem)) {
         continue;
       }
       const span = spanOf(problem);

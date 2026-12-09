@@ -51,6 +51,10 @@ export function buildExerciseActionsStrings(i18n: Translator) {
     error: i18n.t("Could not check"),
     idle: i18n.t("Not correct yet"),
     ok: i18n.t("Correct"),
+    // A proof begun and not yet right. Says only that: what is wrong, if
+    // anything, is on the lines, and a mark that hinted otherwise would be
+    // grading a draft.
+    unfinished: i18n.t("Not finished yet"),
     // Why the submit button does nothing wherever there is nothing to submit
     // to. Two audiences read it: an author trying their own exercise in a
     // preview, and a student working an exercise inside a reading, which
@@ -68,7 +72,7 @@ export function buildExerciseActionsStrings(i18n: Translator) {
  * The correctness mark, in its idle state.
  *
  * Rendered by the server rather than added by the runtime so that it is on screen
- * in the first paint, and it carries the accessible name for all four of its
+ * in the first paint, and it carries the accessible name for all five of its
  * states because it is the one element every writer of the mark already has in
  * hand — see `./correctness-mark.ts`.
  *
@@ -84,6 +88,7 @@ function correctnessMarkHtml(i18n: Translator): string {
     error: strings.error,
     idle: strings.idle,
     ok: strings.ok,
+    unfinished: strings.unfinished,
     working: strings.working,
   };
   const attributes = Object.entries(CORRECTNESS_MARK_LABEL_ATTRIBUTES)

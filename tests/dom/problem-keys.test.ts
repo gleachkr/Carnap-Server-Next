@@ -151,7 +151,7 @@ function partOf(item: HTMLElement, tag: string): Element {
 describe("the tree editor", () => {
   const TREE = `:::aufbau-proof-tree{system="mini" id="t1"}\nProve it.\n\ntheorem goal (p: wff): $ p $\n:::`;
 
-  /** A goal with one premise above it, whose rule is `rule`. */
+  /** A goal with one premise `p` above it, whose rule is `rule`. */
   async function withPremise(
     rule: string,
     feedback: "full" | "terse" = "full",
@@ -166,6 +166,9 @@ describe("the tree editor", () => {
     const ruleField = partOf(premise, "PROOF-INFERENCE").querySelector(
       ".tree-rule",
     ) as HTMLElement;
+    // A line written out: one with no formula yet is unfinished, and is left
+    // out of what is checked (#551).
+    typeInto(premise.querySelector(".tree-edit") as HTMLElement, "p");
     typeInto(ruleField, rule);
     return { mounted, premise, root, ruleField };
   }

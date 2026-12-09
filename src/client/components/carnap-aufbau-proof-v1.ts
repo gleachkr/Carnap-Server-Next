@@ -233,6 +233,10 @@ class AufbauProof extends ProofExerciseElement<AufbauProofStringId> {
     return proofTextOf(this.goalName, body);
   }
 
+  protected override hasWrittenWork(): boolean {
+    return stepCount(this.currentBody()) > 0;
+  }
+
   private currentBody(): string {
     return this.editor?.state.doc.toString() ?? "";
   }
@@ -269,7 +273,7 @@ class AufbauProof extends ProofExerciseElement<AufbauProofStringId> {
       return;
     }
     if (run.kind === "unreadable") {
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       if (this.editor !== null) {
         showCompileFailure(
           this.editor,
@@ -284,12 +288,13 @@ class AufbauProof extends ProofExerciseElement<AufbauProofStringId> {
       return;
     }
 
-    this.setMark(run.verdict.certificate !== null ? "ok" : "idle");
     // The verdict lives on the action bar's correctness mark; specific problems
     // surface inline as editor squiggles with hover detail (empty on success —
-    // this clears them). An admitted proof also gets the status line: the mark
-    // says nothing, and what it is not saying deserves a sentence.
-    this.applyDiagnostics(run.verdict.problems, proof);
+    // this clears them). A proof not yet done is said by the mark alone. An
+    // admitted proof also gets the status line: the mark says nothing, and
+    // what it is not saying deserves a sentence.
+    this.setMark(this.verdictMark(run.verdict));
+    this.applyDiagnostics(this.drawnProblems(run.verdict.problems), proof);
     this.setCheckStatus(this.admittedStatus());
     this.syncAnswer();
   }
@@ -352,6 +357,17 @@ class AufbauProof extends ProofExerciseElement<AufbauProofStringId> {
 
     showDiagnostics(editor, diagnostics);
   }
+}
+
+/**
+ * The steps a linear proof has written: its lines, less blanks and `--`
+ * comments. What tells a proof begun from one not yet started.
+ */
+function stepCount(body: string): number {
+  return body.split("\n").filter((line) => {
+    const text = line.trim();
+    return text.length > 0 && !text.startsWith("--");
+  }).length;
 }
 
 register("carnap-aufbau-proof", AufbauProof);

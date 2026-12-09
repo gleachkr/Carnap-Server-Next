@@ -4179,6 +4179,10 @@ msgstr ""
 msgid "Not every sentence comes out as marked. Take another look at: {formulas}."
 msgstr ""
 
+#: src/worker/exercise-kit/actions.ts
+msgid "Not finished yet"
+msgstr ""
+
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/ui-strings.ts
 msgid "Not graded"
@@ -6703,10 +6707,6 @@ msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "This does not follow by {rule}."
-msgstr ""
-
-#: src/worker/exercise-kit/proof/engine-strings.ts
-msgid "This does not prove the goal: its conclusion or its assumptions differ from the goal's."
 msgstr ""
 
 #: src/worker/exercises/model/strings.ts

@@ -567,6 +567,10 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
     return playgroundTheoryText(this.theory, goal).mm0;
   }
 
+  protected override hasWrittenWork(): boolean {
+    return this.currentText().trim().length > 0;
+  }
+
   private currentText(): string {
     return this.editor?.state.doc.toString() ?? "";
   }
@@ -597,7 +601,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
       // Structural problems, a formula the language refused, or a rule the
       // theory does not have: show them straight away, don't compile.
       this.cancelCompile();
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       this.applyStructuralDiagnostics(translation);
       return;
     }
@@ -615,7 +619,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
     if (unreadable(translation)) {
       this.cancelCompile();
       this.mmb = "";
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       this.applyStructuralDiagnostics(translation);
       this.syncAnswer();
       return;
@@ -644,7 +648,7 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
       return;
     }
     if (run.kind === "unreadable") {
-      this.setMark("idle");
+      this.setMark(this.notYetMark());
       if (this.editor !== null) {
         showCompileFailure(
           this.editor,
@@ -659,12 +663,17 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
       return;
     }
 
-    this.setMark(run.verdict.certificate !== null ? "ok" : "idle");
     // The verdict lives on the action bar's correctness mark; specific problems
     // surface inline as editor squiggles with hover detail (empty on success —
-    // this clears them). An admitted proof also gets the status line: the mark
-    // says nothing, and what it is not saying deserves a sentence.
-    this.applyCompilerDiagnostics(run.verdict.problems, translation);
+    // this clears them). A proof not yet done — its last line not the goal, a
+    // subproof still open at the end — is said by the mark alone. An admitted
+    // proof also gets the status line: the mark says nothing, and what it is
+    // not saying deserves a sentence.
+    this.setMark(this.verdictMark(run.verdict));
+    this.applyCompilerDiagnostics(
+      this.drawnProblems(run.verdict.problems),
+      translation,
+    );
     this.setCheckStatus(this.admittedStatus());
     this.syncAnswer();
   }

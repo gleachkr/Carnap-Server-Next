@@ -164,7 +164,7 @@ describe("the translator's own problems", () => {
         "b       :imp_elim 1 9",
       ],
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(answerOf(mounted).mmb).toBe("");
     expect(compile.mock.calls.length).toBe(calls);
   });
@@ -178,7 +178,7 @@ describe("the translator's own problems", () => {
     replaceText(mounted, `${STARTER}\nb       :imp_elim 1 9`);
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(diagnosticCount(editorOf(mounted).state)).toBe(0);
   });
 });
@@ -210,7 +210,7 @@ describe("the compiler's verdict", () => {
     expect(squiggles(mounted)).toEqual([
       ["the rule does not apply", "a       :ax"],
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(answerOf(mounted).mmb).toBe("");
   });
 
@@ -303,14 +303,6 @@ describe("the compiler's verdict", () => {
     ).toBe("This does not follow by imp_elim.");
     expect(
       await said({
-        error: "FinalLineMismatch",
-        message: "last proof line does not prove the theorem conclusion",
-      }),
-    ).toBe(
-      "This does not prove the goal: its conclusion or its assumptions differ from the goal's.",
-    );
-    expect(
-      await said({
         error: "SorryLine",
         message: "proof line is admitted with sorry!",
         severity: "warning",
@@ -322,6 +314,69 @@ describe("the compiler's verdict", () => {
         message: "the engine's own words",
       }),
     ).toBe("the engine's own words");
+  });
+
+  test("work not yet done is the mark's to say, not a line's (#551)", async () => {
+    /** The compile of a proof whose last line is not yet the goal, beside
+     *  whatever else `extra` adds. */
+    const unfinished =
+      (...extra: readonly object[]) =>
+      (mm0: string, proof: string) => ({
+        diagnostics: [
+          {
+            error: "FinalLineMismatch",
+            message: "last proof line does not prove the theorem conclusion",
+            severity: "error",
+            spanStart: Buffer.byteLength(proof.slice(0, proof.indexOf("\n"))),
+          },
+          ...(
+            failsOnLastLine(mm0, proof) as {
+              readonly diagnostics: readonly object[];
+            }
+          ).diagnostics.filter(() => extra.length > 0),
+        ],
+        ok: false,
+      });
+
+    compile.mockImplementationOnce(unfinished());
+    const half = mountExercise(await compileExercise(fitch()));
+    await until(() => markState(half) === "unfinished");
+    expect(squiggles(half)).toEqual([]);
+
+    // Beside a real mistake the mistake is shown on its line, and the mark
+    // stays as it was: it says the proof is begun and not right, and does
+    // not flicker as mistakes come and go.
+    compile.mockImplementationOnce(unfinished({}));
+    const wrong = mountExercise(await compileExercise(fitch()));
+    await until(() => squiggles(wrong).length > 0);
+    expect(markState(wrong)).toBe("unfinished");
+    expect(squiggles(wrong)).toEqual([
+      ["the rule does not apply", "a       :ax"],
+    ]);
+
+    // Saying nothing about correctness, it stands under terse feedback too.
+    compile.mockImplementationOnce(unfinished());
+    const terse = mountExercise(await compileExercise(fitch()), {
+      options: { feedback: "terse" },
+    });
+    await until(() => markState(terse) === "unfinished");
+
+    // An untouched proof is idle, as every untouched exercise is.
+    compile.mockImplementationOnce(() => ({
+      diagnostics: [
+        {
+          error: "EmptyProofBlock",
+          message: "proof block is empty",
+          severity: "error",
+        },
+      ],
+      ok: false,
+    }));
+    const empty = mountExercise(
+      await compileExercise(fitch("", `${GOAL}\n----\n`)),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(markState(empty)).toBe("idle");
   });
 
   test("a rule's restriction names the name, in code type (#394)", async () => {
@@ -379,7 +434,7 @@ describe("the compiler's verdict", () => {
     await until(() => compile.mock.calls.length > calls);
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(diagnosticCount(editorOf(mounted).state)).toBe(0);
   });
 
@@ -394,6 +449,6 @@ describe("the compiler's verdict", () => {
     expect(squiggles(mounted).map(([message]) => message)).toEqual([
       "The proof engine couldn't read this proof — check for unexpected characters.",
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
   });
 });

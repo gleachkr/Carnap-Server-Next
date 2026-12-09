@@ -161,6 +161,26 @@ const ADMITTED_LINE = "SorryLine";
 const OPEN_GOAL = "OpenGoal";
 
 /**
+ * The engine's codes for work that is not done, as against work that is wrong:
+ * a proof with no steps, one whose last step is not the goal, and a step still
+ * to be proved. None is drawn as an error on a line (#551). The text ending
+ * where the student stopped is not a claim that it is finished, so a squiggle
+ * there would be marking them down for the proof being half-written, which is
+ * what every proof is on its way to being right. The correctness mark says it
+ * instead, as `unfinished`.
+ */
+const UNFINISHED_CODES: ReadonlySet<string | undefined> = new Set([
+  "EmptyProofBlock",
+  "FinalLineMismatch",
+  OPEN_GOAL,
+]);
+
+/** Whether `problem` says the proof is unfinished rather than wrong. */
+export function isUnfinished(problem: CompileDiagnostic): boolean {
+  return UNFINISHED_CODES.has(problem.error);
+}
+
+/**
  * The certificate as the answer carries it. The MMB is bytes; the answer is
  * JSON, and the worker's verifier decodes this before it verifies.
  */

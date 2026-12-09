@@ -79,11 +79,39 @@ nothing is saved.
 | `idle` | Empty dashed ring | Not correct yet |
 | `working` | An arc spinning round the ring | Checking |
 | `ok` | `✓` | Correct |
+| `unfinished` | `⋯` in a solid ring | Not finished yet |
 | `error` | `!` | Could not check |
 
-`idle` includes untouched, incomplete, and incorrect work. `error` means the
-checker could not run, such as a proof engine that failed to load; it does not
-mean the answer is wrong.
+`idle` covers untouched work, incorrect work in the non-proof types, and all
+work under `none` feedback. `unfinished` belongs to the proof types: the
+student has written something and it is not right yet. `error` means the checker could not run, such as a proof engine
+that failed to load; it does not mean the answer is wrong.
+
+### Unfinished proofs
+
+All five proof editors follow one rule. Work that is not done is not an
+error, so it is never underlined. The mark says it instead. Three engine
+results count as unfinished: a proof with no steps (`EmptyProofBlock`), a
+last step that is not the goal (`FinalLineMismatch`), and a step still to be
+proved (`OpenGoal`). This includes a Fitch subproof or Montague box still
+open at the end.
+
+The mark is `unfinished` whenever the student has written something and the
+proof is not right yet, whether or not it has a mistake in it. Mistakes are
+shown on their lines; a mark that switched between `unfinished` and `idle` as
+they came and went would flicker through every edit. An untouched proof stays
+`idle`, like every other exercise type on the page. Each editor says what
+counts as written (`hasWrittenWork`), and `ProofExerciseElement.notYetMark`
+turns that into the mark. Because the mark says nothing about correctness,
+it is shown under `terse` feedback too; under `none` it stays `idle`.
+
+In the tree and Prawitz editors, a node with no rule is sent to the engine
+as `by ?`, the engine's open step. A node with no formula is left out, and
+the node it hangs from is sent as `?` instead. In Prawitz derivations every
+node below it is also sent as `?`, because their contexts are inferred from
+the leaves. A discharge mark waiting for an unwritten assumption is not
+reported. Either way the compile carries on past the gap, so a mistake
+elsewhere in the tree is still reported.
 
 The runtime sets the mark from the recorded evaluation on load and after
 submission. Only full credit counts as correct. For native text fields, it

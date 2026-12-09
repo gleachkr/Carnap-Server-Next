@@ -172,7 +172,7 @@ describe("the verdict", () => {
     await until(() => squiggles(mounted).length > 0);
 
     expect(squiggles(mounted)).toEqual(["unknown rule"]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(answerOf(mounted).mmb).toBe("");
     // The span was into the assembled proof; on the body it lands on `by`.
     forEachDiagnostic(editorOf(mounted).state, (_diagnostic, from, to) => {
@@ -190,7 +190,7 @@ describe("the verdict", () => {
     await until(() => compile.mock.calls.length > calls);
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
     expect(diagnosticCount(editorOf(mounted).state)).toBe(0);
   });
 
@@ -205,7 +205,7 @@ describe("the verdict", () => {
     expect(squiggles(mounted)).toEqual([
       "The proof engine couldn't read this proof — check for unexpected characters.",
     ]);
-    expect(markState(mounted)).toBe("idle");
+    expect(markState(mounted)).toBe("unfinished");
   });
 });
 
