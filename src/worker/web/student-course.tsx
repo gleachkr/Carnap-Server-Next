@@ -252,10 +252,10 @@ function unreleasedMark(i18n: Translator): UnscoredMarkText {
 
 /**
  * A student's score cell: earned over worth, linked to the results page. A
- * graded score not yet released keeps its worth and shows a dash for the
- * points, which the legend under the table explains once; practice scores show
- * at once, muted, since they reach no total. Nothing at all where nothing is
- * scored — a reading, or practice not yet touched.
+ * score not yet released keeps its worth and shows a dash for the points,
+ * which the legend under the table explains once; practice scores are muted,
+ * since they reach no total. Nothing at all where nothing is scored — a
+ * reading, or practice not yet touched.
  */
 const ScoreCell: FC<{
   readonly assignmentId: string;
@@ -269,19 +269,19 @@ const ScoreCell: FC<{
     return null;
   }
 
+  if (!entry.released) {
+    return (
+      <span class={entry.counts ? undefined : "score-uncounted"}>
+        <UnscoredMark {...unreleasedMark(i18n)} />/{entry.worth}
+      </span>
+    );
+  }
+
   if (!entry.counts) {
     return (
       <a class="score-uncounted" href={href}>
         {entry.earned}/{entry.worth}
       </a>
-    );
-  }
-
-  if (!entry.released) {
-    return (
-      <>
-        <UnscoredMark {...unreleasedMark(i18n)} />/{entry.worth}
-      </>
     );
   }
 
@@ -433,7 +433,7 @@ export const StudentAssignmentsTable: FC<{
   );
   const shown = new Set(assignments.map((assignment) => assignment.id));
   const shownScores = scores.filter((entry) => shown.has(entry.assignmentId));
-  const legend = shownScores.some((entry) => entry.counts && !entry.released)
+  const legend = shownScores.some((entry) => !entry.released)
     ? [unreleasedMark(i18n)]
     : [];
 

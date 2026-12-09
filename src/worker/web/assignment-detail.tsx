@@ -36,6 +36,7 @@ import {
   type AssignmentOverride,
   assignmentAvailability,
   gradesReleased,
+  hasGradeRelease,
 } from "../domain/assignments";
 import type {
   CompiledContentArtifact,
@@ -1012,15 +1013,18 @@ function assignmentRecordFacts(
     i18n.t("closing date"),
   );
 
+  if (hasGradeRelease(assignment.assessmentMode)) {
+    dated(
+      i18n.t("Grades visible at"),
+      assignment.gradesVisibleAt,
+      i18n.t("grade release date"),
+    );
+  }
+
   if (!graded) {
     return { facts, unset };
   }
 
-  dated(
-    i18n.t("Grades visible at"),
-    assignment.gradesVisibleAt,
-    i18n.t("grade release date"),
-  );
   facts.push(
     {
       label: i18n.t("Submitted work visible"),
@@ -3865,9 +3869,9 @@ export function renderStudentAssignmentPage(
 }
 
 /**
- * The instructor's grade-release button(s) for a published graded assignment,
- * for the Assignment record footer. The label carries the current state:
- * releasing sets `gradesVisibleAt` to now (one click, no timestamp to type),
+ * The instructor's grade-release button(s) for a published graded or practice
+ * assignment, for the Assignment record footer. The label carries the current
+ * state: releasing sets `gradesVisibleAt` to now (one click, no timestamp to type),
  * hiding clears it, and a future `gradesVisibleAt` (set while drafting) offers
  * both "Release now" and "Hide grades".
  *
@@ -3878,6 +3882,8 @@ export function renderStudentAssignmentPage(
  * than the ones who sat it. That is a legitimate thing to want — late work
  * earns reduced credit under the late policy — so the page says it rather than
  * refusing, and only while there is still a window for anyone to work in.
+ * Practice says nothing: nothing rides on it, and releasing a practice set to
+ * students still working through it is usually the point.
  */
 const GradeReleaseButtons: FC<{
   readonly assignment: Assignment;
@@ -4053,7 +4059,7 @@ export function renderInstructorAssignmentPage(
           </>
         ) : (
           <>
-            {isPublishedGraded ? (
+            {hasGradeRelease(assignment.assessmentMode) ? (
               <GradeReleaseButtons
                 assignment={assignment}
                 context={context}

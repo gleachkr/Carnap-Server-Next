@@ -892,9 +892,9 @@ td.numeric {
   text-align: right;
 }
 
-/* A practice/reading score: recorded for the student's own signal, muted to
-   set it apart from graded scores that count toward the course total. */
-a.score-uncounted {
+/* A practice score: recorded for the student's own signal, muted to set it
+   apart from graded scores that count toward the course total. */
+.score-uncounted {
   color: var(--ink-muted);
 }
 

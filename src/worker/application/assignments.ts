@@ -1,4 +1,5 @@
 import type {
+  AssessmentMode,
   Assignment,
   AssignmentContentVersion,
   AssignmentExerciseExcuse,
@@ -7,7 +8,7 @@ import type {
   GradesVisibility,
   WorkVisibility,
 } from "../domain/assignments";
-import { gradesReleased } from "../domain/assignments";
+import { gradesReleased, hasGradeRelease } from "../domain/assignments";
 import type {
   CompiledContentArtifact,
   ContentItem,
@@ -445,8 +446,11 @@ function normalizeGradesVisibility(
  * Three named choices collapse to one nullable column, which is why the choice
  * is resolved here rather than in the form: `immediate` needs the clock, and
  * only the service has one. A command that names no choice keeps the older
- * reading — whatever timestamp it carries, null included — so an API caller that
- * has always sent `gradesVisibleAt` alone is unaffected.
+ * reading — whatever timestamp it carries — so an API caller that has always
+ * sent `gradesVisibleAt` alone is unaffected. Sending neither means "manual" on
+ * a graded assignment, as it always has, and "immediate" on practice, which
+ * showed its scores at once for as long as it had no release of its own. A
+ * reading has no grades, and stores no release.
  *
  * `scheduled` with nothing to schedule is refused rather than quietly demoted to
  * "never", which is the mistake the whole control exists to stop.
@@ -456,10 +460,17 @@ function resolveGradesVisibleAt(
     CreateAssignmentCommand,
     "gradesVisibleAt" | "gradesVisibility"
   >,
+  mode: AssessmentMode,
   now: Timestamp,
 ): Timestamp | null {
+  if (!hasGradeRelease(mode)) {
+    return null;
+  }
+
   const at = normalizeTimestamp(command.gradesVisibleAt, "grades_visible_at");
-  const visibility = normalizeGradesVisibility(command.gradesVisibility);
+  const visibility =
+    normalizeGradesVisibility(command.gradesVisibility) ??
+    (at === null && mode === "practice" ? "immediate" : null);
 
   switch (visibility) {
     case "immediate":
@@ -700,10 +711,11 @@ export class AssignmentService {
       command.availableUntil,
       "available_until",
     );
-    const gradesVisibleAt =
-      assessmentMode === "graded"
-        ? resolveGradesVisibleAt(command, now)
-        : null;
+    const gradesVisibleAt = resolveGradesVisibleAt(
+      command,
+      assessmentMode,
+      now,
+    );
     const workVisibility =
       assessmentMode === "graded"
         ? resolveWorkVisibility(command, DEFAULT_WORK_VISIBILITY)
@@ -804,10 +816,11 @@ export class AssignmentService {
     );
     // A draft has no work recorded against it, so "immediate" on an edit means
     // the same thing it meant at creation: visible from the moment it is live.
-    const gradesVisibleAt =
-      assessmentMode === "graded"
-        ? resolveGradesVisibleAt(command, updatedAt)
-        : null;
+    const gradesVisibleAt = resolveGradesVisibleAt(
+      command,
+      assessmentMode,
+      updatedAt,
+    );
     const workVisibility =
       assessmentMode === "graded"
         ? resolveWorkVisibility(command, existing)
@@ -1218,10 +1231,10 @@ export class AssignmentService {
       );
     }
 
-    if (existing.assessmentMode !== "graded") {
+    if (!hasGradeRelease(existing.assessmentMode)) {
       throw badRequest(
         "assignment_not_graded",
-        deferred.i18n.t("Only graded assignments have releasable grades."),
+        deferred.i18n.t("A reading has no grades to release."),
       );
     }
 

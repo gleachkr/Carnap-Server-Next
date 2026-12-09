@@ -57,14 +57,22 @@ Use this mode to record exercise work without counting it toward a grade.
 - Course staff can review work and add manual evaluations.
 - Practice scores use the same calculation as graded scores: select the best
   result for each exercise and sum them.
-- Students see practice progress on the course page. Course staff can use
-  the activity's gradebook and CSV export.
+- Students see practice progress on the course page, and their scores once
+  the activity's grades are released. Course staff can use the activity's
+  gradebook and CSV export.
 - Practice scores do not appear as course-gradebook columns, count toward
   the course total, or produce LTI passback.
 
-Due dates, late penalties, per-student overrides, attempt resets, and grade
-release are graded-only features. Practice does not have separate
-`recordProgress` or `serverChecked` settings.
+Grade release works as it does for graded assignments (see
+[Grade release, recording, and feedback](#grade-release-recording-and-feedback)).
+With manual or scheduled release, a practice activity runs under exam
+conditions until its release, which makes it a practice test. Its attempt
+stays open, so after release a student who returns sees their saved answers
+marked with full feedback and can keep working on them.
+
+Due dates, late penalties, per-student overrides, attempt resets, and
+submitted-work visibility are graded-only features. Practice does not have
+separate `recordProgress` or `serverChecked` settings.
 
 ### Graded assignment (`graded`)
 
@@ -94,7 +102,7 @@ same revision. Existing student work remains attached to the original item.
 
 ## Grade release, recording, and feedback
 
-A graded assignment offers three release choices:
+Graded and practice assignments offer three release choices:
 
 - **Immediate**: store the creation time in `gradesVisibleAt`.
 - **Manual**: store `null` until the instructor releases grades.
@@ -102,16 +110,19 @@ A graded assignment offers three release choices:
 
 The creation form defaults to immediate release. API commands that omit
 `gradesVisibility` retain the older timestamp-only behavior: a missing
-`gradesVisibleAt` means manual release.
+`gradesVisibleAt` means manual release for a graded assignment and immediate
+release for practice, which had no release setting before. A reading has no
+grades and stores no release. A published assignment releases or hides its
+grades with the buttons on its instructor page.
 
 Each exercise also accepts `exam` and `feedback` attributes. If the author
 omits them, their values depend on the assignment:
 
 | Context | Default `exam` | Default `feedback` |
 | --- | --- | --- |
-| Graded, grades withheld | `true` | `none` |
-| Graded, grades released | `false` | `full` |
-| Practice, reading, or preview | `false` | `full` |
+| Graded or practice, grades withheld | `true` | `none` |
+| Graded or practice, grades released | `false` | `full` |
+| Reading or preview | `false` | `full` |
 
 `exam="true"` records incorrect as well as correct answers. With
 `exam="false"`, automatically evaluated answers are recorded only when fully
@@ -134,8 +145,9 @@ or running a local checker. See
 [Recording and feedback](./carnap-markdown-v1.md#recording-and-feedback).
 
 Releasing grades while submissions remain open also changes the defaults for
-future submissions. Check the release warning on the instructor page before
-doing this.
+future submissions. The instructor page warns about this for a graded
+assignment. It does not warn for practice, where releasing to students still
+working is usually the intent.
 
 ## Submitted-work visibility
 

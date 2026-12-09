@@ -889,6 +889,84 @@ Choose yes.
     });
   });
 
+  test("a practice test held until release is an exam until then", async () => {
+    await withStorage(async (_storage, env) => {
+      const instructor = await login(
+        env,
+        "held-practice-teacher@example.test",
+      );
+      const student = await login(env, "held-practice-student@example.test");
+      const courseId = await createCourse(env, instructor);
+      const revisionId = await createRevision(
+        env,
+        instructor,
+        [question("q1", 2), question("q2", 3)].join("\n\n"),
+      );
+
+      await enrollStudent(env, instructor, student, courseId);
+
+      const assignmentId = await createPublishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+        { assessmentMode: "practice", gradesVisibility: "manual" },
+      );
+      const attemptId = await ensurePracticeAttempt(
+        env,
+        student,
+        courseId,
+        assignmentId,
+      );
+      const wrong = await submitAnswer(
+        env,
+        student,
+        courseId,
+        assignmentId,
+        attemptId,
+        ["no"],
+        "q1",
+      );
+
+      // Withheld grades make an exam: the wrong answer is kept, and the
+      // student is not told it is wrong.
+      expect(wrong.status).toBe(201);
+      expect(
+        ((await wrong.json()) as { readonly evaluation: unknown }).evaluation,
+      ).toBeNull();
+
+      const coursePage = async () =>
+        (
+          await appRequest(
+            createTestApp(),
+            `/courses/${courseId}`,
+            {
+              headers: { Accept: "text/html", Cookie: student.cookieHeader },
+            },
+            env,
+          )
+        ).text();
+      const held = await coursePage();
+
+      expect(held).toContain("Score not released yet");
+      expect(held).not.toContain("0/5</a>");
+
+      const release = await appRequest(
+        createTestApp(),
+        `/courses/${courseId}/instructor/assignments/${assignmentId}/grade-visibility`,
+        jsonRequest({ release: true }, instructor),
+        env,
+      );
+
+      expect(release.status).toBe(200);
+
+      const released = await coursePage();
+
+      expect(released).toContain("0/5</a>");
+      expect(released).not.toContain("Score not released yet");
+    });
+  });
+
   test("a practice set records points, and the instructor can read them", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "practice-teacher@example.test");

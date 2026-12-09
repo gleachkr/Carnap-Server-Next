@@ -144,10 +144,15 @@ describe("the exam and feedback matrix", () => {
     check(RELEASED, assignment("graded", PAST), "released");
   });
 
-  test("practice, readings and previews are never withheld", () => {
-    // These force `gradesVisibleAt` to null, so a default keyed on the bare
-    // `gradesReleased` would read them as sealed forever.
-    check(RELEASED, assignment("practice"), "practice");
+  test("practice follows its own release, as graded work does", () => {
+    check(WITHHELD, assignment("practice"), "practice, unreleased");
+    check(WITHHELD, assignment("practice", FUTURE), "practice, scheduled");
+    check(RELEASED, assignment("practice", PAST), "practice, released");
+  });
+
+  test("readings and previews are never withheld", () => {
+    // A reading forces `gradesVisibleAt` to null, so a default keyed on the
+    // bare `gradesReleased` would read it as sealed forever.
     check(RELEASED, assignment("none"), "reading");
     check(RELEASED, null, "no assignment");
   });
@@ -165,11 +170,13 @@ describe("the exam and feedback matrix", () => {
 });
 
 describe("grades withheld", () => {
-  test("is a graded assignment whose release has not arrived", () => {
+  test("is a graded or practice assignment whose release has not arrived", () => {
     expect(gradesWithheld(assignment("graded"), NOW)).toBe(true);
     expect(gradesWithheld(assignment("graded", FUTURE), NOW)).toBe(true);
     expect(gradesWithheld(assignment("graded", PAST), NOW)).toBe(false);
-    expect(gradesWithheld(assignment("practice"), NOW)).toBe(false);
+    expect(gradesWithheld(assignment("practice"), NOW)).toBe(true);
+    expect(gradesWithheld(assignment("practice", FUTURE), NOW)).toBe(true);
+    expect(gradesWithheld(assignment("practice", PAST), NOW)).toBe(false);
     expect(gradesWithheld(assignment("none"), NOW)).toBe(false);
     expect(gradesWithheld(null, NOW)).toBe(false);
   });

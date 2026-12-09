@@ -89,6 +89,16 @@ export function assignmentAvailability(
 }
 
 /**
+ * Whether assignments of this mode have grades to release at all: graded and
+ * practice do, a reading takes no answers and has none. The one place that
+ * says which modes carry `gradesVisibleAt`, so the service that writes it, the
+ * defaults keyed on it, and the controls that move it cannot disagree.
+ */
+export function hasGradeRelease(mode: AssessmentMode): boolean {
+  return mode !== "none";
+}
+
+/**
  * Whether the assignment's grades are visible to students. A null
  * `gradesVisibleAt` means the instructor has not released them at all.
  *

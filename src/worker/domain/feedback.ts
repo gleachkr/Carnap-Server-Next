@@ -3,7 +3,11 @@ import {
   evaluationVerdict,
   type ViewerEvaluation,
 } from "./assessment";
-import { type Assignment, gradesReleased } from "./assignments";
+import {
+  type Assignment,
+  gradesReleased,
+  hasGradeRelease,
+} from "./assignments";
 import type { ExerciseFeedback, ExerciseManifestItem } from "./exercises";
 
 /**
@@ -19,12 +23,13 @@ type Declaration = Pick<ExerciseManifestItem, "exam" | "feedback">;
  * Whether this assignment is holding its grades back right now.
  *
  * The single predicate the three questions below are all defaulted from, and
- * the reason it is a function rather than `!gradesReleased(...)`: only a
- * `graded` assignment has a release gate at all. `practice` and `none` force
- * `gradesVisibleAt` to null, so asking `gradesReleased` about them answers
- * "no" — and a default keyed on that bare answer would switch feedback off for
- * every practice set and every reading in the system. Content viewed outside
- * an assignment is the author's own preview and is never withheld.
+ * the reason it is a function rather than `!gradesReleased(...)`: a reading has
+ * no release gate at all. It forces `gradesVisibleAt` to null, so asking
+ * `gradesReleased` about one answers "no" — and a default keyed on that bare
+ * answer would switch feedback off for every reading in the system. Graded and
+ * practice assignments both have a gate, so a practice set can sit under exam
+ * conditions until its release just as a graded one does. Content viewed
+ * outside an assignment is the author's own preview and is never withheld.
  */
 export function gradesWithheld(
   assignment: Assignment | null,
@@ -32,7 +37,7 @@ export function gradesWithheld(
 ): boolean {
   return (
     assignment !== null &&
-    assignment.assessmentMode === "graded" &&
+    hasGradeRelease(assignment.assessmentMode) &&
     !gradesReleased(assignment, now)
   );
 }

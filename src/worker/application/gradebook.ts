@@ -825,9 +825,9 @@ function assignmentProgress(
  * A student's scorecard entry for one assignment, or null where it has none.
  *
  * A graded score is withheld until release, its worth shown regardless.
- * Practice shows its score immediately, but only once the student has
- * answered something — an untouched assignment reads as a dash rather than a
- * misleading 0, and so does a reading, which takes no answers.
+ * Practice waits for its own release too, but shows nothing until the student
+ * has answered something — an untouched assignment reads as a dash rather than
+ * a misleading 0, and so does a reading, which takes no answers.
  */
 function scorecardEntry(
   assignment: Assignment,
@@ -851,12 +851,14 @@ function scorecardEntry(
     return null;
   }
 
+  const isReleased = gradesReleased(assignment, now);
+
   return {
     assignmentId: assignment.id,
     counts: false,
-    earned: score.score,
-    released: true,
-    status: score.status,
+    earned: isReleased ? score.score : null,
+    released: isReleased,
+    status: isReleased ? score.status : null,
     worth: score.maxScore,
   };
 }

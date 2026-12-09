@@ -636,6 +636,10 @@ msgstr ""
 msgid "A proof with lines admitted with sorry! cannot be submitted."
 msgstr ""
 
+#: src/worker/application/assignments.ts
+msgid "A reading has no grades to release."
+msgstr ""
+
 #: src/worker/application/gradebook.ts
 msgid "A reading records no scores, so it has no gradebook."
 msgstr ""
@@ -4304,10 +4308,6 @@ msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Only formula list items or givens may appear after the first formula."
-msgstr ""
-
-#: src/worker/application/assignments.ts
-msgid "Only graded assignments have releasable grades."
 msgstr ""
 
 #: src/worker/application/lti.ts

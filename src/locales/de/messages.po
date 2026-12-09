@@ -636,6 +636,10 @@ msgstr "Ein Beweis, dass 0 = 1"
 msgid "A proof with lines admitted with sorry! cannot be submitted."
 msgstr "Ein Beweis mit durch sorry! zugelassenen Zeilen kann nicht eingereicht werden."
 
+#: src/worker/application/assignments.ts
+msgid "A reading has no grades to release."
+msgstr "Eine Lektüre hat keine Noten, die freigegeben werden könnten."
+
 #: src/worker/application/gradebook.ts
 msgid "A reading records no scores, so it has no gradebook."
 msgstr "Eine Lektüre erfasst keine Punktzahlen und hat daher kein Notenbuch."
@@ -4305,10 +4309,6 @@ msgstr "Nach der ersten Formel dürfen nur weitere Formel-Listenpunkte oder ein 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Only formula list items or givens may appear after the first formula."
 msgstr "Nach der ersten Formel dürfen nur weitere Formel-Listenpunkte oder Vorgaben stehen."
-
-#: src/worker/application/assignments.ts
-msgid "Only graded assignments have releasable grades."
-msgstr "Nur bewertete Aufgaben haben Noten, die freigegeben werden können."
 
 #: src/worker/application/lti.ts
 msgid "Only LTI 1.3 launches are supported."

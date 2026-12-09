@@ -330,13 +330,13 @@ If an exercise omits `exam` and `feedback`, the assignment supplies defaults:
 
 | Context | `exam` | `feedback` |
 | --- | --- | --- |
-| Graded assignment with grades withheld | `true` | `none` |
-| Graded assignment with grades released | `false` | `full` |
-| Practice, reading, or author preview | `false` | `full` |
+| Graded or practice assignment with grades withheld | `true` | `none` |
+| Graded or practice assignment with grades released | `false` | `full` |
+| Reading or author preview | `false` | `full` |
 
 An explicit exercise attribute overrides its own default. These defaults
 are resolved per assignment, not saved into the compiled exercise, so the
-same content can be used as both an exam and a practice activity. The one
+same content can be used as both an exam and a homework set. The one
 exception is the world exercise's `game`, which cannot hide who won and so
 compiles to `full` when it says nothing (see
 [the evaluation game](#the-evaluation-game)).

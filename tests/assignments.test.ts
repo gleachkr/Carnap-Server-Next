@@ -3522,6 +3522,92 @@ describe("grade visibility", () => {
     });
   });
 
+  test("practice has a release of its own, and a reading has none", async () => {
+    await withStorage(async (_storage, env) => {
+      const instructor = await login(env, "practice-release@example.test");
+      const courseId = await createCourse(env, instructor);
+      const revision = await createRevision(
+        env,
+        instructor,
+        source("q_practice_release", "Choose yes."),
+      );
+      // Practice showed its scores at once for as long as it had no release,
+      // so a caller who names nothing still gets that.
+      const silent = await createDraft(
+        env,
+        instructor,
+        courseId,
+        revision.revision.id,
+        { assessmentMode: "practice", title: "Practice, silent" },
+      );
+      const held = await createDraft(
+        env,
+        instructor,
+        courseId,
+        revision.revision.id,
+        {
+          assessmentMode: "practice",
+          gradesVisibility: "manual",
+          title: "Practice test, held",
+        },
+      );
+      const reading = await createDraft(
+        env,
+        instructor,
+        courseId,
+        revision.revision.id,
+        {
+          assessmentMode: "none",
+          gradesVisibility: "immediate",
+          title: "Reading",
+        },
+      );
+
+      expect(silent.assignment.gradesVisibleAt).not.toBeNull();
+      expect(held.assignment.gradesVisibleAt).toBeNull();
+      expect(reading.assignment.gradesVisibleAt).toBeNull();
+
+      await publish(env, instructor, courseId, held.assignment.id);
+      await publish(env, instructor, courseId, reading.assignment.id);
+
+      const page = await appRequest(
+        createTestApp(),
+        `/courses/${courseId}/instructor/assignments/${held.assignment.id}`,
+        {
+          headers: { Accept: "text/html", Cookie: instructor.cookieHeader },
+        },
+        env,
+      );
+      const html = await page.text();
+
+      expect(html).toContain("Release grades");
+      // Nothing rides on practice, so releasing it while open is no warning.
+      expect(html).not.toContain("Submissions are still open");
+
+      const release = async (assignmentId: string) =>
+        appRequest(
+          createTestApp(),
+          `/courses/${courseId}/instructor/assignments/${assignmentId}/grade-visibility`,
+          jsonRequest({ release: true }, instructor),
+          env,
+        );
+      const released = await release(held.assignment.id);
+
+      expect(released.status).toBe(200);
+      expect(
+        ((await released.json()) as AssignmentResponse).assignment
+          .gradesVisibleAt,
+      ).not.toBeNull();
+
+      const refused = await release(reading.assignment.id);
+
+      expect(refused.status).toBe(400);
+      expect((await refused.json()) as unknown).toMatchObject({
+        error: { code: "assignment_not_graded" },
+      });
+    });
+  });
+
   test("the form asks the question, and preselects the open answer", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "form-visibility@example.test");
