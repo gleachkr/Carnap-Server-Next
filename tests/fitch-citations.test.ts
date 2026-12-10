@@ -16,7 +16,8 @@ import { MAGNUS_THEORY_SOURCE } from "./helpers/magnus-theory";
  * `PolyProof` shapes everywhere except Magnus's reductios (`TypedProof 1 2` —
  * one range whose subproof ends with both premises) and the two `∃E`s
  * (`TypedProof 1 1`). The second half pins what the translator *does* with a
- * multi-premise slot, including every way of citing it wrongly.
+ * multi-premise slot, including every way of citing it wrongly, and the third
+ * what any citation must name.
  */
 
 const slotsOf = (source: string, rule: string) => {
@@ -187,5 +188,130 @@ describe("fitchToAuf — grouped range lowering", () => {
 
     expect(shaped.proofText).toBe(bare.proofText);
     expect(shaped.diagnostics).toEqual([]);
+  });
+});
+
+/**
+ * What a citation names, checked whatever the engine would make of it. Most of
+ * these the engine accepts: the formula the rule would discharge is a premise,
+ * so it is in every line's context.
+ */
+describe("fitchToAuf — citations name the subproofs their rules want", () => {
+  const shapes = ruleCitationShapes(FORALLX_THEORY_SOURCE);
+
+  const problems = (...lines: readonly string[]) =>
+    fitchToAuf(
+      lines.join("\n"),
+      "g",
+      "AS",
+      "⊢",
+      ";",
+      undefined,
+      shapes,
+    ).diagnostics.map(({ code, params, sourceLine }) =>
+      [code, params?.token, sourceLine].filter((part) => part !== undefined),
+    );
+
+  test("a rule that discharges is refused a bare line", () => {
+    expect(problems("p  :AS", "q  :AS", "q -> p  :imp_intro 1")).toEqual([
+      ["range_expected", "1", 2],
+    ]);
+    // Inside a closed subproof, the range is what the line should have been.
+    expect(
+      problems(
+        "p  :AS",
+        "    q  :AS",
+        "    p  :reit 1",
+        "q -> p  :imp_intro 3",
+      ),
+    ).toEqual([["range_expected", "3", 3]]);
+  });
+
+  test("a rule taking lines and subproofs is held to each in its place", () => {
+    const proof = (refs: string) => [
+      "p | q  :AS",
+      "r      :AS",
+      "    p  :AS",
+      "    r  :reit 2",
+      "    q  :AS",
+      "    r  :reit 2",
+      `r      :or_elim ${refs}`,
+    ];
+
+    expect(problems(...proof("1 3-4 5-6"))).toEqual([]);
+    expect(problems(...proof("1 2 5-6"))).toEqual([
+      ["range_expected", "2", 6],
+    ]);
+    expect(problems(...proof("1 2 2"))).toEqual([
+      ["range_expected", "2", 6],
+      ["range_expected", "2", 6],
+    ]);
+    // The line's place is first: the same three out of order name neither.
+    expect(problems(...proof("3-4 1 5-6"))).toEqual([
+      ["range_expected", "1", 6],
+    ]);
+  });
+
+  test("one ref per premise is held to its premise's kind", () => {
+    const magnus = ruleCitationShapes(MAGNUS_THEORY_SOURCE);
+    const translate = (refs: string) =>
+      fitchToAuf(
+        ["p  :AS", "~p  :AS", `~p  :neg_intro ${refs}`].join("\n"),
+        "g",
+        "AS",
+        "⊢",
+        ";",
+        undefined,
+        magnus,
+      ).diagnostics.map((d) => d.code);
+
+    expect(translate("1 2")).toEqual(["range_expected", "range_expected"]);
+  });
+
+  test("a range is refused where it names no subproof", () => {
+    const premises = ["p  :AS", "q  :AS", "p  :reit 1"];
+
+    // Over the premises, for a rule that wants a subproof and one that does not.
+    expect(problems(...premises, "q -> p  :imp_intro 2-3")).toEqual([
+      ["range_not_subproof", "2-3", 3],
+    ]);
+    expect(problems(...premises, "p & q  :and_intro 1-1 2")).toEqual([
+      ["range_not_subproof", "1-1", 3],
+    ]);
+  });
+
+  test("a range is refused that starts partway into a subproof, or spans two", () => {
+    const boxes = [
+      "p      :AS",
+      "    q  :AS",
+      "    p  :reit 1",
+      "    r  :AS",
+      "    p  :reit 1",
+    ];
+
+    expect(problems(...boxes, "q -> p  :imp_intro 2-3")).toEqual([]);
+    expect(problems(...boxes, "r -> p  :imp_intro 4-5")).toEqual([]);
+    // A subproof of one line is its assumption.
+    expect(problems(...boxes, "q -> q  :imp_intro 2-2")).toEqual([]);
+    expect(problems(...boxes, "q -> p  :imp_intro 3-3")).toEqual([
+      ["range_not_subproof", "3-3", 5],
+    ]);
+    expect(problems(...boxes, "q -> p  :imp_intro 2-5")).toEqual([
+      ["range_not_subproof", "2-5", 5],
+    ]);
+  });
+
+  test("a range is refused while its subproof is still open", () => {
+    expect(
+      problems(
+        "    p  :AS",
+        "    p  :reit 1",
+        "    p -> p  :imp_intro 1-2",
+        "p  :reit 2",
+      ),
+    ).toEqual([
+      ["range_not_subproof", "1-2", 2],
+      ["inaccessible_reference", "2", 3],
+    ]);
   });
 });

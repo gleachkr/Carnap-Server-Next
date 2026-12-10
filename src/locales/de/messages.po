@@ -114,6 +114,10 @@ msgstr "„{token}“ ist weder eine Zeilennummer noch ein Teilbeweisbereich der
 msgid "“{token}” is not a line number."
 msgstr "„{token}“ ist keine Zeilennummer."
 
+#: src/worker/exercises/aufbau-proof-fitch/strings.ts
+msgid "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed."
+msgstr "„{token}“ ist kein Teilbeweis. Zitieren Sie einen abgeschlossenen Teilbeweis von seiner ersten bis zu seiner letzten Zeile."
+
 #: src/worker/web/ui-strings.ts
 msgid "“{token}” is not declared — if it is a variable or a name, bind it in the theorem"
 msgstr "„{token}“ ist nicht deklariert – falls es eine Variable oder ein Name ist, binden Sie es im Theorem"
@@ -489,14 +493,6 @@ msgstr "Für {email} gibt es bereits ein Carnap-Konto. Wir haben einen Bestätig
 #: src/worker/infrastructure/email/resend.ts
 msgid "A Carnap administrator changed the email address of your Carnap account to {address}. This address no longer signs in to it."
 msgstr "Die Carnap-Administration hat die E-Mail-Adresse Ihres Carnap-Kontos in {address} geändert. Mit dieser Adresse können Sie sich nicht mehr bei diesem Konto anmelden."
-
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "A cited subproof must begin and end at the same indentation level."
-msgstr "Ein zitierter Teilbeweis muss auf derselben Einrückungsebene beginnen und enden."
-
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "A cited subproof must not reach back out to a shallower line."
-msgstr "Ein zitierter Teilbeweis darf nicht auf eine weniger eingerückte Zeile zurückgreifen."
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "A closure cites rows on its own branch."
@@ -6935,8 +6931,8 @@ msgid "This rule needs {lines} lines from its box, and the box has fewer."
 msgstr "Diese Regel braucht {lines} Zeilen aus ihrem Kasten, und der Kasten hat weniger."
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”."
-msgstr "Diese Regel bezieht ihre Prämissen aus einem Teilbeweis — zitieren Sie einen Bereich „a-b“, nicht die Zeile „{token}“."
+msgid "This rule needs a subproof here: cite a range “a-b”, not line “{token}”."
+msgstr "Diese Regel braucht hier einen Teilbeweis: Zitieren Sie einen Bereich „a-b“, nicht die Zeile „{token}“."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions."

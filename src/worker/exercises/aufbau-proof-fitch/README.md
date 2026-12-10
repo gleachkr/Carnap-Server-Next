@@ -37,12 +37,24 @@ to permit implicit weakening. This allows a nested line to cite a shallower
 line while stating its result in a larger ambient context. It also supports
 vacuous discharge: assume b, reiterate a, then discharge b.
 
-### Citation accessibility
+### Citations
 
-Plain references must lie on the citing line's open scope path. A cited
-subproof must belong to a scope on that path. Otherwise the translator
-reports `inaccessible_reference` instead of leaving the compiler to report a
-less specific unification error.
+A citation is checked as a piece of Fitch proof before the engine sees it:
+
+- A plain reference must lie on the citing line's open scope path, and a
+  cited subproof must belong to a scope on that path
+  (`inaccessible_reference`).
+- A range must cite a closed subproof, from its first line to a line of its
+  own (`range_not_subproof`).
+- Where a rule's signature takes a premise from a subproof, the reference in
+  that place must be a range (`range_expected`). A rule that mixes the two,
+  as `∨E` does, is held to each in its place. The rules of a theory that
+  declares no turnstile or context join have no known signature, and are
+  not checked.
+
+The engine refuses almost every such citation itself, but as a unification
+error, and not all of them: it sees contexts rather than subproofs, so it
+cannot tell a premise from an assumption and would let `→I` discharge one.
 
 Scope IDs are not reused. Re-assuming the same formula in a new box does
 not make lines from a closed box accessible. A certificate can nevertheless

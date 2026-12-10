@@ -114,6 +114,10 @@ msgstr "“{token}” is not a line number or a subproof range like “a-b”."
 msgid "“{token}” is not a line number."
 msgstr "“{token}” is not a line number."
 
+#: src/worker/exercises/aufbau-proof-fitch/strings.ts
+msgid "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed."
+msgstr "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed."
+
 #: src/worker/web/ui-strings.ts
 msgid "“{token}” is not declared — if it is a variable or a name, bind it in the theorem"
 msgstr "“{token}” is not declared — if it is a variable or a name, bind it in the theorem"
@@ -489,14 +493,6 @@ msgstr "A Carnap account already exists for {email}. We sent a confirmation link
 #: src/worker/infrastructure/email/resend.ts
 msgid "A Carnap administrator changed the email address of your Carnap account to {address}. This address no longer signs in to it."
 msgstr "A Carnap administrator changed the email address of your Carnap account to {address}. This address no longer signs in to it."
-
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "A cited subproof must begin and end at the same indentation level."
-msgstr "A cited subproof must begin and end at the same indentation level."
-
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "A cited subproof must not reach back out to a shallower line."
-msgstr "A cited subproof must not reach back out to a shallower line."
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "A closure cites rows on its own branch."
@@ -6935,8 +6931,8 @@ msgid "This rule needs {lines} lines from its box, and the box has fewer."
 msgstr "This rule needs {lines} lines from its box, and the box has fewer."
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
-msgid "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”."
-msgstr "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”."
+msgid "This rule needs a subproof here: cite a range “a-b”, not line “{token}”."
+msgstr "This rule needs a subproof here: cite a range “a-b”, not line “{token}”."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "This rule takes the first {lines} lines of its box as assumptions, and they are not all assumptions."

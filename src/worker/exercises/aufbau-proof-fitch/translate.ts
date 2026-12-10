@@ -41,13 +41,15 @@
  *    *slot* and the rule has more premises than slots; a citation with one
  *    ref per premise keeps the plain lowering, so both spellings stay legal
  *    and unambiguous — the counts can only coincide when the two agree anyway.
- *  - Citations are checked for **accessibility**: a plain ref must lie on the
- *    citing line's open scope path, and a cited subproof's parent scope must be
- *    on that path. The engine would reject almost every violation anyway (the
- *    cited sequent's context no longer fits), but as an opaque unification
- *    error — and the one case it cannot reject (a closed subproof re-entered
- *    via a new assumption of the same formula) is sound yet still breaks the
- *    Fitch discipline, so the translator names it directly.
+ *  - Citations are checked against the **Fitch discipline** (see
+ *    {@link citationProblem}): a line cited must be accessible, a range must
+ *    name a closed subproof, and a rule that wants a subproof must be given
+ *    one. The engine would reject almost every violation anyway (the cited
+ *    sequent's context no longer fits), but as an opaque unification error —
+ *    and the cases it cannot reject (a closed subproof re-entered via a new
+ *    assumption of the same formula, or a premise discharged as though it had
+ *    been assumed) are sound yet still no Fitch proof, so the translator names
+ *    them directly.
  *
  * The formulas themselves stay opaque to all of that, but they do not
  * necessarily reach the `.auf` as typed: `readFormula` reads each one in the
@@ -107,9 +109,8 @@ export type FitchDiagnosticCode =
   | "inconsistent_indentation"
   | "missing_justification"
   | "missing_rule"
-  | "range_depth_mismatch"
-  | "range_escapes_subproof"
   | "range_expected"
+  | "range_not_subproof"
   | "range_tail_depth_mismatch"
   | "range_too_short"
   | "unknown_reference";
@@ -520,6 +521,100 @@ function walkFitch(
   };
 }
 
+/** A line's own scope: the subproof it is in, or the top level. */
+function innermost(scopePath: readonly number[]): number {
+  return scopePath[scopePath.length - 1] ?? 0;
+}
+
+/**
+ * Whether each of a line's citations should name a line or a subproof, as its
+ * rule's shape says: one ref per slot, or one per premise (see
+ * {@link lowerReferences} for the two spellings). Null where the shape is not
+ * known, or the count fits neither, which is the compiler's to complain of.
+ */
+function citedKinds(
+  shape: RuleCitationShape | undefined,
+  count: number,
+): readonly CitationSlot["kind"][] | null {
+  if (shape === undefined) {
+    return null;
+  }
+
+  if (count === shape.slots.length) {
+    return shape.slots.map((slot) => slot.kind);
+  }
+
+  if (count !== shape.premiseCount) {
+    return null;
+  }
+
+  return Array.from(
+    { length: count },
+    (_, premise) =>
+      shape.slots.find((slot) => slot.premises.includes(premise))?.kind ??
+      "line",
+  );
+}
+
+/**
+ * What is wrong with one citation as a piece of Fitch proof, whatever the
+ * engine would make of it; `null` for nothing.
+ *
+ *  - Where the rule wants a subproof, the citation must be a range. A rule's
+ *    premise that assumes a formula is usually refused a bare line by the
+ *    engine, since the line's context has no such formula to discharge — but
+ *    not when the formula is a premise of the proof too, and so in every
+ *    context.
+ *  - A line must be accessible: on the citing line's open scope path.
+ *  - A range `a-b` must name a subproof that has closed: `a` its first line,
+ *    `b` a line of its own, and the subproof hanging off a scope still open
+ *    here. Only `b` reaches the emitted `.auf`, so nothing later would notice
+ *    a range over premises, or one that starts partway in or runs on past the
+ *    subproof's end.
+ *
+ * Scope ids are never reused, so "still open here" is exactly "my scope path
+ * starts with the cited line's": a later subproof that assumes the same
+ * formula again gets a fresh id and does not bring the closed one back.
+ */
+function citationProblem(
+  ref: Reference,
+  kind: CitationSlot["kind"] | null,
+  citing: ParsedLine,
+  parsed: readonly ParsedLine[],
+  scopeOpeners: ReadonlyMap<number, number>,
+): Omit<FitchDiagnostic, "sourceLine"> | null {
+  const pathOf = (step: number) => parsed[step - 1]?.scopePath ?? [];
+  const isOpen = (path: readonly number[]) =>
+    path.length <= citing.scopePath.length &&
+    path.every((scope, index) => citing.scopePath[index] === scope);
+  const { label, rangeStart } = ref;
+
+  if (rangeStart === null) {
+    if (kind === "range") {
+      return { code: "range_expected", params: { token: `${label}` } };
+    }
+
+    return isOpen(pathOf(label))
+      ? null
+      : { code: "inaccessible_reference", params: { token: `${label}` } };
+  }
+
+  const token = `${rangeStart}-${label}`;
+  const path = pathOf(rangeStart);
+
+  if (!isOpen(path.slice(0, -1))) {
+    return { code: "inaccessible_reference", params: { token } };
+  }
+
+  const scope = innermost(path);
+
+  return scopeOpeners.get(scope) === rangeStart &&
+    innermost(pathOf(label)) === scope &&
+    !isOpen(path)
+    ? null
+    : { code: "range_not_subproof", params: { token } };
+}
+
 /**
  * Lower one line's citations to `.auf` labels, in rule-premise order.
  *
@@ -573,12 +668,8 @@ function lowerReferences(
       }
     };
 
+    // Not the range it should be, which `citationProblem` has said.
     if (ref.rangeStart === null) {
-      diagnostics.push({
-        code: "range_expected",
-        params: { token: `${ref.label}` },
-        sourceLine: line.sourceLine,
-      });
       fallback();
       continue;
     }
@@ -597,19 +688,11 @@ function lowerReferences(
     // …and in the cited box itself. Same *scope*, not merely same depth: a
     // sibling split re-boxes at the same indentation, and a pair straddling
     // the seam is two boxes' last lines, not one box's last two.
-    const lastLine = parsed[ref.label - 1];
-    const sameScope = (step: number): boolean => {
-      const at = parsed[step - 1];
-      return (
-        at !== undefined &&
-        lastLine !== undefined &&
-        at.scopePath.length === lastLine.scopePath.length &&
-        at.scopePath.every((scope, i) => lastLine.scopePath[i] === scope)
-      );
-    };
+    const scopeOf = (step: number) =>
+      innermost(parsed[step - 1]?.scopePath ?? []);
 
     for (let step = ref.label - count + 1; step < ref.label; step += 1) {
-      if (!sameScope(step)) {
+      if (scopeOf(step) !== scopeOf(ref.label)) {
         diagnostics.push({
           code: "range_tail_depth_mismatch",
           params: { lines: `${count}` },
@@ -666,76 +749,36 @@ export function fitchToAuf(
     variablesByFormula,
   } = walkFitch(fitchText, assumptionRule, readFormula, readRule);
 
-  // A subproof citation `a-b` must name one genuine subproof: line `a` (the
-  // assumption that opens it) and line `b` (its last line) at the same
-  // indentation, with nothing between them reaching back out to a shallower
-  // level. Only the last line's label reaches the emitted `.auf`, so without
-  // this a range that ends in a deeper (or shallower) scope than it opens would
-  // still compile — the discharge just uses the last line's context.
-  //
-  // Citations are also checked for accessibility (the Fitch discipline): a
-  // plain ref must be on the citing line's open scope path, and a range's
-  // subproof must hang off a scope on that path. Scope ids are never reused,
-  // so "still open here" is exactly "my scopePath starts with the cited
-  // line's" — a later subproof that re-assumes the same formula gets a fresh
-  // id and does not resurrect the closed one.
-  const stepDepth = (step: number): number =>
-    (parsed[step - 1]?.scopePath.length ?? 1) - 1;
+  // The step that opens each scope. Scope ids are never reused, so a step's
+  // innermost id says which subproof it is in, and the first step to have an
+  // id is that subproof's first line.
+  const scopeOpeners = new Map<number, number>();
 
-  const onOpenPath = (
-    cited: readonly number[],
-    citing: readonly number[],
-  ): boolean =>
-    cited.length <= citing.length &&
-    cited.every((scope, index) => citing[index] === scope);
+  for (const [index, { scopePath }] of parsed.entries()) {
+    const scope = innermost(scopePath);
+
+    if (!scopeOpeners.has(scope)) {
+      scopeOpeners.set(scope, index + 1);
+    }
+  }
 
   for (const line of parsed) {
-    for (const ref of line.refs) {
-      if (ref.rangeStart === null) {
-        const cited = parsed[ref.label - 1];
-        if (
-          cited !== undefined &&
-          !onOpenPath(cited.scopePath, line.scopePath)
-        ) {
-          diagnostics.push({
-            code: "inaccessible_reference",
-            params: { token: `${ref.label}` },
-            sourceLine: line.sourceLine,
-          });
-        }
-        continue;
-      }
-      const opener = parsed[ref.rangeStart - 1];
-      if (
-        opener !== undefined &&
-        !onOpenPath(opener.scopePath.slice(0, -1), line.scopePath)
-      ) {
-        diagnostics.push({
-          code: "inaccessible_reference",
-          params: { token: `${ref.rangeStart}-${ref.label}` },
-          sourceLine: line.sourceLine,
-        });
-      }
-      if (stepDepth(ref.rangeStart) !== stepDepth(ref.label)) {
-        diagnostics.push({
-          code: "range_depth_mismatch",
-          sourceLine: line.sourceLine,
-        });
-        continue;
-      }
-      const floor = stepDepth(ref.rangeStart);
-      let escapes = false;
-      for (let step = ref.rangeStart + 1; step < ref.label; step += 1) {
-        if (stepDepth(step) < floor) {
-          escapes = true;
-          break;
-        }
-      }
-      if (escapes) {
-        diagnostics.push({
-          code: "range_escapes_subproof",
-          sourceLine: line.sourceLine,
-        });
+    const kinds = citedKinds(
+      citationShapes?.get(line.rule),
+      line.refs.length,
+    );
+
+    for (const [index, ref] of line.refs.entries()) {
+      const problem = citationProblem(
+        ref,
+        kinds?.[index] ?? null,
+        line,
+        parsed,
+        scopeOpeners,
+      );
+
+      if (problem !== null) {
+        diagnostics.push({ ...problem, sourceLine: line.sourceLine });
       }
     }
   }

@@ -2182,7 +2182,9 @@ formula :rule 2-5
 
 A reference is a step number or subproof range. An assumption cites the
 theory's assumption rule with no references. A deeper indent opens its
-scope; a later shallower line can discharge it by citing the range.
+scope; a later shallower line can discharge it by citing the range, which
+starts at the subproof's first line. Where a rule discharges an assumption,
+it must be given a subproof: `→I` cannot cite a single line.
 
 ```md
 :::aufbau-proof-fitch{system="forallx-calgary" id="fitch-mp"}

@@ -67,13 +67,11 @@ function buildFitchDiagnosticStrings(i18n: Translator) {
       "“{token}” is not a line number or a subproof range like “a-b”.",
       placeholders("token"),
     ),
-    "A cited subproof must begin and end at the same indentation level.":
+    "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed.":
       i18n.t(
-        "A cited subproof must begin and end at the same indentation level.",
+        "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed.",
+        placeholders("token"),
       ),
-    "A cited subproof must not reach back out to a shallower line.": i18n.t(
-      "A cited subproof must not reach back out to a shallower line.",
-    ),
     "Every proof line needs a justification: '<formula> :<rule> <refs>'.":
       i18n.t(
         "Every proof line needs a justification: '<formula> :<rule> <refs>'.",
@@ -96,9 +94,9 @@ function buildFitchDiagnosticStrings(i18n: Translator) {
       "The cited subproof needs {lines} lines after its assumption.",
       placeholders("lines"),
     ),
-    "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”.":
+    "This rule needs a subproof here: cite a range “a-b”, not line “{token}”.":
       i18n.t(
-        "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”.",
+        "This rule needs a subproof here: cite a range “a-b”, not line “{token}”.",
         placeholders("token"),
       ),
     "The justification after ':' must name a rule.": i18n.t(
@@ -145,12 +143,10 @@ export const FITCH_DIAGNOSTIC_MESSAGES: Readonly<
   missing_justification:
     "Every proof line needs a justification: '<formula> :<rule> <refs>'.",
   missing_rule: "The justification after ':' must name a rule.",
-  range_depth_mismatch:
-    "A cited subproof must begin and end at the same indentation level.",
-  range_escapes_subproof:
-    "A cited subproof must not reach back out to a shallower line.",
   range_expected:
-    "This rule takes its premises from a subproof — cite a range “a-b”, not line “{token}”.",
+    "This rule needs a subproof here: cite a range “a-b”, not line “{token}”.",
+  range_not_subproof:
+    "“{token}” is not a subproof. Cite one from its first line to its last, once it has closed.",
   range_tail_depth_mismatch:
     "The cited subproof must end with the {lines} lines this rule uses, at its own level.",
   range_too_short:

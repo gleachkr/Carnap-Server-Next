@@ -348,9 +348,9 @@ describe("fitchToAuf — structural diagnostics", () => {
       "⊢",
     );
 
-    expect(diagnostics.map((d) => d.code)).toContain("range_depth_mismatch");
+    expect(diagnostics.map((d) => d.code)).toContain("range_not_subproof");
     expect(
-      diagnostics.find((d) => d.code === "range_depth_mismatch")?.sourceLine,
+      diagnostics.find((d) => d.code === "range_not_subproof")?.sourceLine,
     ).toBe(3);
   });
 
@@ -485,9 +485,7 @@ describe("fitchToAuf — structural diagnostics", () => {
       "⊢",
     );
 
-    expect(diagnostics.map((d) => d.code)).toContain(
-      "range_escapes_subproof",
-    );
+    expect(diagnostics.map((d) => d.code)).toContain("range_not_subproof");
   });
 });
 
