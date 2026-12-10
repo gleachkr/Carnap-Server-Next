@@ -1,10 +1,10 @@
 /**
- * The content document's own two scripts, split out of `content-document.tsx`
+ * The content document's own scripts, split out of `content-document.tsx`
  * so {@link ./script-assets} can build a file from them without importing the
  * module that renders the markup. See `layout-scripts.ts` for the same split.
  *
- * Both are loaded `defer`, so the JSON payloads at the end of the body are
- * parsed before either runs.
+ * All are loaded `defer`, so the JSON payloads at the end of the body are
+ * parsed before any runs.
  */
 
 /**
@@ -81,7 +81,63 @@ const CONTENT_RESIZE_SCRIPT = `
 `;
 
 /**
- * Both scripts, always served together. The loader returns immediately when a
+ * Follows a framed document's links into itself — a footnote's marker and the
+ * way back from its note — by scrolling to the target, since the browser's own
+ * handling goes wrong in both of our frames. On an assignment page
+ * `<base target="_top">` applies to these links too, so one would replace the
+ * page with the bare document; in the editor preview a `srcdoc` document's
+ * URLs resolve against the editor's, so one would load the editor in the
+ * frame. Nor would a plain in-frame jump do: the frame is as tall as its
+ * document, so it is the page outside that has to scroll, and Firefox does not
+ * scroll that for a fragment.
+ *
+ * Centred, so that the target clears a pinned attempt timer.
+ */
+export const CONTENT_FRAGMENT_SCRIPT = `
+(() => {
+  if (window.parent === window) {
+    return;
+  }
+
+  document.addEventListener("click", (event) => {
+    // A click with a modifier is asking for a tab or a window of its own.
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !(event.target instanceof Element)
+    ) {
+      return;
+    }
+
+    const link = event.target.closest('a[href^="#"]');
+    const target =
+      link === null
+        ? null
+        : document.getElementById(decodeURIComponent(link.hash.slice(1)));
+
+    if (target === null) {
+      return;
+    }
+
+    event.preventDefault();
+
+    // Keyboard and screen-reader users carry on from the target, as they
+    // would after the browser's own jump.
+    if (target.tabIndex < 0) {
+      target.tabIndex = -1;
+    }
+
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  });
+})();
+`;
+
+/**
+ * The scripts, always served together. The loader returns immediately when a
  * document has no component payload, so a document with no exercises pays for
  * one cached request and nothing else — and every content document then asks
  * for the same URL, which is what keeps it in the cache.
@@ -89,4 +145,5 @@ const CONTENT_RESIZE_SCRIPT = `
 export const CONTENT_DOCUMENT_SCRIPT = [
   COMPONENT_LOADER_SCRIPT,
   CONTENT_RESIZE_SCRIPT,
+  CONTENT_FRAGMENT_SCRIPT,
 ].join("\n");
