@@ -4,9 +4,9 @@ import { ContentService } from "../src/worker/application/content";
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
 import {
   builtInTheoryHash,
-  mm0Meaning,
   sha256Id,
 } from "../src/worker/application/content/hash";
+import { mm0Meaning } from "../src/worker/application/content/mm0-text";
 import type { AppStores } from "../src/worker/application/stores";
 import type { CompiledSystemOrigins } from "../src/worker/domain/content";
 import type { Env } from "../src/worker/env";

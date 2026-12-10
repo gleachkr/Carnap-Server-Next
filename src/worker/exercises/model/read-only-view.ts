@@ -13,6 +13,7 @@ import {
   exerciseLegendHtml,
   promptSlot,
 } from "../../exercise-kit/group";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -44,8 +45,9 @@ import type {
 import { MODEL_KIND, modelInstructions, modelName } from "./types";
 import { describeVerdict } from "./verdict-text";
 
-const MODEL_SHADOW_STYLES = [EXERCISE_GROUP_SHADOW_STYLES, shadowStyles].join(
-  "\n",
+const MODEL_SHADOW_STYLES = styleSheet(
+  EXERCISE_GROUP_SHADOW_STYLES,
+  shadowStyles,
 );
 
 const TURNSTILES: Readonly<Record<ModelTurnstileGlyph, string>> = {
@@ -316,7 +318,7 @@ export function renderModelElement(
       </carnap-model>`;
 }
 
-const MODEL_REVIEW_STYLES = [EXERCISE_TOKEN_STYLES, reviewStyles].join("\n");
+const MODEL_REVIEW_STYLES = styleSheet(EXERCISE_TOKEN_STYLES, reviewStyles);
 
 function reviewItem(label: string, value: string): string {
   return `<li class="model-review-field"><span class="model-review-label">${escapeHtml(label)}:</span> <span class="model-review-value">${escapeHtml(value)}</span></li>`;

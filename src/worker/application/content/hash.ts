@@ -1,3 +1,5 @@
+import { mm0Meaning } from "./mm0-text";
+
 const HASH_ALGORITHM = "SHA-256";
 
 function hex(bytes: Uint8Array): string {
@@ -46,58 +48,6 @@ export async function sha256Id(value: string): Promise<string> {
  */
 export function mm0TextHash(text: string): Promise<string> {
   return sha256Id(`mm0-v1\n${text}`);
-}
-
-/**
- * MM0 text without what only a reader of the file sees: its `--` comments and
- * the layout between lexemes. `--|` lines stay, whole, since they are
- * annotations the language and the engine read; math strings stay verbatim,
- * since a `--` inside one is not a comment. The lexing is MM0's file level,
- * as `@aufbau/syntax` reads it.
- */
-export function mm0Meaning(text: string): string {
-  const words: string[] = [];
-  let word = "";
-  let i = 0;
-
-  const endWord = () => {
-    if (word !== "") {
-      words.push(word);
-      word = "";
-    }
-  };
-
-  while (i < text.length) {
-    const ch = text[i] ?? "";
-
-    if (ch === "-" && text[i + 1] === "-") {
-      const lineEnd = text.indexOf("\n", i);
-      const end = lineEnd === -1 ? text.length : lineEnd;
-
-      endWord();
-      // Ended by its newline, so an annotation cannot run into the next word.
-      if (text[i + 2] === "|") {
-        words.push(`--| ${text.slice(i + 3, end).trim()}\n`);
-      }
-      i = end;
-    } else if (ch === "$") {
-      const close = text.indexOf("$", i + 1);
-      const end = close === -1 ? text.length : close + 1;
-
-      endWord();
-      words.push(text.slice(i, end));
-      i = end;
-    } else if (/\s/.test(ch)) {
-      endWord();
-      i += 1;
-    } else {
-      word += ch;
-      i += 1;
-    }
-  }
-
-  endWord();
-  return words.join(" ");
 }
 
 /**

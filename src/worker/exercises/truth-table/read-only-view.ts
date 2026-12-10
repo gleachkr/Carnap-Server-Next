@@ -15,6 +15,7 @@ import {
   promptSlot,
 } from "../../exercise-kit/group";
 import { reviewHydrationScript } from "../../exercise-kit/hydration";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
 import {
@@ -44,10 +45,10 @@ import {
   truthTableName,
 } from "./types";
 
-const TRUTH_TABLE_SHADOW_STYLES = [
+const TRUTH_TABLE_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 interface TruthTableElementMeta extends ExerciseElementMeta {
   readonly i18n: Translator;

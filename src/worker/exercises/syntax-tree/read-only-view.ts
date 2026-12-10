@@ -15,6 +15,7 @@ import {
   promptSlot,
 } from "../../exercise-kit/group";
 import { reviewHydrationScript } from "../../exercise-kit/hydration";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -46,15 +47,15 @@ import { SYNTAX_TREE_DEPTH_WORDS } from "./words";
  */
 const SYNTAX_TREE_ASSET_URL = `/assets/components/${SYNTAX_TREE_COMPONENT_METADATA.assetId}.js`;
 
-const SYNTAX_TREE_SHADOW_STYLES = [
+const SYNTAX_TREE_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
-const SYNTAX_TREE_REVIEW_STYLES = [
+);
+const SYNTAX_TREE_REVIEW_STYLES = styleSheet(
   EXERCISE_TOKEN_STYLES,
   VISUALLY_HIDDEN_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 function labelHtml(label: string | null): string {
   return label === null ? "" : ` aria-label="${escapeHtml(label)}"`;

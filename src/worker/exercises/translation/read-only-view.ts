@@ -13,6 +13,7 @@ import {
   exerciseLegendHtml,
   promptSlot,
 } from "../../exercise-kit/group";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -28,10 +29,10 @@ import {
   translationName,
 } from "./types";
 
-const TRANSLATION_SHADOW_STYLES = [
+const TRANSLATION_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 interface TranslationElementMeta extends ExerciseElementMeta {
   readonly i18n: Translator;
@@ -79,8 +80,9 @@ export function renderTranslationElement(
       </carnap-translation>`;
 }
 
-const TRANSLATION_REVIEW_STYLES = [EXERCISE_TOKEN_STYLES, reviewStyles].join(
-  "\n",
+const TRANSLATION_REVIEW_STYLES = styleSheet(
+  EXERCISE_TOKEN_STYLES,
+  reviewStyles,
 );
 
 export interface TranslationReview {

@@ -14,6 +14,7 @@ import {
   exerciseLegendHtml,
   promptSlot,
 } from "../../exercise-kit/group";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -45,18 +46,18 @@ import {
 } from "./types";
 import type { TreeWords } from "./verdict-text";
 
-const TRUTH_TREE_SHADOW_STYLES = [
+const TRUTH_TREE_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   tableauStyles,
   shadowStyles,
-].join("\n");
-const TRUTH_TREE_REVIEW_STYLES = [
+);
+const TRUTH_TREE_REVIEW_STYLES = styleSheet(
   EXERCISE_TOKEN_STYLES,
   VISUALLY_HIDDEN_STYLES,
   tableauStyles,
   shadowStyles,
   reviewStyles,
-].join("\n");
+);
 
 /**
  * The tree, drawn: the grid for the eye and the outline for a screen reader.

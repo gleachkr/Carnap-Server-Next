@@ -23,6 +23,7 @@ import {
 } from "../../exercise-kit/proof/goal-row";
 import { proofInstructions } from "../../exercise-kit/proof/instructions";
 import { proofTextOf } from "../../exercise-kit/proof/proof-text";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
 import shadowStyles from "./shadow.css" with { type: "text" };
@@ -34,16 +35,16 @@ import {
   isAufbauProofPublicData,
 } from "./types";
 
-const AUFBAU_PROOF_SHADOW_STYLES = [
+const AUFBAU_PROOF_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 /** A review draws the goal row itself; the editor brings its own copy. */
-const AUFBAU_PROOF_REVIEW_STYLES = [
+const AUFBAU_PROOF_REVIEW_STYLES = styleSheet(
   AUFBAU_PROOF_SHADOW_STYLES,
   goalStyles,
-].join("\n");
+);
 
 interface AufbauProofElementMeta extends ExerciseElementMeta {
   readonly i18n: Translator;

@@ -9,6 +9,7 @@
 import type { Context } from "hono";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
+import { mm0WithoutComments } from "../application/content/mm0-text";
 import { jsonScriptContent } from "../application/content/render-support";
 import type {
   CompiledContentArtifact,
@@ -16,6 +17,7 @@ import type {
 } from "../domain/content";
 import type { ExerciseHydration } from "../exercise-kit/hydration";
 import { singleKeyShortcutsStamp } from "../exercise-kit/shortcut-keys";
+import { styleSheet } from "../exercise-kit/style-sheet";
 import type { Translator } from "../i18n/translator";
 import contentDocumentStyles from "./content-document.css" with {
   type: "text",
@@ -146,11 +148,20 @@ export function artifactDocumentProps(artifact: CompiledContentArtifact): {
       : {}),
     ...(cssHrefs.length === 0 ? {} : { cssHrefs }),
     ...(artifact.cssReset === true ? { cssReset: true } : {}),
-    ...(artifact.systems === undefined ? {} : { systems: artifact.systems }),
+    ...(artifact.systems === undefined
+      ? {}
+      : {
+          systems: Object.fromEntries(
+            Object.entries(artifact.systems).map(([name, source]) => [
+              name,
+              mm0WithoutComments(source),
+            ]),
+          ),
+        }),
   };
 }
 
-const CONTENT_DOCUMENT_STYLES = contentDocumentStyles;
+const CONTENT_DOCUMENT_STYLES = styleSheet(contentDocumentStyles);
 
 export function contentDocumentHtml(model: ContentDocumentModel): string {
   const node = (

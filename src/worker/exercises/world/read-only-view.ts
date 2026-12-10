@@ -16,6 +16,7 @@ import {
   exerciseSubheadingLevel,
   promptSlot,
 } from "../../exercise-kit/group";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -38,15 +39,16 @@ import {
 } from "./types";
 import { describeWorldVerdict } from "./verdict-text";
 
-const WORLD_SHADOW_STYLES = [EXERCISE_GROUP_SHADOW_STYLES, shadowStyles].join(
-  "\n",
+const WORLD_SHADOW_STYLES = styleSheet(
+  EXERCISE_GROUP_SHADOW_STYLES,
+  shadowStyles,
 );
-const WORLD_REVIEW_STYLES = [
+const WORLD_REVIEW_STYLES = styleSheet(
   EXERCISE_TOKEN_STYLES,
   VISUALLY_HIDDEN_STYLES,
   shadowStyles,
   reviewStyles,
-].join("\n");
+);
 
 /**
  * The object table: one row per object, in words. It is the accessible form

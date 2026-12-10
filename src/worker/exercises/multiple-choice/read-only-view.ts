@@ -14,6 +14,7 @@ import {
   exerciseLegendHtml,
   promptSlot,
 } from "../../exercise-kit/group";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import { EXERCISE_TOKEN_STYLES } from "../../exercise-kit/tokens";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
@@ -27,10 +28,10 @@ import {
   multipleChoiceName,
 } from "./types";
 
-const MULTIPLE_CHOICE_SHADOW_STYLES = [
+const MULTIPLE_CHOICE_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 /**
  * The option labels as light-DOM slotted spans. Kept in light DOM (not the
@@ -108,11 +109,11 @@ export function renderMultipleChoiceElement(
       </carnap-multiple-choice>`;
 }
 
-const MULTIPLE_CHOICE_REVIEW_STYLES = [
+const MULTIPLE_CHOICE_REVIEW_STYLES = styleSheet(
   EXERCISE_TOKEN_STYLES,
   VISUALLY_HIDDEN_STYLES,
   reviewStyles,
-].join("\n");
+);
 
 interface MultipleChoiceReview {
   /** The correct option ids, or null to withhold the key (student audience). */

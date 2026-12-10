@@ -3,6 +3,7 @@ import exerciseStyles from "../exercise-kit/exercise.css" with {
   type: "text",
 };
 import { EXERCISE_GROUP_STYLES } from "../exercise-kit/group";
+import { styleSheet } from "../exercise-kit/style-sheet";
 import attemptTimerStyles from "./attempt-timer.css" with { type: "text" };
 import chromeStyles from "./chrome.css" with { type: "text" };
 import contentStyles from "./content.css" with { type: "text" };
@@ -30,7 +31,7 @@ import utilityStyles from "./utilities.css" with { type: "text" };
  * package versions, and two shared blocks other modules also serve into shadow
  * roots.
  */
-export const CONTENT_STYLES = [
+export const CONTENT_STYLES = styleSheet(
   // Generated, not authored: both carry hashed URLs a stylesheet cannot spell.
   UI_FONT_FACES,
   MATH_FONT_FACE,
@@ -45,10 +46,10 @@ export const CONTENT_STYLES = [
   attemptTimerStyles,
   // Last because it may be: everything in it is under `.aufbau-theory`.
   THEORY_PANEL_STYLES,
-].join("\n");
+);
 
 /**
  * The dialog frame first, which the page's modals share with the exercises'
  * help panel; the chrome's own modal rules build on it.
  */
-export const CHROME_STYLES = [dialogStyles, chromeStyles].join("\n");
+export const CHROME_STYLES = styleSheet(dialogStyles, chromeStyles);

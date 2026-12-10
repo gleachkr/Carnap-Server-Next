@@ -36,7 +36,22 @@ export interface ScriptAsset {
 /** Every script URL lives under here, which is what the route matches on. */
 export const SCRIPT_ROUTE_PREFIX = "/scripts/";
 
-function scriptAsset(name: string, js: string): ScriptAsset {
+/**
+ * The script without its comments (gh #69). Whole lines only, which is the one
+ * way these scripts write them: a `//` further along a line may be in a string,
+ * and telling would take a parser. `tests/served-comments.test.ts` holds that
+ * this changes nothing a parser sees.
+ */
+function withoutComments(source: string): string {
+  return source
+    .replace(/^[ \t]*\/\/.*\n/gm, "")
+    .replace(/\n\s*\n/g, "\n")
+    .trim();
+}
+
+function scriptAsset(name: string, source: string): ScriptAsset {
+  const js = withoutComments(source);
+
   return {
     href: `${SCRIPT_ROUTE_PREFIX}${name}.${hashAssetText(js)}.js`,
     js,

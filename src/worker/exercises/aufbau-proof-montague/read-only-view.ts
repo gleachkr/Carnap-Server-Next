@@ -22,6 +22,7 @@ import {
   proofGoalRowHtml,
 } from "../../exercise-kit/proof/goal-row";
 import { proofInstructions } from "../../exercise-kit/proof/instructions";
+import { styleSheet } from "../../exercise-kit/style-sheet";
 import type { ExerciseRenderContext } from "../../exercise-kit/type";
 import type { Translator } from "../../i18n/translator";
 import shadowStyles from "./shadow.css" with { type: "text" };
@@ -41,16 +42,16 @@ import {
  */
 const MONTAGUE_ASSET_URL = `/assets/components/${AUFBAU_PROOF_MONTAGUE_COMPONENT_METADATA.assetId}.js`;
 
-const AUFBAU_PROOF_MONTAGUE_SHADOW_STYLES = [
+const AUFBAU_PROOF_MONTAGUE_SHADOW_STYLES = styleSheet(
   EXERCISE_GROUP_SHADOW_STYLES,
   shadowStyles,
-].join("\n");
+);
 
 /** A review draws the goal row itself; the editor brings its own copy. */
-const AUFBAU_PROOF_MONTAGUE_REVIEW_STYLES = [
+const AUFBAU_PROOF_MONTAGUE_REVIEW_STYLES = styleSheet(
   AUFBAU_PROOF_MONTAGUE_SHADOW_STYLES,
   goalStyles,
-].join("\n");
+);
 
 interface AufbauProofMontagueElementMeta extends ExerciseElementMeta {
   readonly heading: ExerciseHeading;

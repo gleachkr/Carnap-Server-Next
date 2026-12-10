@@ -317,7 +317,7 @@ test("every review widget serves the kit's defaults into its root", () => {
     if (
       /\/exercises\/[a-z-]+\/read-only-view\.ts$/.test(file) &&
       text.includes('"./review.css"') &&
-      !/REVIEW_STYLES = \[\s*EXERCISE_TOKEN_STYLES,/.test(text)
+      !/REVIEW_STYLES = styleSheet\(\s*EXERCISE_TOKEN_STYLES,/.test(text)
     ) {
       offenders.push(relative(file));
     }
