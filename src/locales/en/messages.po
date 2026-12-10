@@ -2685,8 +2685,7 @@ msgstr "Error code {code} · request {requestId}"
 msgid "Error here."
 msgstr "Error here."
 
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-#: src/worker/exercises/aufbau-proof-montague/strings.ts
+#: src/worker/exercise-kit/proof/line-strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Error in the proof."
 msgstr "Error in the proof."
@@ -4689,8 +4688,7 @@ msgid "Proof tree"
 msgstr "Proof tree"
 
 #: src/worker/exercise-kit/proof/goal-row.ts
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-#: src/worker/exercises/aufbau-proof-montague/strings.ts
+#: src/worker/exercise-kit/proof/line-strings.ts
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof/strings.ts
 msgid "Prove"
@@ -5658,8 +5656,7 @@ msgstr "Submitted at {when} · {score}/{maxScore}."
 msgid "Submitted at {when}."
 msgstr "Submitted at {when}."
 
-#: src/worker/exercises/aufbau-proof-fitch/strings.ts
-#: src/worker/exercises/aufbau-proof-montague/strings.ts
+#: src/worker/exercise-kit/proof/line-strings.ts
 msgid "Submitted proof"
 msgstr "Submitted proof"
 

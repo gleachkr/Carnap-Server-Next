@@ -1,16 +1,11 @@
-import { buildProofEditorStrings } from "../../exercise-kit/proof/editor-strings";
-import {
-  buildProofEngineStrings,
-  buildRuleCitationStrings,
-} from "../../exercise-kit/proof/engine-strings";
+import { buildLineProofStrings } from "../../exercise-kit/proof/line-strings";
 import { placeholders, type Translator } from "../../i18n/translator";
-import { buildFormulaParserStrings } from "../../logic/specs/strings";
 import type { FitchDiagnosticCode } from "./translate";
 
 /**
- * Interface text for the Fitch proof widget: the shared proof-engine set, the
- * problem keys it shares with the linear editor, plus prose for every
- * structural problem the indentation-to-context translator can report.
+ * Interface text for the Fitch proof widget: what every line-by-line editor
+ * says, plus prose for every structural problem the indentation-to-context
+ * translator can report.
  *
  * The translator itself carries only a {@link FitchDiagnosticCode} and its
  * parameters — no prose — so the same diagnostic can be worded in the student's
@@ -23,25 +18,10 @@ import type { FitchDiagnosticCode } from "./translate";
  */
 export function buildAufbauProofFitchStrings(i18n: Translator) {
   return {
-    ...buildProofEngineStrings(i18n),
-    ...buildRuleCitationStrings(i18n),
-    ...buildProofEditorStrings(i18n),
+    ...buildLineProofStrings(i18n),
     ...buildFitchDiagnosticStrings(i18n),
-    // A line's formula is read in the theory's language before it reaches the
-    // compiler, so the parser's complaints are the widget's to say.
-    ...buildFormulaParserStrings(i18n),
-    /** Accessible name of the editor; see `Proof editor` in the linear widget. */
+    /** Accessible name of the editor. */
     "Fitch proof editor": i18n.t("Fitch proof editor"),
-    /** Fallback when a compiler diagnostic arrives with no readable message. */
-    "Error in the proof.": i18n.t("Error in the proof."),
-    /** Label on the goal row, before the sequent the student must derive. */
-    Prove: i18n.t("Prove"),
-    /**
-     * Accessible name of the read-only editor a marked proof is shown in. A
-     * CodeMirror view has role `textbox` and no name of its own, so without
-     * this a reviewer meets an unlabelled text box.
-     */
-    "Submitted proof": i18n.t("Submitted proof"),
     /** Help: the dialog's heading, and its accessible name. */
     "Using the Fitch proof editor": i18n.t("Using the Fitch proof editor"),
     /** Help: the first orientation paragraph — what a line looks like. */

@@ -1,8 +1,8 @@
 /**
- * What the four proof directives share at authoring time: the goal header and
- * its declaration, the `----` starter (mandatory under the text-shaped types'
- * header, optional under the tree-shaped types'), the `playground` shape, the
- * `options=` flags, and the readers a starter is checked with — all over the
+ * What the proof directives share at authoring time: their attributes, the
+ * goal header and its declaration, the `----` starter (mandatory under the
+ * text-shaped types' header, optional under the tree-shaped types'), the
+ * `playground` shape, the `options=` flags, and the readers a starter is checked with — all over the
  * {@link AufbauTheory} the exercise's `system=` resolved to.
  *
  * Each shape's own starter parser stays with the type; this is the part every
@@ -16,9 +16,20 @@ import {
   diagnostic,
 } from "../../application/content/diagnostics";
 import type { SpecFormulaError } from "../../logic/specs/diagnostics";
-import { type DirectiveBlock, parseBooleanAttribute } from "../authoring";
-import type { AufbauTheory } from "../systems/theory";
+import {
+  type DirectiveBlock,
+  parseBooleanAttribute,
+  parseExamAttribute,
+  parseFeedbackAttribute,
+  parsePoints,
+  requireAttribute,
+  validateAttributes,
+  validateExerciseId,
+} from "../authoring";
+import { type AufbauTheory, requireSystem } from "../systems/theory";
+import type { ExerciseCompileContext } from "../type";
 import type {
+  LineFormulaProblem,
   ProofFormulaReader,
   ProofFormulaShape,
   ProofRuleReader,
@@ -150,7 +161,7 @@ export function starterRuleReader(
  * declares, and can never be proved, since the last line cannot match it.
  * A tree's nodes need not be sequents, so its goal need not be one either.
  */
-export function readGoalDeclaration(
+function readGoalDeclaration(
   theory: AufbauTheory,
   header: TheoremHeader,
   line: number,
@@ -234,7 +245,7 @@ export function readGoalDeclaration(
  * {@link PLAYGROUND_GOAL_NAME}: a theory with a rule of that name leaves no
  * playground in it provable, which is the theory's to fix.
  */
-export function requireFreeGoalName(
+function requireFreeGoalName(
   block: DirectiveBlock,
   theory: AufbauTheory,
   header: TheoremHeader | null,
@@ -303,7 +314,7 @@ function assertionNames(theory: AufbauTheory): ReadonlySet<string> {
  * See {@link goalBinderShadows} for what counts: a binder that rebinds a name
  * to the same reading it already had displaces nothing and is not reported.
  */
-export function goalBinderWarnings(
+function goalBinderWarnings(
   theory: AufbauTheory,
   header: TheoremHeader,
   line: number,
@@ -398,6 +409,36 @@ export function unknownStarterRule(
   );
 }
 
+/**
+ * What a line-by-line starter's translation could not read, as warnings for
+ * its author: the formulas the language refused and the rules the theory does
+ * not have, on the lines the student will see them squiggled.
+ */
+export function lineStarterWarnings(
+  block: DirectiveBlock,
+  starter: StarterBody,
+  translated: {
+    readonly formulaProblems: readonly LineFormulaProblem[];
+    readonly ruleProblems: readonly {
+      readonly rule: string;
+      readonly sourceLine: number;
+    }[];
+  },
+): CompilerDiagnostic[] {
+  return [
+    ...translated.formulaProblems.map(({ error, formula, sourceLine }) =>
+      unreadableStarterFormula(
+        starterLine(block, starter, sourceLine),
+        formula,
+        error,
+      ),
+    ),
+    ...translated.ruleProblems.map(({ rule, sourceLine }) =>
+      unknownStarterRule(starterLine(block, starter, sourceLine), rule),
+    ),
+  ];
+}
+
 /** A `theorem <name>` header line and its structural parts. */
 const THEOREM_HEADER = /^\s*theorem\s+([A-Za-z_][A-Za-z0-9_]*)\b/;
 /** The underline separating the goal header from the starter proof body. */
@@ -456,10 +497,9 @@ export interface TheoremHeader {
  * theorem declaration is the header line normalized to end with a single `;`;
  * `goalFormula` is the content of the header's last `$ … $` group (the
  * conclusion, since MM0 hypotheses precede it via `>`). Returns null (with a
- * `missing_theorem_header` diagnostic) when no header line is present. Shared by
- * all four proof types.
+ * `missing_theorem_header` diagnostic) when no header line is present.
  */
-export function parseTheoremHeader(
+function parseTheoremHeader(
   block: DirectiveBlock,
   diagnostics: CompilerDiagnostic[],
 ): TheoremHeader | null {
@@ -517,7 +557,7 @@ export interface StarterBody {
  * underline follows the header (the "build from scratch" case). Text between
  * the header and a missing underline is ignored.
  */
-export function extractStarterBody(
+function extractStarterBody(
   bodyLines: readonly string[],
   headerIndex: number,
 ): StarterBody | null {
@@ -541,16 +581,29 @@ export function extractStarterBody(
 }
 
 /**
- * The starter of a text-shaped directive (linear, Fitch), whose underline is
- * mandatory: the first non-blank line after the goal header must be the
- * `----`, and the starter — which may be empty — is everything after it.
- * Null with a `missing_proof_underline` diagnostic otherwise.
+ * The starter of a text-shaped directive (linear, Fitch, Montague): what the
+ * editor opens with, which may be empty. Under a goal its underline is
+ * mandatory, the first non-blank line after the header; a playground's is
+ * optional. Null with no body to have one, and with a
+ * `missing_proof_underline` diagnostic where the underline is missing.
  */
 export function requireStarterBody(
   block: DirectiveBlock,
-  header: TheoremHeader,
+  {
+    header,
+    playgroundBody,
+  }: Pick<ProofDirective, "header" | "playgroundBody">,
   diagnostics: CompilerDiagnostic[],
 ): StarterBody | null {
+  if (header === null) {
+    return playgroundBody === null
+      ? null
+      : (playgroundBody.starter ?? {
+          starterBody: "",
+          underlineIndex: block.bodyLines.length,
+        });
+  }
+
   const starter = extractStarterBody(block.bodyLines, header.headerIndex);
 
   if (starter === null) {
@@ -630,7 +683,7 @@ export function requireGoalFormula(
  * statement is whatever its proof proves (see `playground.ts`). A bare
  * `{playground}` means true.
  */
-export function parsePlaygroundAttribute(
+function parsePlaygroundAttribute(
   block: DirectiveBlock,
   diagnostics: CompilerDiagnostic[],
 ): boolean {
@@ -654,7 +707,7 @@ export function parsePlaygroundAttribute(
  * Three of the four proof directives take it; the Prawitz one does not, and
  * says why in its widget's `gate`.
  */
-export function parseAllowSorryAttribute(
+function parseAllowSorryAttribute(
   block: DirectiveBlock,
   diagnostics: CompilerDiagnostic[],
 ): boolean {
@@ -671,7 +724,7 @@ export function parseAllowSorryAttribute(
  * no declaration — nothing is appended to the theory until the proof has a
  * last line. Shaped like {@link TheoremHeader} so the starter readers take it.
  */
-export const PLAYGROUND_HEADER = {
+const PLAYGROUND_HEADER = {
   goalName: PLAYGROUND_GOAL_NAME,
   theoremDecl: "",
 } as const;
@@ -692,7 +745,7 @@ export interface PlaygroundBody {
  * `playground` and without a header is still `missing_theorem_header`, so a
  * typo'd header never turns an exercise into a playground.)
  */
-export function parsePlaygroundBody(
+function parsePlaygroundBody(
   block: DirectiveBlock,
   diagnostics: CompilerDiagnostic[],
 ): PlaygroundBody | null {
@@ -726,5 +779,177 @@ export function parsePlaygroundBody(
         .trim(),
       underlineIndex,
     },
+  };
+}
+
+/**
+ * A proof directive's attributes and goal, as written. Whatever is missing has
+ * been reported; {@link completeProofDirective} says whether enough is there
+ * to compile.
+ */
+export interface ProofDirective {
+  readonly allowSorry: boolean;
+  /** What `buildCompiledExercise` takes from the directive alone. */
+  readonly exercise: {
+    readonly exam: ReturnType<typeof parseExamAttribute>;
+    readonly feedback: ReturnType<typeof parseFeedbackAttribute>;
+    readonly nominalPoints: number;
+    readonly title: string | undefined;
+  };
+  /** The goal; null for a playground, or where the header is missing. */
+  readonly header: TheoremHeader | null;
+  readonly id: string | null;
+  readonly options: AufbauProofOptions;
+  /** A playground's body; null where the exercise states a goal. */
+  readonly playgroundBody: PlaygroundBody | null;
+  readonly theory: AufbauTheory | undefined;
+}
+
+/** A proof directive with everything a compile needs. */
+export interface CompleteProofDirective extends ProofDirective {
+  readonly id: string;
+  readonly promptLines: readonly string[];
+  /** What the starter is read against: the goal, or {@link PLAYGROUND_HEADER}. */
+  readonly scope: { readonly goalName: string; readonly theoremDecl: string };
+  readonly theory: AufbauTheory;
+}
+
+/**
+ * Read what every proof directive has: its attributes, of which `accepted`
+ * are the ones this type takes, and its goal header, or a playground's body.
+ * A type asks for anything else it needs before
+ * {@link completeProofDirective}, so that an author hears about every problem
+ * at once.
+ */
+export function readProofDirective(
+  block: DirectiveBlock,
+  context: Pick<ExerciseCompileContext, "diagnostics" | "resolveSystem">,
+  accepted: readonly string[],
+): ProofDirective {
+  const { diagnostics, resolveSystem } = context;
+  validateAttributes(block, accepted, diagnostics);
+
+  const id = requireAttribute(block, "id", diagnostics);
+  const theory =
+    requireSystem(block, resolveSystem, diagnostics) ?? undefined;
+  const nominalPoints = parsePoints(
+    block.attrs.points,
+    block.line,
+    diagnostics,
+  );
+  const exam = parseExamAttribute(block.attrs.exam, block.line, diagnostics);
+  const feedback = parseFeedbackAttribute(block, diagnostics);
+  const options = parseProofOptions(
+    block.attrs.options,
+    block.line,
+    diagnostics,
+  );
+  const playground = parsePlaygroundAttribute(block, diagnostics);
+  const allowSorry =
+    accepted.includes("allow-sorry") &&
+    parseAllowSorryAttribute(block, diagnostics);
+  const header = playground ? null : parseTheoremHeader(block, diagnostics);
+  const playgroundBody = playground
+    ? parsePlaygroundBody(block, diagnostics)
+    : null;
+
+  if (id !== null) {
+    validateExerciseId(block, id, diagnostics);
+  }
+
+  return {
+    allowSorry,
+    exercise: {
+      exam,
+      feedback,
+      nominalPoints,
+      title: block.attrs.title?.trim(),
+    },
+    header,
+    id,
+    options,
+    playgroundBody,
+    theory,
+  };
+}
+
+/**
+ * The directive, if it has an id, a theory, and a goal whose name the theory
+ * leaves free (or a playground's body); `null` after reporting what it lacks.
+ */
+export function completeProofDirective(
+  block: DirectiveBlock,
+  directive: ProofDirective,
+  diagnostics: CompilerDiagnostic[],
+): CompleteProofDirective | null {
+  const { header, id, playgroundBody, theory } = directive;
+  const promptLines = header?.promptLines ?? playgroundBody?.promptLines;
+
+  return id === null ||
+    theory === undefined ||
+    promptLines === undefined ||
+    !requireFreeGoalName(block, theory, header, diagnostics)
+    ? null
+    : {
+        ...directive,
+        id,
+        promptLines,
+        scope: header ?? PLAYGROUND_HEADER,
+        theory,
+      };
+}
+
+/**
+ * The goal as it is frozen beside the theory, for spreading into `publicData`:
+ * nothing for a playground, and `null` for a goal the theory's language
+ * refuses. Warns of the binders that displace something of the theory's.
+ */
+export function readProofGoal(
+  block: DirectiveBlock,
+  { header, theory }: CompleteProofDirective,
+  diagnostics: CompilerDiagnostic[],
+  shape?: { readonly sequent: boolean },
+): { readonly goalEngineDecl?: string } | null {
+  if (header === null) {
+    return {};
+  }
+
+  const line = block.bodyStartLine + header.headerIndex;
+
+  // The goal's binders shadow the theory's own lexicon for the length of the
+  // exercise (#253), which is how a rule schema is written and also how a
+  // letter quietly stops meaning what the author thinks. Warnings, so the
+  // author decides.
+  diagnostics.push(...goalBinderWarnings(theory, header, line));
+
+  // The goal is read the way the lines are (`goalEngineDeclaration`): the
+  // engine is handed what it can parse, and what it cannot is the author's
+  // to hear about here rather than the widget's to refuse.
+  return readGoalDeclaration(theory, header, line, diagnostics, shape);
+}
+
+/** The part of a proof's `publicData` the directive settles for every type. */
+export function proofDirectiveData({
+  allowSorry,
+  header,
+  options,
+  scope,
+  theory,
+}: CompleteProofDirective): {
+  readonly allowSorry?: true;
+  readonly goalDecl?: string;
+  readonly goalName: string;
+  readonly options: AufbauProofOptions;
+  readonly playground?: true;
+  readonly system: string;
+} {
+  return {
+    ...(header === null
+      ? { playground: true }
+      : { goalDecl: header.theoremDecl }),
+    ...(allowSorry ? { allowSorry: true } : {}),
+    goalName: scope.goalName,
+    options,
+    system: theory.name,
   };
 }

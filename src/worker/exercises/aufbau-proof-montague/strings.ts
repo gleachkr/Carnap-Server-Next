@@ -1,34 +1,20 @@
-import { buildProofEditorStrings } from "../../exercise-kit/proof/editor-strings";
-import {
-  buildProofEngineStrings,
-  buildRuleCitationStrings,
-} from "../../exercise-kit/proof/engine-strings";
+import { buildLineProofStrings } from "../../exercise-kit/proof/line-strings";
 import { placeholders, type Translator } from "../../i18n/translator";
-import { buildFormulaParserStrings } from "../../logic/specs/strings";
 
 /**
- * Interface text for the Montague proof widget: the shared proof-engine and
- * editor sets, the formula parser's complaints, and prose for every structural
- * problem the translator can report, which itself carries only a code. As in
+ * Interface text for the Montague proof widget: what every line-by-line
+ * editor says, and prose for every structural problem the translator can
+ * report, which itself carries only a code. As in
  * the Fitch strings, a placeholder is never wrapped in ASCII apostrophes,
  * which ICU would read as an escape; the student's text is quoted
  * typographically.
  */
 export function buildAufbauProofMontagueStrings(i18n: Translator) {
   return {
-    ...buildProofEngineStrings(i18n),
-    ...buildRuleCitationStrings(i18n),
-    ...buildProofEditorStrings(i18n),
+    ...buildLineProofStrings(i18n),
     ...buildMontagueDiagnosticStrings(i18n),
-    ...buildFormulaParserStrings(i18n),
     /** Accessible name of the editor. */
     "Montague proof editor": i18n.t("Montague proof editor"),
-    /** Fallback when a compiler diagnostic arrives with no readable message. */
-    "Error in the proof.": i18n.t("Error in the proof."),
-    /** Label on the goal row, before the sequent the student must derive. */
-    Prove: i18n.t("Prove"),
-    /** Accessible name of the read-only editor a marked proof is shown in. */
-    "Submitted proof": i18n.t("Submitted proof"),
     /** Help: the dialog's heading, and its accessible name. */
     "Using the Montague proof editor": i18n.t(
       "Using the Montague proof editor",

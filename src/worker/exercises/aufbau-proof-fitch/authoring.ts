@@ -4,33 +4,19 @@ import {
   COMMON_EXERCISE_ATTRIBUTES,
   type CompiledExercise,
   type DirectiveBlock,
-  parseExamAttribute,
-  parseFeedbackAttribute,
-  parsePoints,
-  requireAttribute,
-  validateAttributes,
-  validateExerciseId,
 } from "../../exercise-kit/authoring";
 import {
-  goalBinderWarnings,
-  PLAYGROUND_HEADER,
-  parseAllowSorryAttribute,
-  parsePlaygroundAttribute,
-  parsePlaygroundBody,
-  parseProofOptions,
-  parseTheoremHeader,
-  readGoalDeclaration,
-  requireFreeGoalName,
+  completeProofDirective,
+  lineStarterWarnings,
+  proofDirectiveData,
+  readProofDirective,
+  readProofGoal,
   requireProofNotations,
   requireStarterBody,
   starterFormulaReader,
-  starterLine,
   starterRuleReader,
-  unknownStarterRule,
-  unreadableStarterFormula,
 } from "../../exercise-kit/proof/authoring";
 import { theoryLanguageSource } from "../../exercise-kit/proof/formulas";
-import { requireSystem } from "../../exercise-kit/systems/theory";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
 import { ruleCitationShapes } from "./citations";
 import { fitchToAuf } from "./translate";
@@ -76,83 +62,28 @@ export async function compileAufbauProofFitch(
   block: DirectiveBlock,
   context: ExerciseCompileContext,
 ): Promise<CompiledExercise | null> {
-  const { diagnostics, renderOptions, resolveSystem } = context;
-  validateAttributes(block, AUFBAU_PROOF_FITCH_ATTRIBUTES, diagnostics);
-
-  const id = requireAttribute(block, "id", diagnostics);
-  const theory =
-    requireSystem(block, resolveSystem, diagnostics) ?? undefined;
-  const points = parsePoints(block.attrs.points, block.line, diagnostics);
-  const exam = parseExamAttribute(block.attrs.exam, block.line, diagnostics);
-  const feedback = parseFeedbackAttribute(block, diagnostics);
-  const options = parseProofOptions(
-    block.attrs.options,
-    block.line,
-    diagnostics,
+  const { diagnostics, renderOptions } = context;
+  const read = readProofDirective(
+    block,
+    context,
+    AUFBAU_PROOF_FITCH_ATTRIBUTES,
   );
-  const title = block.attrs.title?.trim();
-  const notations = requireProofNotations(block, theory, diagnostics);
-  const playground = parsePlaygroundAttribute(block, diagnostics);
-  const allowSorry = parseAllowSorryAttribute(block, diagnostics);
-  const header = playground ? null : parseTheoremHeader(block, diagnostics);
-  const playgroundBody = playground
-    ? parsePlaygroundBody(block, diagnostics)
-    : null;
+  const notations = requireProofNotations(block, read.theory, diagnostics);
+  const starter = requireStarterBody(block, read, diagnostics);
+  const directive = completeProofDirective(block, read, diagnostics);
 
-  if (id !== null) {
-    validateExerciseId(block, id, diagnostics);
-  }
-
-  // The goal header must be followed by a '----' underline; the starter Fitch
-  // proof (which may be empty) is everything after it. A playground has no
-  // header, and its underline is optional.
-  const starter =
-    header !== null
-      ? requireStarterBody(block, header, diagnostics)
-      : (playgroundBody?.starter ?? null);
-
-  if (header !== null && starter === null) {
+  if (directive === null || notations === null || starter === null) {
     return null;
   }
 
-  if (
-    id === null ||
-    theory === undefined ||
-    notations === null ||
-    (header === null && playgroundBody === null) ||
-    !requireFreeGoalName(block, theory, header, diagnostics)
-  ) {
-    return null;
-  }
-
+  const { scope, theory } = directive;
   const { assumptionRule, contextSymbol, sequentSymbol } = notations;
-  const promptLines =
-    header?.promptLines ?? playgroundBody?.promptLines ?? [];
-  /** What the starter is read against: the goal, or a playground's absence of one. */
-  const scope = header ?? PLAYGROUND_HEADER;
-  let goal: { readonly goalEngineDecl?: string } = {};
+  const goal = readProofGoal(block, directive, diagnostics, {
+    sequent: true,
+  });
 
-  if (header !== null) {
-    const goalLine = block.bodyStartLine + header.headerIndex;
-
-    // The goal's binders shadow the theory's own lexicon for the length of the
-    // exercise (#253), which is how a rule schema is written and also how a
-    // letter quietly stops meaning what the author thinks. Warnings, so the
-    // author decides.
-    diagnostics.push(...goalBinderWarnings(theory, header, goalLine));
-
-    // The goal is read the way the lines are (`goalEngineDeclaration`): the
-    // engine is handed what it can parse, and what it cannot is the author's
-    // to hear about here rather than the widget's to refuse.
-    const read = readGoalDeclaration(theory, header, goalLine, diagnostics, {
-      sequent: true,
-    });
-
-    if (read === null) {
-      return null;
-    }
-
-    goal = read;
+  if (goal === null) {
+    return null;
   }
 
   // The starter is the text the editor opens with, so a line the theory's
@@ -160,7 +91,7 @@ export async function compileAufbauProofFitch(
   // may be the exercise (gh #44), so the author is warned, not stopped. Read
   // it through the translator rather than line by line here, so the author's
   // warning and the student's squiggle come from one walk of the source.
-  if (starter !== null && starter.starterBody.length > 0) {
+  if (starter.starterBody.length > 0) {
     const translated = fitchToAuf(
       starter.starterBody,
       scope.goalName,
@@ -172,57 +103,31 @@ export async function compileAufbauProofFitch(
       starterRuleReader(theory, scope),
     );
 
-    for (const problem of translated.formulaProblems) {
-      diagnostics.push(
-        unreadableStarterFormula(
-          starterLine(block, starter, problem.sourceLine),
-          problem.formula,
-          problem.error,
-        ),
-      );
-    }
-
-    for (const problem of translated.ruleProblems) {
-      diagnostics.push(
-        unknownStarterRule(
-          starterLine(block, starter, problem.sourceLine),
-          problem.rule,
-        ),
-      );
-    }
+    diagnostics.push(...lineStarterWarnings(block, starter, translated));
   }
 
   const publicData: AufbauProofFitchPublicData = {
     assumptionRule,
     contextSymbol,
+    ...proofDirectiveData(directive),
     ...goal,
-    ...(header === null
-      ? { playground: true }
-      : { goalDecl: header.theoremDecl }),
-    ...(allowSorry ? { allowSorry: true } : {}),
-    goalName: scope.goalName,
-    options,
-    promptHtml: await renderMarkdownSource(promptLines.join("\n"), {
+    promptHtml: await renderMarkdownSource(directive.promptLines.join("\n"), {
       ...renderOptions,
       lineOffset: block.bodyStartLine - 1,
     }),
     sequentSymbol,
-    starterBody: starter?.starterBody ?? "",
-    system: theory.name,
+    starterBody: starter.starterBody,
   };
 
   return buildCompiledExercise({
+    ...directive.exercise,
     answerKind: AUFBAU_PROOF_FITCH_ANSWER_KIND,
     capabilities: AUFBAU_PROOF_FITCH_CAPABILITIES,
-    exam,
-    feedback,
-    id,
+    id: directive.id,
     kind: AUFBAU_PROOF_FITCH_KIND,
-    nominalPoints: points,
     privateData: {},
     publicData,
     render: AUFBAU_PROOF_FITCH_COMPONENT_METADATA,
     schemaVersion: AUFBAU_PROOF_FITCH_SCHEMA_VERSION,
-    title,
   });
 }

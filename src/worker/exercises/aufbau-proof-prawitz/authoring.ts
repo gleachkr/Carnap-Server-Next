@@ -9,23 +9,13 @@ import {
   COMMON_EXERCISE_ATTRIBUTES,
   type CompiledExercise,
   type DirectiveBlock,
-  parseExamAttribute,
-  parseFeedbackAttribute,
-  parsePoints,
-  requireAttribute,
-  validateAttributes,
-  validateExerciseId,
 } from "../../exercise-kit/authoring";
 import {
-  goalBinderWarnings,
+  completeProofDirective,
   optionalStarterBody,
-  PLAYGROUND_HEADER,
-  parsePlaygroundAttribute,
-  parsePlaygroundBody,
-  parseProofOptions,
-  parseTheoremHeader,
-  readGoalDeclaration,
-  requireFreeGoalName,
+  proofDirectiveData,
+  readProofDirective,
+  readProofGoal,
   requireGoalFormula,
   requireProofNotations,
   starterFormulaReader,
@@ -34,7 +24,6 @@ import {
   unknownStarterRule,
   unreadableStarterFormula,
 } from "../../exercise-kit/proof/authoring";
-import { requireSystem } from "../../exercise-kit/systems/theory";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
 import { parsePrawitzStarter } from "./parse";
 import type { PrawitzDiagnosticCode } from "./translate";
@@ -128,74 +117,29 @@ export async function compileAufbauProofPrawitz(
   block: DirectiveBlock,
   context: ExerciseCompileContext,
 ): Promise<CompiledExercise | null> {
-  const { diagnostics, renderOptions, resolveSystem } = context;
-  validateAttributes(block, AUFBAU_PROOF_PRAWITZ_ATTRIBUTES, diagnostics);
-
-  const id = requireAttribute(block, "id", diagnostics);
-  const theory =
-    requireSystem(block, resolveSystem, diagnostics) ?? undefined;
-  const points = parsePoints(block.attrs.points, block.line, diagnostics);
-  const exam = parseExamAttribute(block.attrs.exam, block.line, diagnostics);
-  const feedback = parseFeedbackAttribute(block, diagnostics);
-  const options = parseProofOptions(
-    block.attrs.options,
-    block.line,
-    diagnostics,
+  const { diagnostics, renderOptions } = context;
+  const read = readProofDirective(
+    block,
+    context,
+    AUFBAU_PROOF_PRAWITZ_ATTRIBUTES,
   );
-  const notations = requireProofNotations(block, theory, diagnostics);
-  const title = block.attrs.title?.trim();
-  const playground = parsePlaygroundAttribute(block, diagnostics);
-  const header = playground ? null : parseTheoremHeader(block, diagnostics);
-  const playgroundBody = playground
-    ? parsePlaygroundBody(block, diagnostics)
-    : null;
+  const notations = requireProofNotations(block, read.theory, diagnostics);
+  const goalStated = requireGoalFormula(block, read.header, diagnostics);
+  const directive = completeProofDirective(block, read, diagnostics);
 
-  if (id !== null) {
-    validateExerciseId(block, id, diagnostics);
-  }
-
-  const goalStated = requireGoalFormula(block, header, diagnostics);
-
-  if (
-    id === null ||
-    theory === undefined ||
-    notations === null ||
-    (header === null && playgroundBody === null) ||
-    !goalStated ||
-    !requireFreeGoalName(block, theory, header, diagnostics)
-  ) {
+  if (directive === null || notations === null || !goalStated) {
     return null;
   }
 
+  const { header, playgroundBody, scope, theory } = directive;
   const { assumptionRule, contextSymbol, sequentSpellings, sequentSymbol } =
     notations;
-  const promptLines =
-    header?.promptLines ?? playgroundBody?.promptLines ?? [];
-  /** What the starter is read against: the goal, or a playground's absence of one. */
-  const scope = header ?? PLAYGROUND_HEADER;
-  let goal: { readonly goalEngineDecl?: string } = {};
+  const goal = readProofGoal(block, directive, diagnostics, {
+    sequent: true,
+  });
 
-  if (header !== null) {
-    const goalLine = block.bodyStartLine + header.headerIndex;
-
-    // The goal's binders shadow the theory's own lexicon for the length of the
-    // exercise (#253), which is how a rule schema is written and also how a
-    // letter quietly stops meaning what the author thinks. Warnings, so the
-    // author decides.
-    diagnostics.push(...goalBinderWarnings(theory, header, goalLine));
-
-    // The goal is read the way the lines are (`goalEngineDeclaration`): the
-    // engine is handed what it can parse, and what it cannot is the author's
-    // to hear about here rather than the widget's to refuse.
-    const read = readGoalDeclaration(theory, header, goalLine, diagnostics, {
-      sequent: true,
-    });
-
-    if (read === null) {
-      return null;
-    }
-
-    goal = read;
+  if (goal === null) {
+    return null;
   }
 
   // An optional `----` + starter body pre-populates the editor. A starter that
@@ -277,34 +221,26 @@ export async function compileAufbauProofPrawitz(
   const publicData: AufbauProofPrawitzPublicData = {
     assumptionRule,
     contextSymbol,
+    ...proofDirectiveData(directive),
     ...goal,
-    ...(header === null
-      ? { playground: true }
-      : { goalDecl: header.theoremDecl }),
     goalFormula: header?.goalFormula ?? "",
-    goalName: scope.goalName,
-    options,
-    promptHtml: await renderMarkdownSource(promptLines.join("\n"), {
+    promptHtml: await renderMarkdownSource(directive.promptLines.join("\n"), {
       ...renderOptions,
       lineOffset: block.bodyStartLine - 1,
     }),
     sequentSymbol,
     ...(starterTree === undefined ? {} : { starterTree }),
-    system: theory.name,
   };
 
   return buildCompiledExercise({
+    ...directive.exercise,
     answerKind: AUFBAU_PROOF_PRAWITZ_ANSWER_KIND,
     capabilities: AUFBAU_PROOF_PRAWITZ_CAPABILITIES,
-    exam,
-    feedback,
-    id,
+    id: directive.id,
     kind: AUFBAU_PROOF_PRAWITZ_KIND,
-    nominalPoints: points,
     privateData: {},
     publicData,
     render: AUFBAU_PROOF_PRAWITZ_COMPONENT_METADATA,
     schemaVersion: AUFBAU_PROOF_PRAWITZ_SCHEMA_VERSION,
-    title,
   });
 }

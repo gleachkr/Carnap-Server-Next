@@ -2,8 +2,8 @@ import { placeholders, type Translator } from "../../i18n/translator";
 import { buildExerciseHelpStrings } from "../help-strings";
 
 /**
- * The text the two CodeMirror proof editors — linear `.auf` and Fitch — share
- * around their usage instructions: the help dialog's frame, the key rows both
+ * The text the CodeMirror proof editors (linear `.auf`, Fitch, Montague) share
+ * around their usage instructions: the help dialog's frame, the key rows all
  * list, the paragraph on reading the verdict and the problems, and
  * CodeMirror's own problem panel (`openLintPanel`), whose phrases are handed
  * in through `EditorState.phrases` (see `client/components/proof-editor.ts`).

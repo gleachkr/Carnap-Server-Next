@@ -15,92 +15,46 @@
  * re-verifies it against the same frozen mm0 (the compiler here is an untrusted
  * convenience; the server-side verifier is the arbiter).
  *
- * Two diagnostic sources feed the same CodeMirror lint layer: `fitchToAuf`'s
- * structural problems (bad indentation, unknown references) map straight to the
- * offending source line, and the compiler's problems — reported as byte spans
- * into the generated `.auf` — are mapped back through the translator's
- * `lineSpans` to the Fitch line that produced them.
- *
- * The debounce, the superseding compile, the certificate and the submit gate
- * are `./proof-element.ts`, shared with the other three proof widgets; the
- * chrome and lint helpers are `./proof-editor.ts`, shared with the linear
- * editor.
+ * What every line-by-line proof editor does is `./line-proof-element.ts`; the
+ * translation, the scope-lines, and the words are here.
  */
 
-import {
-  defaultKeymap,
-  deleteCharBackwardStrict,
-  history,
-  historyKeymap,
-} from "@codemirror/commands";
-import type { Diagnostic } from "@codemirror/lint";
-import { EditorState, Facet, RangeSetBuilder } from "@codemirror/state";
+import { type Extension, Facet, RangeSetBuilder } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
-  EditorView,
-  keymap,
-  lineNumbers,
+  type EditorView,
+  type KeyBinding,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
-import type {
-  ProofFormulaReader,
-  ProofRuleReader,
-} from "../../worker/exercise-kit/proof/formulas";
-import {
-  ENGINE_RULE,
-  ENGINE_TEXT,
-  proofFormulaReader,
-  proofFormulaTidier,
-  proofRuleReader,
-  proofTheoryText,
-} from "../../worker/exercise-kit/proof/formulas";
-import goalStyles from "../../worker/exercise-kit/proof/goal.css" with {
-  type: "text",
-};
-import { goalText } from "../../worker/exercise-kit/proof/goal-row";
-import type { PlaygroundGoal } from "../../worker/exercise-kit/proof/playground";
-import {
-  playgroundGoal,
-  playgroundTheoryText,
-} from "../../worker/exercise-kit/proof/playground";
+import type { ProofRuleReader } from "../../worker/exercise-kit/proof/formulas";
+import { ENGINE_RULE } from "../../worker/exercise-kit/proof/formulas";
 import { ruleCitationShapes } from "../../worker/exercises/aufbau-proof-fitch/citations";
 import {
   type AufbauProofFitchStringId,
   FITCH_DIAGNOSTIC_MESSAGES,
 } from "../../worker/exercises/aufbau-proof-fitch/strings";
 import {
+  type FitchDiagnostic,
   fitchFormulaSpan,
   fitchScopeGeometry,
   fitchToAuf,
   type RuleCitationShape,
+  type TranslatedFitchProof,
 } from "../../worker/exercises/aufbau-proof-fitch/translate";
 import {
+  type AufbauProofFitchPublicData,
   DEFAULT_ASSUMPTION_RULE,
   DEFAULT_CONTEXT_SYMBOL,
   DEFAULT_SEQUENT_SYMBOL,
   isAufbauProofFitchPublicData,
 } from "../../worker/exercises/aufbau-proof-fitch/types";
-import { byteToCharIndex, type CompileDiagnostic } from "../proof-compiler";
 import { register } from "./base";
-import shadowStyles from "./carnap-aufbau-proof-fitch-v1.css" with {
+import fitchStyles from "./carnap-aufbau-proof-fitch-v1.css" with {
   type: "text",
 };
-import {
-  clamp,
-  mountProofEditor,
-  mountProofEditorHelp,
-  type ProofDiagnostic,
-  type ProofEditorChrome,
-  problemKeys,
-  showCompileFailure,
-  showDiagnostics,
-  tidyFormulaLines,
-} from "./proof-editor";
-import editorStyles from "./proof-editor.css" with { type: "text" };
-import { ProofExerciseElement } from "./proof-element";
-import { problemText } from "./proof-problem";
+import { EXACT_BACKSPACE, LineProofElement } from "./line-proof-element";
 
 /** Left gutter (CSS px) before the outermost scope-line; the bars themselves
  * sit at the student's own indentation columns, not at a fixed per-depth step. */
@@ -119,15 +73,6 @@ const TICK_OVERHANG_CHARS = 3;
  * divider tone. An author's `:::style` sets `--exercise-scope-line`.
  */
 const SCOPE_COLOR = "var(--_scope-line)";
-
-/** Whether the source has a problem of any kind, so nothing should compile. */
-function unreadable(translation: ReturnType<typeof fitchToAuf>): boolean {
-  return (
-    translation.diagnostics.length > 0 ||
-    translation.formulaProblems.length > 0 ||
-    translation.ruleProblems.length > 0
-  );
-}
 
 /** Code-point length — so a formula's astral glyphs count as one monospace cell. */
 function cellWidth(text: string): number {
@@ -289,301 +234,41 @@ const scopeGuides = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
-const SHADOW_STYLES = [editorStyles, shadowStyles, goalStyles].join("\n");
-
-class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
-  /** The frozen theory: with the goal appended for an ordinary exercise, and
-   *  bare for a playground, whose goal is appended per compile. */
-  private theory: { readonly mm0: string; readonly source: string | null } = {
-    mm0: "",
-    source: null,
-  };
-  /** A playground derives its goal from the proof's last line; see
-   *  `exercise-kit/proof/playground.ts`. */
-  private playground = false;
-  /** The goal the last translation derived (playground only). */
-  private goal: PlaygroundGoal | null = null;
-  /** Rewrites the goal row, which in a playground follows the proof. */
-  private showGoal: ProofEditorChrome["showGoal"] | null = null;
-  /** Reads a typed line in the theory's language; passes text through where
-   *  the exercise was frozen without one. See `exercise-kit/proof/formulas.ts`. */
-  private readFormula: ProofFormulaReader = ENGINE_TEXT;
-  /** Cited rule name to the engine's, from the theory's `@syntax alias` lines. */
-  private readRule: ProofRuleReader = ENGINE_RULE;
+class AufbauProofFitch extends LineProofElement<
+  AufbauProofFitchStringId,
+  AufbauProofFitchPublicData,
+  TranslatedFitchProof
+> {
+  protected readonly answerField = "fitchText";
+  protected readonly styles = fitchStyles;
   /** How each rule's citation names its premises, derived from the theory's
    *  own rule signatures. See `aufbau-proof-fitch/citations.ts`. */
   private citationShapes: ReadonlyMap<string, RuleCitationShape> = new Map();
-  private goalName = "";
   private assumptionRule = DEFAULT_ASSUMPTION_RULE;
   /** The theory's turnstile; artifacts compiled before `sequent=` existed have
    *  no `sequentSymbol`, so this default stands in for them. */
   private sequentSymbol = DEFAULT_SEQUENT_SYMBOL;
   /** The theory's context separator, on the same terms as `sequentSymbol`. */
   private contextSymbol = DEFAULT_CONTEXT_SYMBOL;
-  private editor: EditorView | null = null;
-  private proofText = "";
-  private fitchText = "";
 
-  protected enhance(): void {
-    const root = this.shadowRoot;
-    const data = this.publicData;
+  protected readData(data: unknown): AufbauProofFitchPublicData | null {
+    return isAufbauProofFitchPublicData(data) ? data : null;
+  }
 
-    if (root === null) {
-      // No Declarative Shadow Root (no DSD support): the inert SSR view stands.
-      return;
-    }
-
-    // A submitted proof shown read-only: upgrade it to a read-only CodeMirror
-    // that draws the same scope-lines as the interactive editor. The mode comes
-    // from the hydration payload, as it does for every widget; markup with no
-    // payload at all falls through to the check below and stays inert.
-    if (this.mode === "review") {
-      this.enhanceReview(root);
-      return;
-    }
-
-    // Without valid data there is nothing to enhance; the inert SSR view stands.
-    if (!isAufbauProofFitchPublicData(data)) {
-      return;
-    }
-
-    const theory = proofTheoryText(data);
-    this.theory = theory;
-    this.playground = data.playground === true;
-    this.allowSorry = data.allowSorry === true;
-    this.readFormula = proofFormulaReader(
-      theory.source,
-      "sentence",
-      data.goalName,
-    );
-    this.citationShapes = ruleCitationShapes(theory.source);
-    this.readRule = proofRuleReader(theory.source);
-    this.readRules(theory.source, "fitch");
-    this.goalName = data.goalName;
+  protected prepare(
+    data: AufbauProofFitchPublicData,
+    source: string | null,
+  ): void {
+    this.citationShapes = ruleCitationShapes(source);
+    this.readRules(source, "fitch");
     this.assumptionRule = data.assumptionRule;
-    if (typeof data.sequentSymbol === "string" && data.sequentSymbol !== "") {
-      this.sequentSymbol = data.sequentSymbol;
-    }
-    if (typeof data.contextSymbol === "string" && data.contextSymbol !== "") {
-      this.contextSymbol = data.contextSymbol;
-    }
-
-    // A playground's row says what the proof *proves*, and follows the proof.
-    const chrome = mountProofEditor(
-      root,
-      SHADOW_STYLES,
-      this.playground
-        ? this.playgroundGoalRow(this.theory.source, null)
-        : {
-            label: this.t("Prove"),
-            statement: goalText(theory, this.goalName),
-          },
-    );
-    if (chrome === null) {
-      return;
-    }
-    this.showGoal = chrome.showGoal;
-
-    const tidy = proofFormulaTidier(theory.source, "sentence", data.goalName);
-    const prior = this.priorAnswer as { fitchText?: unknown } | null;
-    const initialText =
-      prior !== null && typeof prior.fitchText === "string"
-        ? prior.fitchText
-        : data.starterBody;
-
-    this.editor = new EditorView({
-      parent: chrome.host,
-      root: root,
-      state: EditorState.create({
-        doc: initialText,
-        extensions: [
-          lineNumbers(),
-          history(),
-          keymap.of([
-            // Backspace deletes exactly one character, even in the leading
-            // whitespace. CodeMirror's default swallows a whole indent unit
-            // there, which assumes indentation comes in fixed steps — here it
-            // does not: any deeper indent opens a subproof, so a single space
-            // is a meaningful edit. With the default binding, a student who
-            // indents a line sitting one space in, sees it become a
-            // sub-subproof's assumption, and reaches for Backspace to take it
-            // back gets both spaces removed and the line thrown out to the
-            // margin.
-            {
-              key: "Backspace",
-              run: deleteCharBackwardStrict,
-              shift: deleteCharBackwardStrict,
-            },
-            ...defaultKeymap,
-            ...historyKeymap,
-          ]),
-          EditorView.lineWrapping,
-          // CodeMirror's editable surface is a `role="textbox"` with no name of
-          // its own, so without this the student tabs into an unlabelled box.
-          EditorView.contentAttributes.of({
-            "aria-label": this.t("Fitch proof editor"),
-          }),
-          // Where feedback withholds the squiggles there is nothing to step
-          // to, and an F8 that said "No errors." would be a verdict.
-          this.showsDetail
-            ? problemKeys((id, values) => this.t(id, values), chrome.problems)
-            : [],
-          tidy === null ? [] : tidyFormulaLines(fitchFormulaSpan, tidy),
-          assumptionRuleFacet.of(this.assumptionRule),
-          ruleReaderFacet.of(this.readRule),
-          scopeGuides,
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              this.onDocChanged();
-            }
-          }),
-        ],
-      }),
-    });
-
-    this.fitchText = initialText;
-    this.proofText = this.translateFitch(initialText).proofText;
-    mountProofEditorHelp(
-      this,
-      root,
-      (id) => this.t(id),
-      {
-        intro: [
-          this.t(
-            "Write one step per line: the formula, a colon, then the rule and the lines it cites, as in Q :→E 1 2. Cite a subproof by its range of lines, as in 2-4.",
-          ),
-          this.t(
-            "Indent an assumption to open a subproof. The lines indented with it are inside it; the first line further out closes it, and can cite it.",
-          ),
-        ],
-        tidy: tidy !== null,
-        title: this.t("Using the Fitch proof editor"),
-      },
-      this.showsDetail,
-    );
-    this.gateSubmit((event) => this.gate(event));
-    // JS owns the widget now; the SSR markup's "still loading" flag would
-    // otherwise stand for the life of the page.
-    chrome.container.removeAttribute("aria-busy");
-    this.dataset.enhanced = "true";
-    this.syncAnswer();
-    this.setMark("working");
-    this.scheduleCompile();
+    this.sequentSymbol = data.sequentSymbol || DEFAULT_SEQUENT_SYMBOL;
+    this.contextSymbol = data.contextSymbol || DEFAULT_CONTEXT_SYMBOL;
   }
 
-  /**
-   * Upgrade the read-only review markup: swap the inert `<pre>` source for a
-   * non-editable CodeMirror carrying only the scope-line decorations (no
-   * translate/compile/lint — the verdict is already recorded). The submitted
-   * Fitch text is read back from the `<pre>` (its `textContent` is the decoded
-   * source) and the assumption rule from `data-assumption-rule`, so the boxes
-   * split exactly where the interactive editor's would.
-   */
-  private enhanceReview(root: ShadowRoot): void {
-    const source = root.querySelector<HTMLElement>(".proof-source");
-    if (source === null) {
-      return;
-    }
-    const fitchText = source.textContent ?? "";
-    const assumptionRule =
-      this.getAttribute("data-assumption-rule") || DEFAULT_ASSUMPTION_RULE;
-    // The theory is not on this page; what the boxes need from it is which
-    // spellings mean the assumption rule, and the server lists those.
-    const spellings = new Set(
-      (this.getAttribute("data-assumption-spellings") ?? "")
-        .split(/\s+/)
-        .filter((one) => one.length > 0),
-    );
-    const readRule: ProofRuleReader = (cited) =>
-      spellings.has(cited) ? assumptionRule : cited;
-
-    const style = document.createElement("style");
-    style.textContent = SHADOW_STYLES;
-    root.appendChild(style);
-
-    const host = document.createElement("div");
-    host.className = "proof-editor";
-    source.replaceWith(host);
-
-    new EditorView({
-      parent: host,
-      root: root,
-      state: EditorState.create({
-        doc: fitchText,
-        extensions: [
-          lineNumbers(),
-          EditorView.lineWrapping,
-          EditorView.editable.of(false),
-          EditorState.readOnly.of(true),
-          EditorView.contentAttributes.of({
-            "aria-label": this.t("Submitted proof"),
-          }),
-          assumptionRuleFacet.of(assumptionRule),
-          ruleReaderFacet.of(readRule),
-          scopeGuides,
-        ],
-      }),
-    });
-
-    this.dataset.enhanced = "true";
-  }
-
-  protected getAnswer(): unknown {
-    return {
-      fitchText: this.fitchText,
-      ...(this.goal === null ? {} : { goal: this.goal }),
-      mmb: this.mmb,
-      proofText: this.proofText,
-    };
-  }
-
-  /**
-   * What this translation compiles against: the frozen text, or — in a
-   * playground — the frozen text plus the goal the translation's last line
-   * makes. `null` when there is nothing to compile: a playground with no
-   * lines yet, or one whose statement's variables the theory cannot name
-   * (the mark says so). Updates the goal row and the answer's goal as a side
-   * effect, since every caller wants both kept in step.
-   */
-  private compileTheory(
-    translation: ReturnType<typeof fitchToAuf>,
-  ): string | null {
-    if (!this.playground) {
-      return this.theory.mm0;
-    }
-
-    const goal =
-      translation.statement === null
-        ? null
-        : playgroundGoal(this.theory.source, translation.statement);
-    this.goal = goal;
-
-    this.showGoal?.(this.playgroundGoalRow(this.theory.source, goal));
-
-    if (goal === null) {
-      if (translation.statement !== null) {
-        this.setMark(
-          "error",
-          this.t("Could not work out what the last line states."),
-        );
-      }
-      return null;
-    }
-
-    return playgroundTheoryText(this.theory, goal).mm0;
-  }
-
-  protected override hasWrittenWork(): boolean {
-    return this.currentText().trim().length > 0;
-  }
-
-  private currentText(): string {
-    return this.editor?.state.doc.toString() ?? "";
-  }
-
-  private translateFitch(fitchText: string): ReturnType<typeof fitchToAuf> {
+  protected translateProof(text: string): TranslatedFitchProof {
     return fitchToAuf(
-      fitchText,
+      text,
       this.goalName,
       this.assumptionRule,
       this.sequentSymbol,
@@ -594,227 +279,69 @@ class AufbauProofFitch extends ProofExerciseElement<AufbauProofFitchStringId> {
     );
   }
 
-  private onDocChanged(): void {
-    this.fitchText = this.currentText();
-    const translation = this.translateFitch(this.fitchText);
-    this.proofText = translation.proofText;
-    // Reflect the new source immediately; the certificate follows once it
-    // compiles.
-    this.forgetVerdict();
-    this.syncAnswer();
-
-    if (unreadable(translation)) {
-      // Structural problems, a formula the language refused, or a rule the
-      // theory does not have: show them straight away, don't compile.
-      this.cancelCompile();
-      this.setMark(this.notYetMark());
-      this.applyStructuralDiagnostics(translation);
-      return;
-    }
-
-    this.setMark("working");
-    this.scheduleCompile();
+  protected formulaSpan(line: string) {
+    return fitchFormulaSpan(line);
   }
 
-  protected async compile(): Promise<void> {
-    const fitchText = this.currentText();
-    const translation = this.translateFitch(fitchText);
-    this.fitchText = fitchText;
-    this.proofText = translation.proofText;
-
-    if (unreadable(translation)) {
-      this.cancelCompile();
-      this.mmb = "";
-      this.setMark(this.notYetMark());
-      this.applyStructuralDiagnostics(translation);
-      this.syncAnswer();
-      return;
-    }
-
-    const mm0 = this.compileTheory(translation);
-
-    // Nothing to compile: an empty playground, or one with no derivable goal.
-    if (mm0 === null) {
-      this.cancelCompile();
-      this.mmb = "";
-      if (translation.statement === null) {
-        this.setMark("idle");
-      }
-      this.applyCompilerDiagnostics([], translation);
-      this.syncAnswer();
-      return;
-    }
-
-    const run = await this.runCompiler(mm0, translation.proofText);
-    if (run === null) {
-      return;
-    }
-    if (run.kind === "unavailable") {
-      this.setMark("error", this.t("Could not load the proof engine."));
-      return;
-    }
-    if (run.kind === "unreadable") {
-      this.setMark(this.notYetMark());
-      if (this.editor !== null) {
-        showCompileFailure(
-          this.editor,
-          this.showsDetail
-            ? this.t(
-                "The proof engine couldn't read this proof — check for unexpected characters.",
-              )
-            : null,
-        );
-      }
-      this.syncAnswer();
-      return;
-    }
-
-    // The verdict lives on the action bar's correctness mark; specific problems
-    // surface inline as editor squiggles with hover detail (empty on success —
-    // this clears them). A proof not yet done — its last line not the goal, a
-    // subproof still open at the end — is said by the mark alone. An admitted
-    // proof also gets the status line: the mark says nothing, and what it is
-    // not saying deserves a sentence.
-    this.setMark(this.verdictMark(run.verdict));
-    this.applyCompilerDiagnostics(
-      this.drawnProblems(run.verdict.problems),
-      translation,
-    );
-    this.setCheckStatus(this.admittedStatus());
-    this.syncAnswer();
+  protected structuralMessage({ code, params }: FitchDiagnostic): string {
+    return this.t(FITCH_DIAGNOSTIC_MESSAGES[code], params);
   }
 
-  /** The char range of source line `sourceLine` (0-based) in the editor doc. */
-  private lineRange(sourceLine: number): { from: number; to: number } {
-    const doc = this.editor?.state.doc;
-    if (doc === undefined) {
-      return { from: 0, to: 0 };
-    }
-    const lineNumber = clamp(sourceLine + 1, 1, doc.lines);
-    const line = doc.line(lineNumber);
-    return { from: line.from, to: line.to };
+  protected editorLabel(): string {
+    return this.t("Fitch proof editor");
+  }
+
+  protected editorHelp() {
+    return {
+      intro: [
+        this.t(
+          "Write one step per line: the formula, a colon, then the rule and the lines it cites, as in Q :→E 1 2. Cite a subproof by its range of lines, as in 2-4.",
+        ),
+        this.t(
+          "Indent an assumption to open a subproof. The lines indented with it are inside it; the first line further out closes it, and can cite it.",
+        ),
+      ],
+      title: this.t("Using the Fitch proof editor"),
+    };
+  }
+
+  protected override editorKeys(): readonly KeyBinding[] {
+    return [EXACT_BACKSPACE];
+  }
+
+  protected override editorDrawing(): Extension {
+    return scopeLines(this.assumptionRule, this.readRule);
   }
 
   /**
-   * Everything wrong with the source before the compiler has seen it: the
-   * translator's structural problems, underlined across their whole line, the
-   * language's refusals, underlined from the character that broke the
-   * formula, and citations of a rule the theory does not have, under the
-   * name. A structural code is worded from this widget's own map; a refusal
-   * arrives already worded by the parser, as a template plus its values, so
-   * it goes through the same `t` by a different route.
+   * The scope-lines, from what the server left on the element: the theory is
+   * not on a review's page, and what the boxes need from it is the assumption
+   * rule and which spellings mean it, so they split where the live editor's
+   * would.
    */
-  private applyStructuralDiagnostics(
-    translation: ReturnType<typeof fitchToAuf>,
-  ): void {
-    const editor = this.editor;
-    if (editor === null) {
-      return;
-    }
-    if (!this.showsDetail) {
-      showDiagnostics(editor, []);
-      return;
-    }
-
-    const diagnostics: Diagnostic[] = translation.diagnostics.map(
-      (problem) => {
-        const range = this.lineRange(problem.sourceLine);
-        return {
-          from: range.from,
-          message: this.t(
-            FITCH_DIAGNOSTIC_MESSAGES[problem.code],
-            problem.params,
-          ),
-          severity: "error" as const,
-          to: Math.max(range.to, range.from + 1),
-        };
-      },
+  protected override reviewDrawing(): Extension {
+    const assumptionRule =
+      this.getAttribute("data-assumption-rule") || DEFAULT_ASSUMPTION_RULE;
+    const spellings = new Set(
+      (this.getAttribute("data-assumption-spellings") ?? "")
+        .split(/\s+/)
+        .filter((one) => one.length > 0),
     );
-
-    for (const problem of translation.formulaProblems) {
-      const range = this.lineRange(problem.sourceLine);
-      // The parser counts from the formula's first character; the formula
-      // starts `column` characters into its line. Clamped because a caret at
-      // the very end of a formula would otherwise sit past the line.
-      const at = clamp(
-        range.from + problem.column + problem.error.position,
-        range.from,
-        Math.max(range.to - 1, range.from),
-      );
-      diagnostics.push({
-        from: at,
-        message: this.t(problem.error.message, problem.error.params),
-        severity: "error",
-        to: Math.max(range.to, at + 1),
-      });
-    }
-
-    for (const problem of translation.ruleProblems) {
-      const range = this.lineRange(problem.sourceLine);
-      const at = clamp(range.from + problem.column, range.from, range.to);
-      diagnostics.push({
-        from: at,
-        message: this.t("There is no rule called “{rule}”.", {
-          rule: problem.rule,
-        }),
-        severity: "error",
-        to: Math.min(Math.max(at + problem.rule.length, at + 1), range.to),
-      });
-    }
-
-    showDiagnostics(editor, diagnostics);
+    return scopeLines(assumptionRule, (cited) =>
+      spellings.has(cited) ? assumptionRule : cited,
+    );
   }
+}
 
-  /**
-   * Translate the compiler's diagnostics (UTF-8 byte spans into the generated
-   * `.auf`) back onto the Fitch source: find the generated line the span falls
-   * in, then underline the source line that produced it (via the translator's
-   * `lineSpans`). Spans that land outside any line fall back to line 0.
-   */
-  private applyCompilerDiagnostics(
-    problems: readonly CompileDiagnostic[],
-    translation: ReturnType<typeof fitchToAuf>,
-  ): void {
-    const editor = this.editor;
-    if (editor === null) {
-      return;
-    }
-
-    if (!this.showsDetail) {
-      showDiagnostics(editor, []);
-      return;
-    }
-
-    const diagnostics: ProofDiagnostic[] = [];
-
-    for (const problem of problems) {
-      const said = this.problemOf(problem, this.t("Error in the proof."));
-
-      let sourceLine = 0;
-      if (problem.spanStart !== undefined) {
-        const charStart = byteToCharIndex(
-          translation.proofText,
-          problem.spanStart,
-        );
-        const span = translation.lineSpans.find(
-          (candidate) =>
-            charStart >= candidate.from && charStart <= candidate.to,
-        );
-        sourceLine = span?.sourceLine ?? 0;
-      }
-
-      const range = this.lineRange(sourceLine);
-      diagnostics.push({
-        from: range.from,
-        message: problemText(said),
-        problem: said,
-        severity: problem.severity,
-        to: Math.max(range.to, range.from + 1),
-      });
-    }
-
-    showDiagnostics(editor, diagnostics);
-  }
+function scopeLines(
+  assumptionRule: string,
+  readRule: ProofRuleReader,
+): Extension {
+  return [
+    assumptionRuleFacet.of(assumptionRule),
+    ruleReaderFacet.of(readRule),
+    scopeGuides,
+  ];
 }
 
 register("carnap-aufbau-proof-fitch", AufbauProofFitch);

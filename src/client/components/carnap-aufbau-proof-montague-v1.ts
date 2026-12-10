@@ -20,20 +20,12 @@
  * indentation, indenting one step further after a Show line, since the line
  * after a Show line opens its box.
  *
- * The debounce, the compile, the certificate and the submit gate are
- * `./proof-element.ts`; the chrome and lint helpers are `./proof-editor.ts`.
+ * What every line-by-line proof editor does is `./line-proof-element.ts`.
  */
 
 import {
-  defaultKeymap,
-  deleteCharBackwardStrict,
-  history,
-  historyKeymap,
-} from "@codemirror/commands";
-import type { Diagnostic } from "@codemirror/lint";
-import {
   EditorSelection,
-  EditorState,
+  type Extension,
   Facet,
   RangeSetBuilder,
   StateEffect,
@@ -42,34 +34,12 @@ import {
 import {
   Decoration,
   type DecorationSet,
-  EditorView,
-  keymap,
-  lineNumbers,
+  type EditorView,
+  type KeyBinding,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
-import type {
-  ProofFormulaReader,
-  ProofRuleReader,
-} from "../../worker/exercise-kit/proof/formulas";
-import {
-  ENGINE_RULE,
-  ENGINE_TEXT,
-  goalContextText,
-  proofFormulaReader,
-  proofFormulaTidier,
-  proofRuleReader,
-  proofTheoryText,
-} from "../../worker/exercise-kit/proof/formulas";
-import goalStyles from "../../worker/exercise-kit/proof/goal.css" with {
-  type: "text",
-};
-import { goalText } from "../../worker/exercise-kit/proof/goal-row";
-import type { PlaygroundGoal } from "../../worker/exercise-kit/proof/playground";
-import {
-  playgroundGoal,
-  playgroundTheoryText,
-} from "../../worker/exercise-kit/proof/playground";
+import { goalContextText } from "../../worker/exercise-kit/proof/formulas";
 import { PROOF_HEADER_SEPARATOR } from "../../worker/exercise-kit/proof/proof-text";
 import { montagueBoxRules } from "../../worker/exercises/aufbau-proof-montague/box-rules";
 import {
@@ -87,13 +57,18 @@ import type { AufbauProofMontagueStringId } from "../../worker/exercises/aufbau-
 import {
   isShowLine,
   type MontagueBoxRules,
+  type MontagueDiagnostic,
   type MontagueLineSpan,
   type MontagueNotations,
   montagueBoxGeometry,
   montagueFormulaSpan,
   montagueToAuf,
+  type TranslatedMontagueProof,
 } from "../../worker/exercises/aufbau-proof-montague/translate";
-import { isAufbauProofMontaguePublicData } from "../../worker/exercises/aufbau-proof-montague/types";
+import {
+  type AufbauProofMontaguePublicData,
+  isAufbauProofMontaguePublicData,
+} from "../../worker/exercises/aufbau-proof-montague/types";
 import { pageDiagnosisEngine } from "../montague-diagnosis";
 import {
   byteToCharIndex,
@@ -101,23 +76,16 @@ import {
   isUnfinished,
 } from "../proof-compiler";
 import { register } from "./base";
-import shadowStyles from "./carnap-aufbau-proof-montague-v1.css" with {
+import montagueStyles from "./carnap-aufbau-proof-montague-v1.css" with {
   type: "text",
 };
 import {
-  clamp,
-  mountProofEditor,
-  mountProofEditorHelp,
-  type ProofDiagnostic,
-  type ProofEditorChrome,
-  problemKeys,
-  showCompileFailure,
-  showDiagnostics,
-  tidyFormulaLines,
-} from "./proof-editor";
-import editorStyles from "./proof-editor.css" with { type: "text" };
-import { type CompileRun, ProofExerciseElement } from "./proof-element";
-import { problemText } from "./proof-problem";
+  EXACT_BACKSPACE,
+  type LineCheck,
+  LineProofElement,
+} from "./line-proof-element";
+import type { ProofDiagnostic } from "./proof-editor";
+import type { CompileRun } from "./proof-element";
 
 /** Left padding (CSS px) of every line, room for the outermost box's bar. */
 const BOX_BASE = 8;
@@ -133,16 +101,6 @@ const INDENT_STEP = "    ";
 const BOX_COLOR = "var(--_scope-line)";
 /** The characters a struck-out Show line's strike runs through: "Show". */
 const SHOW_KEYWORD_WIDTH = 4;
-
-type Translation = ReturnType<typeof montagueToAuf>;
-
-function unreadable(translation: Translation): boolean {
-  return (
-    translation.diagnostics.length > 0 ||
-    translation.formulaProblems.length > 0 ||
-    translation.ruleProblems.length > 0
-  );
-}
 
 /** Code-point length — so a formula's astral glyphs count as one cell. */
 function cellWidth(text: string): number {
@@ -335,18 +293,13 @@ function newlineInBox(view: EditorView): boolean {
   return true;
 }
 
-const SHADOW_STYLES = [editorStyles, shadowStyles, goalStyles].join("\n");
-
-class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueStringId> {
-  private theory: { readonly mm0: string; readonly source: string | null } = {
-    mm0: "",
-    source: null,
-  };
-  private playground = false;
-  private goal: PlaygroundGoal | null = null;
-  private showGoal: ProofEditorChrome["showGoal"] | null = null;
-  private readFormula: ProofFormulaReader = ENGINE_TEXT;
-  private readRule: ProofRuleReader = ENGINE_RULE;
+class AufbauProofMontague extends LineProofElement<
+  AufbauProofMontagueStringId,
+  AufbauProofMontaguePublicData,
+  TranslatedMontagueProof
+> {
+  protected readonly answerField = "montagueText";
+  protected readonly styles = montagueStyles;
   /** The goal's premises in engine text; `null` in a playground. */
   private premises: string | null = null;
   /** How boxes close without a closing line, read off the theory. */
@@ -357,224 +310,29 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     premiseRule: null,
     sequentSymbol: "⊢",
   };
-  private goalName = "";
-  private editor: EditorView | null = null;
-  private proofText = "";
-  private montagueText = "";
 
-  protected enhance(): void {
-    const root = this.shadowRoot;
-    const data = this.publicData;
+  protected readData(data: unknown): AufbauProofMontaguePublicData | null {
+    return isAufbauProofMontaguePublicData(data) ? data : null;
+  }
 
-    if (root === null) {
-      return;
-    }
-
-    if (this.mode === "review") {
-      this.enhanceReview(root);
-      return;
-    }
-
-    if (!isAufbauProofMontaguePublicData(data)) {
-      return;
-    }
-
-    const theory = proofTheoryText(data);
-    this.theory = theory;
-    this.playground = data.playground === true;
-    this.allowSorry = data.allowSorry === true;
-    this.goalName = data.goalName;
-    this.readFormula = proofFormulaReader(
-      theory.source,
-      "sentence",
-      data.goalName,
-    );
-    const tidy = proofFormulaTidier(theory.source, "sentence", data.goalName);
-    this.readRule = proofRuleReader(theory.source);
-    this.readRules(theory.source, "sequent");
-    this.boxRules = montagueBoxRules(theory.source);
+  protected prepare(
+    data: AufbauProofMontaguePublicData,
+    source: string | null,
+  ): void {
+    this.readRules(source, "sequent");
+    this.boxRules = montagueBoxRules(source);
     this.premises = this.playground
       ? null
-      : goalContextText(theory.source, data.goalName);
+      : goalContextText(source, data.goalName);
     this.notations = {
       assumptionRule: data.assumptionRule,
       contextSymbol: data.contextSymbol,
       premiseRule: data.premiseRule ?? null,
       sequentSymbol: data.sequentSymbol,
     };
-
-    const chrome = mountProofEditor(
-      root,
-      SHADOW_STYLES,
-      this.playground
-        ? this.playgroundGoalRow(this.theory.source, null)
-        : {
-            label: this.t("Prove"),
-            statement: goalText(theory, this.goalName),
-          },
-    );
-    if (chrome === null) {
-      return;
-    }
-    this.showGoal = chrome.showGoal;
-
-    const prior = this.priorAnswer as { montagueText?: unknown } | null;
-    const initialText =
-      prior !== null && typeof prior.montagueText === "string"
-        ? prior.montagueText
-        : data.starterBody;
-
-    this.editor = new EditorView({
-      parent: chrome.host,
-      root,
-      state: EditorState.create({
-        doc: initialText,
-        extensions: [
-          lineNumbers(),
-          history(),
-          keymap.of([
-            { key: "Enter", run: newlineInBox },
-            // One space at a time, as in the Fitch editor: indentation is
-            // structure, and any column can be a box's.
-            {
-              key: "Backspace",
-              run: deleteCharBackwardStrict,
-              shift: deleteCharBackwardStrict,
-            },
-            ...defaultKeymap,
-            ...historyKeymap,
-          ]),
-          EditorView.lineWrapping,
-          EditorView.contentAttributes.of({
-            "aria-label": this.t("Montague proof editor"),
-          }),
-          this.showsDetail
-            ? problemKeys((id, values) => this.t(id, values), chrome.problems)
-            : [],
-          tidy === null ? [] : tidyFormulaLines(montagueFormulaSpan, tidy),
-          completeField,
-          caseBoxesFacet.of(this.boxRules?.caseBoxes ?? false),
-          boxGuides,
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              this.onDocChanged();
-            }
-          }),
-        ],
-      }),
-    });
-
-    this.montagueText = initialText;
-    this.proofText = this.translateProof(initialText).proofText;
-    mountProofEditorHelp(
-      this,
-      root,
-      (id) => this.t(id),
-      {
-        intro: [
-          this.t(
-            "Begin with a Show line, as in Show: P → Q, and indent the lines that establish it under it. Each is a formula, a colon, then the rule and the lines it cites, as in Q :MP 2 3.",
-          ),
-          this.t(
-            "Close the box with a line at the Show line's indentation that has only a colon, the rule and the lines it cites, as in :CD 4. Once closed, the Show line can be cited like any other.",
-          ),
-        ],
-        tidy: tidy !== null,
-        title: this.t("Using the Montague proof editor"),
-      },
-      this.showsDetail,
-    );
-    this.gateSubmit((event) => this.gate(event));
-    chrome.container.removeAttribute("aria-busy");
-    this.dataset.enhanced = "true";
-    this.syncAnswer();
-    this.setMark("working");
-    this.scheduleCompile();
   }
 
-  /** The submitted text, read-only, with its boxes drawn; no compile. */
-  private enhanceReview(root: ShadowRoot): void {
-    const source = root.querySelector<HTMLElement>(".proof-source");
-    if (source === null) {
-      return;
-    }
-
-    const style = document.createElement("style");
-    style.textContent = SHADOW_STYLES;
-    root.appendChild(style);
-
-    const host = document.createElement("div");
-    host.className = "proof-editor";
-    source.replaceWith(host);
-
-    new EditorView({
-      parent: host,
-      root,
-      state: EditorState.create({
-        doc: source.textContent ?? "",
-        extensions: [
-          lineNumbers(),
-          EditorView.lineWrapping,
-          EditorView.editable.of(false),
-          EditorState.readOnly.of(true),
-          EditorView.contentAttributes.of({
-            "aria-label": this.t("Submitted proof"),
-          }),
-          // The recorded verdict, where the reader may be told it.
-          completeField.init(() => this.hasAttribute("data-complete")),
-          caseBoxesFacet.of(this.hasAttribute("data-case-boxes")),
-          boxGuides,
-        ],
-      }),
-    });
-
-    this.dataset.enhanced = "true";
-  }
-
-  protected getAnswer(): unknown {
-    return {
-      ...(this.goal === null ? {} : { goal: this.goal }),
-      mmb: this.mmb,
-      montagueText: this.montagueText,
-      proofText: this.proofText,
-    };
-  }
-
-  /** What this translation compiles against; see the Fitch element's. */
-  private compileTheory(translation: Translation): string | null {
-    if (!this.playground) {
-      return this.theory.mm0;
-    }
-
-    const goal =
-      translation.statement === null
-        ? null
-        : playgroundGoal(this.theory.source, translation.statement);
-    this.goal = goal;
-    this.showGoal?.(this.playgroundGoalRow(this.theory.source, goal));
-
-    if (goal === null) {
-      if (translation.statement !== null) {
-        this.setMark(
-          "error",
-          this.t("Could not work out what the last line states."),
-        );
-      }
-      return null;
-    }
-
-    return playgroundTheoryText(this.theory, goal).mm0;
-  }
-
-  protected override hasWrittenWork(): boolean {
-    return this.currentText().trim().length > 0;
-  }
-
-  private currentText(): string {
-    return this.editor?.state.doc.toString() ?? "";
-  }
-
-  private translateProof(text: string): Translation {
+  protected translateProof(text: string): TranslatedMontagueProof {
     return montagueToAuf(text, this.goalName, this.notations, {
       boxRules: this.boxRules,
       premises: this.premises,
@@ -583,64 +341,66 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     });
   }
 
-  private onDocChanged(): void {
-    this.montagueText = this.currentText();
-    const translation = this.translateProof(this.montagueText);
-    this.proofText = translation.proofText;
-    this.forgetVerdict();
-    this.syncAnswer();
-
-    if (unreadable(translation)) {
-      this.cancelCompile();
-      this.setMark(this.notYetMark());
-      this.applyStructuralDiagnostics(translation);
-      // No compile follows to say the proof is no longer finished, so say it
-      // here — after this update, since CodeMirror refuses a dispatch from
-      // inside its update listener.
-      queueMicrotask(() => this.setComplete(false));
-      return;
-    }
-
-    this.setMark("working");
-    this.scheduleCompile();
+  protected formulaSpan(line: string) {
+    return montagueFormulaSpan(line);
   }
 
-  protected async compile(): Promise<void> {
-    const text = this.currentText();
-    const translation = this.translateProof(text);
-    this.montagueText = text;
-    this.proofText = translation.proofText;
+  protected structuralMessage({ code, params }: MontagueDiagnostic): string {
+    return this.t(MONTAGUE_DIAGNOSTIC_MESSAGES[code], params);
+  }
 
-    if (unreadable(translation)) {
-      this.cancelCompile();
-      this.mmb = "";
-      this.setMark(this.notYetMark());
-      this.setComplete(false);
-      this.applyStructuralDiagnostics(translation);
-      this.syncAnswer();
-      return;
-    }
+  protected editorLabel(): string {
+    return this.t("Montague proof editor");
+  }
 
-    const mm0 = this.compileTheory(translation);
+  protected editorHelp() {
+    return {
+      intro: [
+        this.t(
+          "Begin with a Show line, as in Show: P → Q, and indent the lines that establish it under it. Each is a formula, a colon, then the rule and the lines it cites, as in Q :MP 2 3.",
+        ),
+        this.t(
+          "Close the box with a line at the Show line's indentation that has only a colon, the rule and the lines it cites, as in :CD 4. Once closed, the Show line can be cited like any other.",
+        ),
+      ],
+      title: this.t("Using the Montague proof editor"),
+    };
+  }
 
-    if (mm0 === null) {
-      this.cancelCompile();
-      this.mmb = "";
-      this.setComplete(false);
-      if (translation.statement === null) {
-        this.setMark("idle");
-      }
-      this.applyCompilerDiagnostics([], translation, translation.proofText);
-      this.syncAnswer();
-      return;
-    }
+  protected override editorKeys(): readonly KeyBinding[] {
+    return [{ key: "Enter", run: newlineInBox }, EXACT_BACKSPACE];
+  }
 
-    // A side condition's slots are filled by the search before the compile,
-    // and where the compile hides errors behind an unsolved unknown or an
-    // empty slot, the diagnosis pass looks again, for the marks only
-    // (`diagnose.ts`). With neither, nothing loads. An edit stops the run
-    // between steps, so it does not queue searches ahead of the newer run's;
-    // the compile starts a run of its own, so the check is taken again then.
+  protected override editorDrawing(): Extension {
+    return [
+      completeField,
+      caseBoxesFacet.of(this.boxRules?.caseBoxes ?? false),
+      boxGuides,
+    ];
+  }
+
+  protected override reviewDrawing(): Extension {
+    return [
+      // The recorded verdict, where the reader may be told it.
+      completeField.init(() => this.hasAttribute("data-complete")),
+      caseBoxesFacet.of(this.hasAttribute("data-case-boxes")),
+      boxGuides,
+    ];
+  }
+
+  /**
+   * Compile in up to two passes. A side condition's slots are filled by the
+   * search before the compile, and where the compile hides errors behind an
+   * unsolved unknown or an empty slot, the diagnosis pass looks again, for
+   * the marks only (`diagnose.ts`). With neither, nothing loads. An edit
+   * stops the run between steps, so it does not queue searches ahead of the
+   * newer run's; the compile starts a run of its own, so the check is taken
+   * again then.
+   */
+  protected override async checkProof(
+    mm0: string,
+    translation: TranslatedMontagueProof,
+  ): Promise<LineCheck | null> {
     let current = this.currentRun();
     let checked: MontagueCheck<CompileDiagnostic, CompileRun | null>;
     try {
@@ -668,47 +428,25 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
             : null,
       );
     } catch {
-      if (current()) {
-        this.setMark("error", this.t("Could not load the proof engine."));
-      }
-      return;
-    }
-    const run = checked.compiled;
-    if (run === null || !current()) {
-      return;
-    }
-    if (run.kind === "unavailable") {
-      this.setMark("error", this.t("Could not load the proof engine."));
-      return;
-    }
-    if (run.kind === "unreadable") {
-      this.setMark(this.notYetMark());
-      this.setComplete(false);
-      if (this.editor !== null) {
-        showCompileFailure(
-          this.editor,
-          this.showsDetail
-            ? this.t(
-                "The proof engine couldn't read this proof — check for unexpected characters.",
-              )
-            : null,
-        );
-      }
-      this.syncAnswer();
-      return;
+      return current()
+        ? { place: () => [], run: { kind: "unavailable" } }
+        : null;
     }
 
-    const { diagnosis, proofText } = checked;
-    this.setComplete(run.verdict.certificate !== null);
-    this.setMark(this.verdictMark(run.verdict));
-    this.applyCompilerDiagnostics(
-      run.verdict.problems,
-      translation,
-      proofText,
-      diagnosis,
-    );
-    this.setCheckStatus(this.admittedStatus());
-    this.syncAnswer();
+    const { compiled: run, diagnosis, proofText } = checked;
+
+    return run === null || !current()
+      ? null
+      : {
+          place: (problems) =>
+            this.montagueDiagnostics(
+              problems,
+              translation,
+              proofText,
+              diagnosis,
+            ),
+          run,
+        };
   }
 
   /** The page's search and compiler, reading `sorry!` as this exercise does. */
@@ -721,7 +459,7 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
    * `feedback: "none"`, where the mark is: boxes closing at the end would say
    * what the mark may not.
    */
-  private setComplete(complete: boolean): void {
+  protected override showComplete(complete: boolean): void {
     const value = complete && this.feedback !== "none";
     if (
       this.editor !== null &&
@@ -731,73 +469,6 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
     }
   }
 
-  private lineRange(sourceLine: number): { from: number; to: number } {
-    const doc = this.editor?.state.doc;
-    if (doc === undefined) {
-      return { from: 0, to: 0 };
-    }
-    const line = doc.line(clamp(sourceLine + 1, 1, doc.lines));
-    return { from: line.from, to: line.to };
-  }
-
-  /** The translator's problems, the language's and the rule names', as the
-   *  Fitch editor shows them. */
-  private applyStructuralDiagnostics(translation: Translation): void {
-    const editor = this.editor;
-    if (editor === null) {
-      return;
-    }
-    if (!this.showsDetail) {
-      showDiagnostics(editor, []);
-      return;
-    }
-
-    const diagnostics: Diagnostic[] = translation.diagnostics.map(
-      (problem) => {
-        const range = this.lineRange(problem.sourceLine);
-        return {
-          from: range.from,
-          message: this.t(
-            MONTAGUE_DIAGNOSTIC_MESSAGES[problem.code],
-            problem.params,
-          ),
-          severity: "error" as const,
-          to: Math.max(range.to, range.from + 1),
-        };
-      },
-    );
-
-    for (const problem of translation.formulaProblems) {
-      const range = this.lineRange(problem.sourceLine);
-      const at = clamp(
-        range.from + problem.column + problem.error.position,
-        range.from,
-        Math.max(range.to - 1, range.from),
-      );
-      diagnostics.push({
-        from: at,
-        message: this.t(problem.error.message, problem.error.params),
-        severity: "error",
-        to: Math.max(range.to, at + 1),
-      });
-    }
-
-    for (const problem of translation.ruleProblems) {
-      const range = this.lineRange(problem.sourceLine);
-      const at = clamp(range.from + problem.column, range.from, range.to);
-      diagnostics.push({
-        from: at,
-        message: this.t("There is no rule called “{rule}”.", {
-          rule: problem.rule,
-        }),
-        severity: "error",
-        to: Math.min(Math.max(at + problem.rule.length, at + 1), range.to),
-      });
-    }
-
-    showDiagnostics(editor, diagnostics);
-  }
-
   /**
    * The compiler's problems, mapped back to the line that produced them — a
    * Show line's step to its closing line — by the label of the `.auf` line
@@ -805,21 +476,12 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
    * engine was handed. With a diagnosis, its errors stand in for the
    * compile's line errors, and its unmet side conditions are warnings.
    */
-  private applyCompilerDiagnostics(
+  private montagueDiagnostics(
     problems: readonly CompileDiagnostic[],
-    translation: Translation,
+    translation: TranslatedMontagueProof,
     compiled: string,
-    diagnosis: MontagueDiagnosis<CompileDiagnostic> | null = null,
-  ): void {
-    const editor = this.editor;
-    if (editor === null) {
-      return;
-    }
-    if (!this.showsDetail) {
-      showDiagnostics(editor, []);
-      return;
-    }
-
+    diagnosis: MontagueDiagnosis<CompileDiagnostic> | null,
+  ): readonly ProofDiagnostic[] {
     const quiet = new Set(translation.quietLines);
     const byLabel = new Map(
       translation.steps.map((step, index) => [
@@ -873,18 +535,10 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       if (span === null) {
         continue;
       }
-      const said = this.problemOf(problem, this.t("Error in the proof."));
-      const range = this.lineRange(span.sourceLine);
       if (problem.severity === "error") {
         errorLines.add(span.sourceLine);
       }
-      diagnostics.push({
-        from: range.from,
-        message: problemText(said),
-        problem: said,
-        severity: problem.severity,
-        to: Math.max(range.to, range.from + 1),
-      });
+      diagnostics.push(this.compilerDiagnostic(problem, span.sourceLine));
     }
 
     // A side condition nothing in reach meets yet: a warning, on a line
@@ -904,18 +558,16 @@ class AufbauProofMontague extends ProofExerciseElement<AufbauProofMontagueString
       ) {
         continue;
       }
-      const range = this.lineRange(span.sourceLine);
-      diagnostics.push({
-        from: range.from,
-        message: this.t(SIDE_CONDITION_UNMET, {
-          rule: this.ruleName(step.rule),
-        }),
-        severity: "warning",
-        to: Math.max(range.to, range.from + 1),
-      });
+      diagnostics.push(
+        this.lineDiagnostic(
+          span.sourceLine,
+          this.t(SIDE_CONDITION_UNMET, { rule: this.ruleName(step.rule) }),
+          "warning",
+        ),
+      );
     }
 
-    showDiagnostics(editor, diagnostics);
+    return diagnostics;
   }
 }
 

@@ -34,7 +34,7 @@ import {
 import { isTidyFormulaKey, TIDY_FORMULA_KEYS } from "./tidy-formula";
 
 /**
- * What the two CodeMirror proof editors — linear `.auf` and Fitch — share
+ * What the CodeMirror proof editors — linear `.auf`, Fitch, Montague — share
  * around their views: the chrome mounted above the action bar, the goal
  * declaration shown in it, the two ways a compiler's diagnostics reach
  * the lint layer, the keys that reach them back out of it, and the help

@@ -827,7 +827,8 @@ describe("the interactive submission path", () => {
 
   /**
    * The widgets that import `pkg`, each with the stylesheets it writes into
-   * its shadow root.
+   * its shadow root: in its own module, or in one beside it that it imports,
+   * like the base class the Fitch and Montague editors share.
    *
    * The two checks below are about CSS but keyed on a TypeScript import, and
    * those are no longer the same file: a widget's rules live in the `.css`
@@ -843,23 +844,55 @@ describe("the interactive submission path", () => {
     const glob = new Bun.Glob("src/client/components/carnap-*.{ts,tsx}");
 
     for await (const path of glob.scan(".")) {
-      const source = await Bun.file(path).text();
+      const { sheets, sources } = await modulesOf(resolve(path));
 
-      if (!source.includes(pkg)) {
+      if (!sources.some((source) => source.includes(pkg))) {
         continue;
       }
 
-      const sheets = await Promise.all(
-        Array.from(
-          source.matchAll(/from "(\.\/[^"]+\.css)" with \{/g),
-          (match) => Bun.file(resolve(dirname(path), match[1] ?? "")).text(),
-        ),
-      );
-
-      // The module still counts: a widget may keep a rule inline, and one that
-      // has neither file's worth of CSS must fail rather than be skipped.
-      yield { path, styles: [source, ...sheets].join("\n") };
+      // The modules still count: a widget may keep a rule inline, and one that
+      // has no CSS anywhere must fail rather than be skipped.
+      yield { path, styles: [...sources, ...sheets].join("\n") };
     }
+  }
+
+  /** A component's source, with every module and stylesheet beside it that it
+   *  reaches by import. */
+  async function modulesOf(
+    path: string,
+    seen = new Set<string>(),
+  ): Promise<{ sheets: string[]; sources: string[] }> {
+    const found = { sheets: [] as string[], sources: [] as string[] };
+
+    if (seen.has(path)) {
+      return found;
+    }
+
+    seen.add(path);
+
+    if (path.endsWith(".css")) {
+      found.sheets.push(await Bun.file(path).text());
+      return found;
+    }
+
+    const module = (await Bun.file(`${path}.ts`).exists())
+      ? `${path}.ts`
+      : (await Bun.file(`${path}.tsx`).exists())
+        ? `${path}.tsx`
+        : path;
+    const source = await Bun.file(module).text();
+    found.sources.push(source);
+
+    for (const match of source.matchAll(/ from "(\.\/[^"]+)"/g)) {
+      const reached = await modulesOf(
+        resolve(dirname(module), match[1] ?? ""),
+        seen,
+      );
+      found.sheets.push(...reached.sheets);
+      found.sources.push(...reached.sources);
+    }
+
+    return found;
   }
 
   /**
