@@ -67,6 +67,7 @@ import hardegreeMpl from "./hardegree-mpl.mm0" with { type: "text" };
 import hardegreePl from "./hardegree-pl.mm0" with { type: "text" };
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
 import hardegreeWtl from "./hardegree-wtl.mm0" with { type: "text" };
+import lemmon from "./lemmon.mm0" with { type: "text" };
 import modal4 from "./modal/4.mm0" with { type: "text" };
 import modal4r from "./modal/4r.mm0" with { type: "text" };
 import modalB from "./modal/b.mm0" with { type: "text" };
@@ -197,6 +198,7 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   "hardegree-pl.mm0": hardegreePl,
   "hardegree-wtl.mm0": hardegreeWtl,
   "hardegree-sl.mm0": hardegreeSl,
+  "lemmon.mm0": lemmon,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
   "open-logic-modal-k.mm0": openLogicModalK,
   ...Object.fromEntries(

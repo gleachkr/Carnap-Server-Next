@@ -16,9 +16,9 @@ import {
   starterFormulaReader,
   starterRuleReader,
 } from "../../exercise-kit/proof/authoring";
+import { ruleCitationShapes } from "../../exercise-kit/proof/citation-shapes";
 import { theoryLanguageSource } from "../../exercise-kit/proof/formulas";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
-import { ruleCitationShapes } from "./citations";
 import { fitchToAuf } from "./translate";
 import type { AufbauProofFitchPublicData } from "./types";
 import {

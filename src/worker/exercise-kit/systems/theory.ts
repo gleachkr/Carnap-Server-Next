@@ -99,7 +99,8 @@ export interface DeclaredNotations {
   /**
    * `@syntax role premise`: the rule that cites a premise of the problem
    * rather than assuming a formula (the Carnap book's `PR`). Only the
-   * Montague format reads it, and a theory without one is still complete.
+   * Montague and Lemmon formats read it, and a theory without one is still
+   * complete.
    */
   readonly premiseRule: string | null;
   /**
@@ -108,6 +109,12 @@ export interface DeclaredNotations {
    */
   readonly sequentSpellings: readonly string[];
   readonly sequentSymbol: string | null;
+  /**
+   * `@syntax role weakening`: the rule that adds to what a sequent assumes
+   * (forallx's reiteration would do). Only the Lemmon format reads it, to let
+   * a proof leave a premise unused.
+   */
+  readonly weakeningRule: string | null;
 }
 
 /**
@@ -137,6 +144,7 @@ function declaredNotations(source: string): DeclaredNotations | null {
     premiseRule: index.ruleFor("premise"),
     sequentSpellings: index.spellingsFor("turnstile"),
     sequentSymbol: index.spellingFor("turnstile"),
+    weakeningRule: index.ruleFor("weakening"),
   };
 }
 

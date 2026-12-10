@@ -20,10 +20,11 @@ lookups over it, and nothing else enumerates them.
   reading (`formulas.ts`), the playground goal (`playground.ts`), the MMB
   certificate and its verifier (`certificate.ts`, `verifier.ts`), the shared
   authoring helpers (`authoring.ts`: the directive's attributes and goal,
-  starters), the linear-body tree parser (`tree-parse.ts`, used by the
+  starters), how many lines a rule cites and which it discharges
+  (`citation-shapes.ts`), the linear-body tree parser (`tree-parse.ts`, used by the
   tree and Prawitz types), the `.auf` text every proof type writes (sequents,
-  lines, the goal header: `proof-text.ts`), the indentation reading the Fitch
-  and Montague types share (`indented-lines.ts`), the language server's code
+  lines, the goal header: `proof-text.ts`), the line reading the Fitch,
+  Montague and Lemmon types share (`indented-lines.ts`), the language server's code
   actions and fills (`lsp-edits.ts`), the engine's diagnostic strings, and
   the text the CodeMirror proof editors use for their help and problem keys
   (`editor-strings.ts`), and all that the line-by-line ones share

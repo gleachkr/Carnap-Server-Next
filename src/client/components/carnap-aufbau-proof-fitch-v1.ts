@@ -28,9 +28,12 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
+import {
+  type RuleCitationShape,
+  ruleCitationShapes,
+} from "../../worker/exercise-kit/proof/citation-shapes";
 import type { ProofRuleReader } from "../../worker/exercise-kit/proof/formulas";
 import { ENGINE_RULE } from "../../worker/exercise-kit/proof/formulas";
-import { ruleCitationShapes } from "../../worker/exercises/aufbau-proof-fitch/citations";
 import {
   type AufbauProofFitchStringId,
   FITCH_DIAGNOSTIC_MESSAGES,
@@ -40,7 +43,6 @@ import {
   fitchFormulaSpan,
   fitchScopeGeometry,
   fitchToAuf,
-  type RuleCitationShape,
   type TranslatedFitchProof,
 } from "../../worker/exercises/aufbau-proof-fitch/translate";
 import {
@@ -242,7 +244,7 @@ class AufbauProofFitch extends LineProofElement<
   protected readonly answerField = "fitchText";
   protected readonly styles = fitchStyles;
   /** How each rule's citation names its premises, derived from the theory's
-   *  own rule signatures. See `aufbau-proof-fitch/citations.ts`. */
+   *  own rule signatures. See `exercise-kit/proof/citation-shapes.ts`. */
   private citationShapes: ReadonlyMap<string, RuleCitationShape> = new Map();
   private assumptionRule = DEFAULT_ASSUMPTION_RULE;
   /** The theory's turnstile; artifacts compiled before `sequent=` existed have

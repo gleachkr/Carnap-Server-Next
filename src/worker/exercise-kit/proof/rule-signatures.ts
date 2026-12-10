@@ -4,7 +4,7 @@
  *
  * Two readers need this, and it is one reading so they cannot disagree. The
  * Fitch translator infers from it how a citation names a rule's premises
- * (`exercises/aufbau-proof-fitch/citations.ts`): a premise that assumes a
+ * (`./citation-shapes.ts`): a premise that assumes a
  * formula is a subproof. The proof widgets print it, so that a line the rule
  * would not match can show the rule it cited (`./rule-shape.ts`).
  *

@@ -513,6 +513,25 @@ export function statementDisplayText(
   }
 }
 
+/** A sequent's context, split at the theory's join; `[]` for the empty one. */
+function contextMembers(
+  language: SurfaceLanguage,
+  context: Term,
+): readonly Term[] {
+  if (context.kind === "app") {
+    if (context.term === roleIndex(language).termFor("context-join")) {
+      return context.args.flatMap((part) => contextMembers(language, part));
+    }
+
+    // A nullary constructor at the context's own sort is the empty context.
+    if (context.args.length === 0) {
+      return [];
+    }
+  }
+
+  return [context];
+}
+
 /** A statement's tree in display text, split at its turnstile and join. */
 export function displayStatement(
   language: SurfaceLanguage,
@@ -520,7 +539,6 @@ export function displayStatement(
 ): string {
   const index = roleIndex(language);
   const turnstile = index.termFor("turnstile");
-  const join = index.termFor("context-join");
 
   if (
     turnstile === null ||
@@ -532,28 +550,9 @@ export function displayStatement(
   }
 
   const [context, conclusion] = term.args as readonly [Term, Term];
-  const formulas: string[] = [];
-  const collect = (node: Term): void => {
-    if (node.kind === "app" && node.term === join) {
-      for (const arg of node.args) {
-        collect(arg);
-      }
-      return;
-    }
-
-    // A nullary constructor at the context's own sort is the empty context.
-    if (node.kind === "app" && node.args.length === 0) {
-      return;
-    }
-
-    formulas.push(printTerm(language, node, "display"));
-  };
-
-  collect(context);
-
-  const contextText = formulas.join(
-    `${index.spellingFor("context-join") ?? ","} `,
-  );
+  const contextText = contextMembers(language, context)
+    .map((member) => printTerm(language, member, "display"))
+    .join(`${index.spellingFor("context-join") ?? ","} `);
   const turnstileText = index.spellingFor("turnstile") ?? "⊢";
   const conclusionText = printTerm(language, conclusion, "display");
 
@@ -1146,6 +1145,37 @@ export function goalContextText(
   source: string | null | undefined,
   goalName: string,
 ): string | null {
+  const goal = goalContext(source, goalName);
+
+  return goal === null
+    ? null
+    : contextMembers(goal.language, goal.context).length === 0
+      ? ""
+      : printTerm(goal.language, goal.context, "engine");
+}
+
+/**
+ * The same premises one by one, each as a {@link ProofFormulaReader} reads a
+ * line stating it; `[]` for a goal with none.
+ */
+export function goalPremiseTexts(
+  source: string | null | undefined,
+  goalName: string,
+): readonly string[] | null {
+  const goal = goalContext(source, goalName);
+
+  return goal === null
+    ? null
+    : contextMembers(goal.language, goal.context).map((premise) =>
+        printTerm(goal.language, premise, "engine"),
+      );
+}
+
+/** A sequent goal's context, read; `null` where it is not a sequent. */
+function goalContext(
+  source: string | null | undefined,
+  goalName: string,
+): { readonly context: Term; readonly language: SurfaceLanguage } | null {
   const read =
     source === null || source === undefined ? null : proofLanguage(source);
   const goal =
@@ -1179,16 +1209,7 @@ export function goalContextText(
     (argument) => argument.sort === contextSort,
   );
 
-  if (context === undefined) {
-    return null;
-  }
-
-  // The empty context, however the theory spells its unit.
-  if (context.kind === "app" && context.args.length === 0) {
-    return "";
-  }
-
-  return printTerm(language, context, "engine");
+  return context === undefined ? null : { context, language };
 }
 
 /** One `$ … $` of a goal declaration that the theory's language refused. */

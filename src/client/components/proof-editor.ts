@@ -4,7 +4,13 @@ import {
   openLintPanel,
   setDiagnostics,
 } from "@codemirror/lint";
-import { EditorState, type Extension, StateEffect } from "@codemirror/state";
+import {
+  EditorState,
+  type Extension,
+  Facet,
+  StateEffect,
+  type Text,
+} from "@codemirror/state";
 import {
   type Command,
   closeHoverTooltips,
@@ -13,6 +19,7 @@ import {
   EditorView,
   hasHoverTooltips,
   keymap,
+  lineNumbers,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -158,7 +165,7 @@ function numbered(diagnostic: ProofDiagnostic): ProofDiagnostic {
       line.className = "cm-diagnosticLine";
       line.textContent = view.state.phrase(
         "Line $1",
-        view.state.doc.lineAt(Math.min(from, view.state.doc.length)).number,
+        lineNumberAt(view.state, Math.min(from, view.state.doc.length)),
       );
       const text = document.createElement("span");
       text.append(line, " ", ...problemNodes(problemOf(diagnostic)));
@@ -190,6 +197,58 @@ export function showCompileFailure(
           },
         ],
   );
+}
+
+/**
+ * The number of one of the document's lines, as the editor shows and says it:
+ * its place in the text, unless {@link stepNumbers} says otherwise.
+ */
+const lineNumbering = Facet.define<
+  (doc: Text, line: number) => number,
+  (doc: Text, line: number) => number
+>({
+  combine: (values) => values[0] ?? ((_doc, line) => line),
+});
+
+/** The number of the line `position` is on, by {@link lineNumbering}. */
+function lineNumberAt(state: EditorState, position: number): number {
+  return state.facet(lineNumbering)(
+    state.doc,
+    state.doc.lineAt(position).number,
+  );
+}
+
+/** How many of the lines up to and including `line` hold something. */
+function stepNumber(doc: Text, line: number): number {
+  let steps = 0;
+  for (let at = 1; at <= line; at += 1) {
+    if (doc.line(at).text.trim() !== "") {
+      steps += 1;
+    }
+  }
+  return steps;
+}
+
+/**
+ * Margin numbers for a proof that cites its lines by number: the number a
+ * line is cited by. A blank line is not a step, so it has none, and every
+ * problem is said to be on the line so numbered.
+ */
+export function stepNumbers(): Extension {
+  return [
+    lineNumbering.of(stepNumber),
+    lineNumbers({
+      formatNumber(line, { doc }) {
+        // CodeMirror measures the margin with lines past the end.
+        if (line > doc.lines) {
+          return `${line}`;
+        }
+        return doc.line(line).text.trim() === ""
+          ? ""
+          : `${stepNumber(doc, line)}`;
+      },
+    }),
+  ];
 }
 
 /**
@@ -454,7 +513,7 @@ function pinnedProblem(t: ProofEditorText, line: ProblemLine): Extension {
             ? "error"
             : "warning",
           where: t("Line {line}", {
-            line: state.doc.lineAt(first.from).number,
+            line: lineNumberAt(state, first.from),
           }),
         });
         this.decorations = Decoration.set(

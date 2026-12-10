@@ -130,8 +130,9 @@ theory plus that declaration. See `exercise-kit/proof/playground.ts`, and the
 ### Magnus reductio and citation shapes
 
 The original Magnus forallx system has no `⊥`. Its negation rules cite a
-contradictory pair from one subproof. `citations.ts` derives citation shapes
-from rule signatures so one range can supply both premises:
+contradictory pair from one subproof. `exercise-kit/proof/citation-shapes.ts`
+derives citation shapes from rule signatures so one range can supply both
+premises:
 
 ```text
 neg_intro 2-5
@@ -189,7 +190,6 @@ verification, without `mmb`.
 
 - `types.ts`: public/answer shapes, version metadata, and guards.
 - `translate.ts`: scope analysis, translation, and geometry.
-- `citations.ts`: citation shapes derived from theory signatures.
 - `authoring.ts`: directive compilation, role checks, and starter parsing.
 - `assessment.ts`: normalization, verification, and review.
 - `read-only-view.ts`: inert markup and submitted-source review.

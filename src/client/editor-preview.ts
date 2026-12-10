@@ -36,6 +36,10 @@ import {
   isAufbauProofFitchPublicData,
 } from "../worker/exercises/aufbau-proof-fitch/types";
 import {
+  AUFBAU_PROOF_LEMMON_KIND,
+  isAufbauProofLemmonPublicData,
+} from "../worker/exercises/aufbau-proof-lemmon/types";
+import {
   AUFBAU_PROOF_MONTAGUE_KIND,
   isAufbauProofMontaguePublicData,
 } from "../worker/exercises/aufbau-proof-montague/types";
@@ -208,8 +212,8 @@ interface GoalCheckData {
 }
 
 /**
- * Author-check each tree, Fitch, Montague and Prawitz proof exercise. None
- * has an engine-text starter to verify (a Fitch or Montague starter is
+ * Author-check each tree, Fitch, Montague, Lemmon and Prawitz proof exercise.
+ * None has an engine-text starter to verify (a line-by-line starter is
  * surface text in the widget's own shape), so we confirm the frozen theory +
  * goal *declare cleanly*: compile an empty body and treat the benign "proof
  * block is empty" as success (the theory and goal parsed; the student
@@ -229,6 +233,8 @@ async function goalChecksFor(
           isAufbauProofFitchPublicData(item.publicData)) ||
         (item.kind === AUFBAU_PROOF_MONTAGUE_KIND &&
           isAufbauProofMontaguePublicData(item.publicData)) ||
+        (item.kind === AUFBAU_PROOF_LEMMON_KIND &&
+          isAufbauProofLemmonPublicData(item.publicData)) ||
         (item.kind === AUFBAU_PROOF_PRAWITZ_KIND &&
           isAufbauProofPrawitzPublicData(item.publicData))) &&
       item.publicData.playground !== true,
@@ -535,7 +541,7 @@ function drawPreview(
     });
 
     // Engine-check any proof exercises (async: loads the compiler wasm) —
-    // linear starters verify; tree, Fitch, Montague and Prawitz goals
+    // linear starters verify; the other formats' goals
     // declare cleanly.
     const checkStrings = proofCheckStrings();
     const checks = [

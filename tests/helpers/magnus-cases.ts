@@ -17,7 +17,7 @@
  *    take two premises rather than one ending in `⊥` (this language has no
  *    `⊥`), which in Fitch is cited the book's way — one range whose subproof
  *    *ends* with the contradictory pair, `neg_intro 2-5` — because the
- *    citation table derived from the rule signatures (`citations.ts`) lets
+ *    citation table derived from the rule signatures (`citation-shapes.ts`) lets
  *    one range supply both premises. Citing the subproof once per premise
  *    (`neg_intro 2-4 2-5`) is the explicit spelling and stays legal; `dne`
  *    below keeps a case in it. `∨E` is modus tollendo ponens.
@@ -180,7 +180,7 @@ export const MAGNUS_CASES: readonly MagnusCase[] = [
     // reductio in this system has, and the one thing about it a student
     // arriving from Calgary has to learn.
     // The book's own citation shape: one range, whose subproof ends with the
-    // contradictory pair. The signature-derived citation table (citations.ts)
+    // contradictory pair. The signature-derived citation table (citation-shapes.ts)
     // is what lets the translator draw two premises from it.
     name: "dni (¬I, one range supplying the contradictory pair)",
     theoremDecl: "theorem dni (p: wff): $ p ⊢ ¬ ¬ p $;",

@@ -542,6 +542,52 @@ Show: P->R
     });
   });
 
+  test("a Lemmon proof exercise renders as an interactive, hydrated form", async () => {
+    await withStorage(async (_storage, env) => {
+      const instructor = await login(env, "lemmon-teacher@example.test");
+      const student = await login(env, "lemmon-student@example.test");
+      const courseId = await createCourse(env, instructor);
+      const revisionId = await createRevision(
+        env,
+        instructor,
+        `:::aufbau-proof-lemmon{system="lemmon" id="hs"}
+Derive P.
+
+theorem hs: $ P & Q ⊢ P $
+----
+1 P & Q :A
+:::`,
+      );
+
+      await enrollStudent(env, instructor, student, courseId);
+
+      const assignment = await createPublishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+      );
+      await beginAttempt(env, student, courseId, assignment.id);
+
+      const documentResponse = await appRequest(
+        createTestApp(),
+        `/courses/${courseId}/assignments/${assignment.id}/content`,
+        { headers: { Cookie: student.cookieHeader } },
+        env,
+      );
+      const documentHtml = await documentResponse.text();
+
+      expect(documentResponse.status).toBe(200);
+      // A type whose element the registry does not name renders read-only
+      // with no form: the hydration island and the answer kind are the proof
+      // that this one is live.
+      expect(documentHtml).toContain("<carnap-aufbau-proof-lemmon ");
+      expect(documentHtml).toContain("data-exercise-hydration");
+      expect(documentHtml).toContain("aufbau-proof-lemmon-answer@1");
+      expect(documentHtml).toContain('name="exerciseId"');
+    });
+  });
+
   test("a Prawitz proof exercise renders as an interactive, hydrated form", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "prawitz-teacher@example.test");

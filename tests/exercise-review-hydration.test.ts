@@ -52,6 +52,7 @@ const WITH_STRINGS = registry
 const ANSWERS: Readonly<Record<string, JsonValue>> = {
   "aufbau-proof@1": { proofText: "goal\n----\nax\n" },
   "aufbau-proof-fitch@1": { fitchText: "  P :ax\n", proofText: "" },
+  "aufbau-proof-lemmon@1": { lemmonText: "1 P :A\n", proofText: "" },
   "aufbau-proof-montague@1": { montagueText: "Show: P\n", proofText: "" },
   "aufbau-proof-prawitz@1": {
     proofText: "",
@@ -71,6 +72,7 @@ const ANSWERS: Readonly<Record<string, JsonValue>> = {
 
 /** The reviews that carry no payload because nothing in them runs. */
 const SERVER_DRAWN: ReadonlySet<string> = new Set([
+  "aufbau-proof-lemmon@1",
   "model@1",
   "translation@1",
   "truth-tree@1",

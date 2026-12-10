@@ -886,6 +886,46 @@ Show ~p
     ~q   :R 2
 :::
 
+## 24. A Lemmon-style proof
+
+\`aufbau-proof-lemmon\` is the layout of E. J. Lemmon's *Beginning Logic*, and
+of Tomassi's and Lande's books after it. Nothing is indented: each line begins
+with the numbers of the assumptions it depends on, and those numbers are
+checked. An assumption depends on itself, and any other line on whatever the
+lines it cites depend on. A rule that discharges an assumption cites it, just
+before the line proved from it: the last line but one cites 3 and 5, and no
+longer depends on 3. This one is set in the book's own system, \`lemmon\`.
+
+\`\`\`md
+:::aufbau-proof-lemmon{system="lemmon" id="pf_lemmon" title="Lemmon's layout" points="3"}
+Derive Q → (P → R) from P → (Q → R).
+
+theorem swap: $ P → (Q → R) ⊢ Q → (P → R) $
+----
+1      P → (Q → R)  :A
+2      Q            :A
+3      P            :A
+1,3    Q → R        :1,3 MPP
+1,2,3  R            :4,2 MPP
+1,2    P → R        :3,5 CP
+1      Q → (P → R)  :2,6 CP
+:::
+\`\`\`
+
+:::aufbau-proof-lemmon{system="lemmon" id="pf_lemmon" title="Lemmon's layout" points="3"}
+Derive Q → (P → R) from P → (Q → R).
+
+theorem swap: $ P → (Q → R) ⊢ Q → (P → R) $
+----
+1      P → (Q → R)  :A
+2      Q            :A
+3      P            :A
+1,3    Q → R        :1,3 MPP
+1,2,3  R            :4,2 MPP
+1,2    P → R        :3,5 CP
+1      Q → (P → R)  :2,6 CP
+:::
+
 ## What else the format does
 
 - \`points\` on any exercise, and \`exam="true"\` when a submission should be

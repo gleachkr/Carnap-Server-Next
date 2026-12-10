@@ -110,6 +110,7 @@ msgstr ""
 msgid "“{token}” is not a line number or a subproof range like “a-b”."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "“{token}” is not a line number."
 msgstr ""
@@ -392,8 +393,16 @@ msgstr ""
 msgid "{rule} cannot generalize on {variable}: it occurs free on line {line}, which is available from this box's Show line."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} cites {lines} lines: each assumption it discharges is cited too, just before the line proved from it."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} discharges an assumption, and line {token} is not one."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
@@ -410,6 +419,10 @@ msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} needs {name} to be new, but it occurs on line {line}, which is neither boxed nor cancelled."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} states a premise of the problem, and this is not one."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
@@ -1075,6 +1088,14 @@ msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "An assumption carries a single discharge label; “{payload}” reads as a list."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "An assumption depends only on itself: write {number} at the start of this line, and nothing else."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -2339,6 +2360,10 @@ msgstr ""
 msgid "Delivery failed."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/read-only-view.ts
+msgid "Depends on"
+msgstr ""
+
 #: src/worker/routes/admin-lti.ts
 msgid "Deployment added."
 msgstr ""
@@ -2718,6 +2743,7 @@ msgstr ""
 msgid "Every given row must pin the formulas before the colon alike, because their values are shown."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "Every line needs a justification: a colon, then the rule and the lines it cites."
 msgstr ""
@@ -3004,6 +3030,10 @@ msgstr ""
 msgid "For a predicate of two or more places, type the tuples it is true of, each in brackets, with the elements in the order of its places. For example, {tuple} in {field} makes it true of {first} in its first place and {second} in its second."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/read-only-view.ts
+msgid "Formula"
+msgstr ""
+
 #. Disambiguating id; only the word Formula is shown. Names a proof line's formula text field.
 #. Disambiguating id; only the word Formula is shown. Names the formula text field of a line in the proof tree.
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
@@ -3102,6 +3132,7 @@ msgid "Go to your courses"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/assessment.ts
+#: src/worker/exercises/aufbau-proof-lemmon/assessment.ts
 #: src/worker/exercises/aufbau-proof-montague/assessment.ts
 #: src/worker/exercises/aufbau-proof-prawitz/assessment.ts
 #: src/worker/exercises/aufbau-proof-tree/assessment.ts
@@ -3370,6 +3401,10 @@ msgstr ""
 msgid "Join course"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/read-only-view.ts
+msgid "Justification"
+msgstr ""
+
 #: src/worker/web/ui-strings.ts
 msgid "Keep in view while scrolling"
 msgstr ""
@@ -3468,12 +3503,24 @@ msgstr ""
 msgid "Leave the field and go back to the line"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/types.ts
+msgid "Lemmon proof"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "Lemmon proof editor"
+msgstr ""
+
 #: src/worker/web/content.tsx
 msgid "Lesson"
 msgstr ""
 
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Let go of the variable being linked"
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/read-only-view.ts
+msgid "Line"
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts
@@ -3505,6 +3552,7 @@ msgstr ""
 msgid "Line {token} is inside a box that has already closed."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "Line {token} is not an earlier line of the proof."
 msgstr ""
@@ -5657,6 +5705,7 @@ msgid "Submitted at {when}."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/line-strings.ts
+#: src/worker/exercises/aufbau-proof-lemmon/read-only-view.ts
 msgid "Submitted proof"
 msgstr ""
 
@@ -6103,6 +6152,7 @@ msgstr ""
 msgid "The justification after ':' must name a rule."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "The justification after the colon must name a rule."
 msgstr ""
@@ -6843,6 +6893,26 @@ msgstr ""
 msgid "This line is not in line with the branch it is in: a branch's lines line up with its first."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line is numbered {token}, but it is line {number} of the proof."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line lists {token}, but nothing it cites depends on it."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line lists {token}, which is not an earlier assumption."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line should list {token} too, since something it cites depends on it."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line still lists {token}, which its rule discharges."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "This line's indentation does not match any open subproof level."
 msgstr ""
@@ -7406,6 +7476,10 @@ msgstr ""
 msgid "Using the Fitch proof editor"
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "Using the Lemmon proof editor"
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "Using the Montague proof editor"
 msgstr ""
@@ -7605,6 +7679,10 @@ msgstr ""
 
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "Write one step per line: the formula, a colon, then the rule and the lines it cites, as in Q :→E 1 2. Cite a subproof by its range of lines, as in 2-4."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "Write one step per line: the numbers of the assumptions it depends on, the formula, a colon, then the lines it cites and the rule, as in 1,2 Q :1,2 →E."
 msgstr ""
 
 #: src/worker/exercises/truth-tree/types.ts

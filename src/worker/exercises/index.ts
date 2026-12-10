@@ -1,6 +1,7 @@
 import type { ExerciseType } from "../exercise-kit/type";
 import { AUFBAU_PROOF_EXERCISE } from "./aufbau-proof";
 import { AUFBAU_PROOF_FITCH_EXERCISE } from "./aufbau-proof-fitch";
+import { AUFBAU_PROOF_LEMMON_EXERCISE } from "./aufbau-proof-lemmon";
 import { AUFBAU_PROOF_MONTAGUE_EXERCISE } from "./aufbau-proof-montague";
 import { AUFBAU_PROOF_PRAWITZ_EXERCISE } from "./aufbau-proof-prawitz";
 import { AUFBAU_PROOF_TREE_EXERCISE } from "./aufbau-proof-tree";
@@ -37,6 +38,7 @@ export const EXERCISE_TYPES: readonly ExerciseType[] = [
   AUFBAU_PROOF_FITCH_EXERCISE,
   AUFBAU_PROOF_PRAWITZ_EXERCISE,
   AUFBAU_PROOF_MONTAGUE_EXERCISE,
+  AUFBAU_PROOF_LEMMON_EXERCISE,
   TRANSLATION_EXERCISE,
   WORLD_EXERCISE,
   TRUTH_TREE_EXERCISE,

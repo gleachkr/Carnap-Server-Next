@@ -11,6 +11,8 @@
  */
 
 import { stripSyntaxAnnotations } from "@aufbau/syntax";
+import type { RuleCitationShape } from "../../src/worker/exercise-kit/proof/citation-shapes";
+import { ruleCitationShapes } from "../../src/worker/exercise-kit/proof/citation-shapes";
 import type {
   ProofFormulaReader,
   ProofRuleReader,
@@ -22,8 +24,6 @@ import {
   proofTheoryText,
 } from "../../src/worker/exercise-kit/proof/formulas";
 import { withSystemText } from "../../src/worker/exercise-kit/systems/join";
-import { ruleCitationShapes } from "../../src/worker/exercises/aufbau-proof-fitch/citations";
-import type { RuleCitationShape } from "../../src/worker/exercises/aufbau-proof-fitch/translate";
 import { THEORY_SOURCES } from "../../src/worker/logic/theories";
 
 const source = THEORY_SOURCES["forallx-calgary.mm0"];

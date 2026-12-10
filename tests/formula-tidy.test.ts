@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { proofFormulaTidier } from "../src/worker/exercise-kit/proof/formulas";
 import { formulaReplacement } from "../src/worker/exercise-kit/proof/indented-lines";
 import { fitchFormulaSpan } from "../src/worker/exercises/aufbau-proof-fitch/translate";
+import { readLemmonLine } from "../src/worker/exercises/aufbau-proof-lemmon/lines";
 import { montagueFormulaSpan } from "../src/worker/exercises/aufbau-proof-montague/translate";
 import { languageFromSource } from "../src/worker/logic/specs/read";
 import { tidyFormula } from "../src/worker/logic/specs/tidy";
@@ -94,6 +95,15 @@ describe("a line's formula", () => {
     const line = "    P & Q  :ADJ 1 2";
     expect(slice(line, montagueFormulaSpan(line))).toBe("P & Q");
     expect(montagueFormulaSpan("  :CD 3")).toBeNull();
+  });
+
+  test("in Lemmon: after the dependencies and number, before the justification", () => {
+    const span = (line: string) =>
+      readLemmonLine(line, (rule) => (rule === "MTT" ? rule : null)).formula;
+    for (const line of ["1,2 (3) -P :1,2 MTT", "1,2 -P 1,2 MTT", "-P"]) {
+      expect(slice(line, span(line))).toBe("-P");
+    }
+    expect(span("1 (1) :A")).toBeNull();
   });
 });
 

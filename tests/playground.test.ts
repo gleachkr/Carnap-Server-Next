@@ -7,6 +7,7 @@ import type {
   ExerciseManifestItem,
   NormalizedAnswer,
 } from "../src/worker/domain/content";
+import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
 import {
   proofFormulaReader,
   proofRuleReader,
@@ -26,7 +27,6 @@ import {
 } from "../src/worker/exercise-kit/proof/playground";
 import { verifyMmb } from "../src/worker/exercise-kit/proof/verifier";
 import { AUFBAU_PROOF_FITCH_EXERCISE } from "../src/worker/exercises/aufbau-proof-fitch";
-import { ruleCitationShapes } from "../src/worker/exercises/aufbau-proof-fitch/citations";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import {
   AUFBAU_PROOF_FITCH_ANSWER_KIND,

@@ -65,6 +65,7 @@ const LANGUAGE_IDS: readonly string[] = [
   "hardegree-wtl",
   "kalish-montague-qc",
   "kalish-montague-sc",
+  "lemmon",
   "open-logic-intuitionistic",
   "open-logic-modal-b",
   "open-logic-modal-d",

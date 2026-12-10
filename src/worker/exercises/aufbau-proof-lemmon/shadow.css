@@ -1,0 +1,40 @@
+/*
+ * Shadow-DOM chrome styles for the Lemmon proof element, server-rendered into
+ * its Declarative Shadow Root so author `:::style` CSS cannot reach the
+ * chrome. The client element replaces the inert `<pre>` with a CodeMirror
+ * editor; a review's table is never replaced.
+ */
+
+.proof-source {
+  background: var(--_inset-bg);
+  border: 1px solid var(--_border);
+  border-radius: 0.4rem;
+  font-family: var(--_mono-font);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0.75rem 0 0;
+  overflow-x: auto;
+  padding: 0.75rem 0.9rem;
+  white-space: pre;
+}
+
+/* A review's proof, set out in the book's columns. */
+.proof-lines {
+  border-collapse: collapse;
+}
+
+.proof-lines td {
+  padding: 0 0.6rem 0 0;
+}
+
+.proof-lines .dependencies {
+  text-align: end;
+}
+
+.proof-lines .number {
+  color: var(--_text-muted);
+}
+
+.proof-lines .justification {
+  padding-inline: 1.4rem 0;
+}

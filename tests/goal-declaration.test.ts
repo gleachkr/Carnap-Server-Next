@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import type { LoadedCompiler } from "@aufbau/compiler";
 import { loadCompiler } from "@aufbau/compiler";
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
+import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
 import {
   proofFormulaReader,
   proofTheoryText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import { builtInSystem } from "../src/worker/exercise-kit/systems/theory";
-import { ruleCitationShapes } from "../src/worker/exercises/aufbau-proof-fitch/citations";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { isAufbauProofFitchPublicData } from "../src/worker/exercises/aufbau-proof-fitch/types";
 import { FITCH_THEORY_BLOCK } from "./helpers/fitch-theory";

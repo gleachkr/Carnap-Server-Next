@@ -1,6 +1,6 @@
 /**
- * Infer, from each rule's own signature, how its Fitch citation names its
- * premises — the table Carnap's Haskell declared by hand as `indirectInference`
+ * Infer, from each rule's own signature, how a citation of it names its
+ * premises, for the line-by-line formats (Fitch, Lemmon) — the table Carnap's Haskell declared by hand as `indirectInference`
  * (`PolyProof`, `TypedProof (ProofType 1 2)`, …), derived here instead.
  *
  * The signature carries the information. In the house sequent encoding a
@@ -29,9 +29,40 @@
  * the status quo, never to a wrong proof.
  */
 
-import type { RuleSignature } from "../../exercise-kit/proof/rule-signatures";
-import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
-import type { CitationSlot, RuleCitationShape } from "./translate";
+import type { RuleSignature } from "./rule-signatures";
+import { ruleSignatures } from "./rule-signatures";
+
+/**
+ * One citation ref of a rule, and which of the rule's premises it supplies.
+ *
+ * A `line` slot is an ordinary earlier step. A `range` slot is what rests on
+ * one assumption the rule discharges: in Lemmon's layout the assumption's line
+ * and then the line for each of its premises, and in Fitch's a subproof
+ * citation `a-b`; its final lines map onto `premises` in order, so a slot with
+ * one premise contributes the subproof's last line (the lowering every range
+ * has always had) and a slot with k contributes the last k — Magnus's `¬I`,
+ * where the contradictory pair are the two lines the box ends with. Premise
+ * indices rather than positions, because nothing guarantees a group's members
+ * sit next to each other in the rule's own premise order.
+ */
+export interface CitationSlot {
+  readonly kind: "line" | "range";
+  /** Rule premise indices this ref supplies, in the order the lines map on. */
+  readonly premises: readonly number[];
+}
+
+/**
+ * How one rule's citation names its premises — the information Carnap's
+ * `indirectInference` table declared by hand, here *derived* from the rule's
+ * own signature and handed to the translator, which
+ * stays as theory-agnostic as ever: it applies the shape, it never infers it.
+ */
+export interface RuleCitationShape {
+  /** How many premises the rule takes — the ref count of the plain spelling. */
+  readonly premiseCount: number;
+  /** One entry per citation ref, in premise order of each slot's first member. */
+  readonly slots: readonly CitationSlot[];
+}
 
 const EMPTY: ReadonlyMap<string, RuleCitationShape> = new Map();
 
@@ -40,8 +71,8 @@ const tables = new Map<string, ReadonlyMap<string, RuleCitationShape>>();
 
 /**
  * The citation shape of every rule the theory's signature classifies, keyed by
- * rule name. Callers hand the result to `fitchToAuf`; an empty map (a theory
- * whose text will not read, or that names no sequent structure) is always safe.
+ * rule name; an empty map for a theory whose text will not read, or that
+ * names no sequent structure.
  */
 export function ruleCitationShapes(
   source: string | null | undefined,

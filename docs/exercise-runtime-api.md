@@ -89,7 +89,7 @@ that failed to load; it does not mean the answer is wrong.
 
 ### Unfinished proofs
 
-All five proof editors follow one rule. Work that is not done is not an
+The proof editors all follow one rule. Work that is not done is not an
 error, so it is never underlined. The mark says it instead. Three engine
 results count as unfinished: a proof with no steps (`EmptyProofBlock`), a
 last step that is not the goal (`FinalLineMismatch`), and a step still to be

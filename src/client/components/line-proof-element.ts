@@ -5,12 +5,7 @@ import {
   historyKeymap,
 } from "@codemirror/commands";
 import { EditorState, type Extension } from "@codemirror/state";
-import {
-  EditorView,
-  type KeyBinding,
-  keymap,
-  lineNumbers,
-} from "@codemirror/view";
+import { EditorView, type KeyBinding, keymap } from "@codemirror/view";
 import type {
   LineFormulaProblem,
   ProofFormulaReader,
@@ -49,6 +44,7 @@ import {
   problemKeys,
   showCompileFailure,
   showDiagnostics,
+  stepNumbers,
   tidyFormulaLines,
 } from "./proof-editor";
 import editorStyles from "./proof-editor.css" with { type: "text" };
@@ -71,6 +67,8 @@ export interface LineTranslation<Code extends string = string> {
   readonly diagnostics: readonly LineProblem<Code>[];
   readonly formulaProblems: readonly LineFormulaProblem[];
   readonly lineSpans: readonly (ProofLineSpan & {
+    /** A line the format added to the student's, whose problems are not shown. */
+    readonly quiet?: true;
     readonly sourceLine: number;
   })[];
   readonly proofText: string;
@@ -124,7 +122,7 @@ function unreadable(translation: LineTranslation): boolean {
 }
 
 /**
- * What the line-by-line proof editors (Fitch, Montague) do alike: a student
+ * What the line-by-line proof editors (Fitch, Montague, Lemmon) do alike: a student
  * types one step per line into CodeMirror, the format's translator turns the
  * text into linear `.auf`, and that is compiled against the frozen theory.
  * Each format keeps how a line is written, how the proof is drawn, and what
@@ -281,7 +279,7 @@ export abstract class LineProofElement<
       state: EditorState.create({
         doc: initialText,
         extensions: [
-          lineNumbers(),
+          stepNumbers(),
           history(),
           keymap.of([
             ...this.editorKeys(),
@@ -357,7 +355,7 @@ export abstract class LineProofElement<
       state: EditorState.create({
         doc: source.textContent ?? "",
         extensions: [
-          lineNumbers(),
+          stepNumbers(),
           EditorView.lineWrapping,
           EditorView.editable.of(false),
           EditorState.readOnly.of(true),
@@ -590,13 +588,14 @@ export abstract class LineProofElement<
    * The compiler's problems (UTF-8 byte spans into the generated `.auf`) on
    * the source lines that produced them: find the generated line the span
    * falls in, then its source line by the translator's `lineSpans`. A span
-   * outside every line falls back to the first.
+   * outside every line falls back to the first, and a problem with a line the
+   * format added is dropped.
    */
   private compilerDiagnostics(
     problems: readonly CompileDiagnostic[],
     translation: Translation,
   ): readonly ProofDiagnostic[] {
-    return this.drawnProblems(problems).map((problem) => {
+    return this.drawnProblems(problems).flatMap((problem) => {
       let sourceLine = 0;
       if (problem.spanStart !== undefined) {
         const charStart = byteToCharIndex(
@@ -607,9 +606,12 @@ export abstract class LineProofElement<
           (candidate) =>
             charStart >= candidate.from && charStart <= candidate.to,
         );
+        if (span?.quiet === true) {
+          return [];
+        }
         sourceLine = span?.sourceLine ?? 0;
       }
-      return this.compilerDiagnostic(problem, sourceLine);
+      return [this.compilerDiagnostic(problem, sourceLine)];
     });
   }
 

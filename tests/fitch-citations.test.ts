@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ruleCitationShapes } from "../src/worker/exercises/aufbau-proof-fitch/citations";
+import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { FORALLX_THEORY_SOURCE } from "./helpers/forallx-theory";
@@ -9,7 +9,7 @@ import { MAGNUS_THEORY_SOURCE } from "./helpers/magnus-theory";
 /**
  * Citation shapes inferred from rule signatures — the table Carnap's Haskell
  * declared by hand as `indirectInference`, derived here from each rule's own
- * premises (see `aufbau-proof-fitch/citations.ts`).
+ * premises (see `exercise-kit/proof/citation-shapes.ts`).
  *
  * The first half pins the *classification* over the shipped theories: it must
  * reproduce Carnap's hand table exactly, which for these systems means

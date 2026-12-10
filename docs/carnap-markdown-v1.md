@@ -22,8 +22,9 @@ This reference follows the compiler in
   [languages and theories](#languages-and-theories),
   [proof trees](#aufbau-proof-tree-directive),
   [Fitch proofs](#aufbau-proof-fitch-directive),
-  [Prawitz proofs](#aufbau-proof-prawitz-directive), and
-  [Montague proofs](#aufbau-proof-montague-directive)
+  [Prawitz proofs](#aufbau-proof-prawitz-directive),
+  [Montague proofs](#aufbau-proof-montague-directive), and
+  [Lemmon proofs](#aufbau-proof-lemmon-directive)
 - [Styles](#style-directive), [answer data](#normalized-answer-contract),
   [diagnostics](#diagnostics), and [versioning](#versioning-notes)
 
@@ -271,6 +272,7 @@ There are eleven exercise directives:
 - `aufbau-proof-fitch`
 - `aufbau-proof-prawitz`
 - `aufbau-proof-montague`
+- `aufbau-proof-lemmon`
 
 `aufbau-mm0` declares a theory or language, and `style` supplies CSS. Neither
 is an exercise.
@@ -326,9 +328,9 @@ language declares last, which for the built-in systems is the book's
 (`(P -> Q) & ~R` becomes `(P → Q) ∧ ¬R`), and each binary compound
 bracketed. This works in the node and line fields of the proof tree,
 Prawitz and truth-tree editors, the answer fields of translation, world and
-a model playground, and the line being typed in a Fitch or Montague proof.
-In a Fitch or Montague proof with several lines selected, every selected
-line is rewritten. A formula that does not read is left exactly as typed.
+a model playground, and the line being typed in a Fitch, Montague or Lemmon
+proof. In one of those with several lines selected, every selected line is
+rewritten. A formula that does not read is left exactly as typed.
 The linear editor has no such key, because its formulas are already in the
 engine's own notation. A screen reader reads the rewritten symbols by name,
 `→` as an arrow, where it would have spelled out `->` character by
@@ -1600,7 +1602,7 @@ Use `src` to load a built-in into a named block:
 :::
 ```
 
-The twenty-two built-in IDs are:
+The built-in IDs are:
 
 - `forallx-calgary`: Calgary natural deduction, first-order syntax,
   basic rules.
@@ -1654,6 +1656,12 @@ The twenty-two built-in IDs are:
 - `bonevac-sl`: Bonevac's sentential logic, for Montague proofs whose boxes
   close by their first line (ACP, AIP), with replacement rules that rewrite
   inside a sentence.
+- `lemmon`: the system of Lemmon's *Beginning Logic*, for
+  [Lemmon proofs](#aufbau-proof-lemmon-directive), propositional and
+  first-order, in the book's notation: `(x)Fx`, `(∃x)Fx`, `P & Q`, `-P`, with
+  `v` for disjunction and so not a name. Its rules are A, MPP, MTT, DN, CP,
+  &I, &E, ∨I, ∨E, RAA, Df.↔, UI, UE, EI, EE, =I and =E, and `Pr` for a
+  premise.
 - `gentzen-lk`: classical multi-conclusion sequent calculus, suitable for
   proof trees. It has no student-language annotations.
 - `carnap-prop`: the default propositional signature, without proof rules.
@@ -2018,7 +2026,7 @@ The shaped proof interfaces also read structural roles from the theory:
 - `turnstile`: the sequent constructor and its notation.
 - `context-join`: the separator between context formulas.
 
-Fitch and Prawitz require all three. The forallx context separator is `;`,
+Fitch, Prawitz, Montague and Lemmon require all three. The forallx context separator is `;`,
 not `,`, because comma already separates predicate arguments. Do not add a
 per-exercise separator setting to compensate for missing theory roles.
 
@@ -2084,7 +2092,7 @@ a range supplies.
 
 ### Playground exercises
 
-All four proof directives accept a boolean `playground` attribute. A
+Every proof directive accepts a boolean `playground` attribute. A
 playground has no goal: the student builds whatever derivation they like, and
 the exercise checks that every line is justified. This is Carnap's playground,
 for exploring a system before any particular argument is set.
@@ -2104,7 +2112,8 @@ error in a playground (`playground_declares_goal`), and a directive without
 by accident never turns an exercise into a playground.
 
 The statement a playground proves is taken from the proof itself: the last
-line of a Fitch proof with the assumptions still open at it, the root of a
+line of a Fitch proof with the assumptions still open at it, the last line of
+a Lemmon proof with the assumptions it depends on, the root of a
 tree, the root of a Prawitz derivation with its undischarged assumptions, or
 the last line of a linear proof. The widget shows it live as **Proves** (and
 asks the student to **Enter a proof** until there is one to read), and it is
@@ -2530,6 +2539,71 @@ and `hardegree-wtl` its index constants, as the book does (`P/1`). In
 empty `[]` is still the box; its quantifiers are typed `Ai`, `Ei` or `@i`.
 A goal that names a numbered world or constant binds it by its engine
 name: `{w2: idx}` in L, `{c1: name}` in WT(L).
+
+## Aufbau-proof-lemmon directive
+
+Lemmon proofs are the layout of E. J. Lemmon's *Beginning Logic*. Nothing is
+indented. Each line begins with the numbers of the assumptions it depends on,
+and those numbers are checked. The directive's attributes and body (prompt,
+goal, `----`, starter; `playground`; `allow-sorry`) are Fitch's.
+
+```md
+:::aufbau-proof-lemmon{system="lemmon" id="mt"}
+Derive -P from P → Q and -Q, without MTT.
+
+theorem mt: $ P -> Q ; -Q ⊢ -P $
+----
+1     P -> Q   :A
+2     -Q       :A
+3     P        :A
+1,3   Q        :1,3 MPP
+1,2,3 Q & -Q   :4,2 &I
+1,2   -P       :3,5 RAA
+:::
+```
+
+A line has four parts:
+
+- **What it depends on**: line numbers, separated by commas, or nothing. They
+  may be in braces or square brackets, as in `{1,2}`; in brackets, or before
+  a written line number, spaces separate them too.
+- **Its number**, `(3)` or `3.`, which may be left out: the editor's margin
+  numbers the lines, skipping blank ones. A number that is written must be
+  right.
+- **Its formula.**
+- **Its justification**: a colon, then the rule and the lines it cites, in
+  either order. The colon may be left out if the line ends by naming a rule
+  of the theory, so the old Carnap's proofs can be pasted in:
+  `1,2 (6) -P 3,5 RAA`.
+
+An assumption depends on itself alone. Any other line depends on whatever the
+lines it cites depend on, less the assumptions its rule discharges. A rule
+that discharges an assumption cites it, just before the line proved from it:
+RAA above cites 3 and then 5. A rule that discharges two, such as `∨E`, cites
+five lines: `1,2,3,4,5 ∨E`.
+
+Which assumptions a rule discharges is read off the rule itself: a premise
+that assumes a formula its conclusion does not. So any theory that declares
+the `assumption`, `turnstile` and `context-join` roles can be used, as for
+Fitch, and the forallx systems work as they are. Two more roles are optional:
+
+- `@syntax role premise` marks a rule for stating one of the goal's premises
+  (Lemmon's `Pr`). Such a line depends on itself, like an assumption, and is
+  refused if the goal has no such premise. Premises may be stated by the rule
+  of assumptions too.
+- `@syntax role weakening` marks a rule that adds to what a line depends on:
+  `$ ga ⊢ ph $ > $ ga ; de ⊢ ph $`. With it, a proof may leave some of the
+  goal's premises unused. Without it, the last line must depend on all of
+  them.
+
+A line admitted with `sorry!` may list any earlier assumptions.
+
+`lemmon` is the one built-in system with both roles. In the forallx systems,
+whose rules tolerate a line listing more assumptions than it needs, only the
+editor checks for extra ones. In `lemmon` the engine refuses them too.
+
+Submission data contains `lemmonText`, generated `proofText`, and `mmb`. See
+[the Lemmon reference](../src/worker/exercises/aufbau-proof-lemmon/README.md).
 
 ## Style directive
 

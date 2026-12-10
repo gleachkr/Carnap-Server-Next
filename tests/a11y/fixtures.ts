@@ -153,6 +153,14 @@ Show: P
 :DD 2
 :::
 
+:::aufbau-proof-lemmon{system="lemmon" id="le" points="1"}
+Prove P from P.
+
+theorem lemmon_id: $ P ⊢ P $
+----
+1 P :A
+:::
+
 ::::model{#md points="1"}
 Build a model in which this is true.
 

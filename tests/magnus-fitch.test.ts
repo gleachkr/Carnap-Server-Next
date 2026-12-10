@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
-import { ruleCitationShapes } from "../src/worker/exercises/aufbau-proof-fitch/citations";
+import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { MAGNUS_CASES } from "./helpers/magnus-cases";
 import {

@@ -158,6 +158,8 @@ describe("language specs", () => {
       "kalish-montague-sc": ["_", "⟺", "≜", "⟚"],
       "forallx-calgary": PROOF_THEORY_NOTATIONS,
       "forallx-magnus": PROOF_THEORY_NOTATIONS,
+      // Lemmon's language is Magnus's but for its notation.
+      lemmon: PROOF_THEORY_NOTATIONS,
       // The same layer, with `_` declared first, the tree judgements and the
       // check marks: a student types neither, so none is a delimiter.
       "forallx-ubc": [
