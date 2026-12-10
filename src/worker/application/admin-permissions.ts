@@ -28,8 +28,8 @@ export const ADMIN_PERMISSIONS = {
   checkGradeAccess: ["site_admin", "support_operator"],
   /** Grant and revoke platform capabilities. */
   grantCapabilities: ["site_admin"],
-  /** Suspend or reactivate an account, change its address, remove an LMS
-   *  link. */
+  /** Add an account, suspend or reactivate one, change its address, remove
+   *  an LMS link. */
   manageAccounts: ["site_admin"],
   /** Register, edit, enable and disable LMS platforms and their
    *  deployments. */

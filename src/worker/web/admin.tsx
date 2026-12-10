@@ -101,20 +101,60 @@ const StatsSummary: FC<{ readonly stats: AdminGlobalStats }> = ({
   );
 };
 
-const SearchForm: FC<{ readonly query?: string }> = ({ query }) => {
+/** The address field of a bar that posts one, named `email`. */
+const EmailInput: FC = () => {
   const i18n = useI18n();
 
   return (
-    // A bar like the create bars, though it posts nothing: one field and the
-    // button that acts on it, on one line.
-    <form action="/admin/users" class="create-bar" method="get">
-      <BarField label={i18n.t("Find user")}>
-        <input name="query" type="search" value={query ?? ""} />
-      </BarField>
-      <button class="secondary" type="submit">
-        {i18n.t("Search")}
-      </button>
-    </form>
+    <input
+      maxlength={254}
+      name="email"
+      placeholder={i18n.t("person@example.edu", undefined, {
+        comment:
+          "Example address in an email field. Translate the local " +
+          "part; the example.edu domain is reserved for documentation.",
+      })}
+      required
+      type="email"
+    />
+  );
+};
+
+/**
+ * Find a user, and beside it add one (gh #55): looking someone up is how an
+ * administrator finds that they have no account.
+ */
+const UserBars: FC<{
+  readonly canAdd: boolean;
+  readonly context: Context<AppBindings>;
+  readonly query?: string;
+}> = ({ canAdd, context, query }) => {
+  const i18n = useI18n();
+
+  return (
+    <div class="bar-pair">
+      {/* A bar like the create bars, though it posts nothing: one field and
+          the button that acts on it, on one line. */}
+      <form action="/admin/users" class="create-bar" method="get">
+        <BarField label={i18n.t("Name or email address")}>
+          <input name="query" type="search" value={query ?? ""} />
+        </BarField>
+        <button class="secondary" type="submit">
+          {i18n.t("Find user")}
+        </button>
+      </form>
+      {canAdd ? (
+        <CreateBar
+          action="/admin/users"
+          context={context}
+          submitLabel={i18n.t("Add user")}
+        >
+          <BarField label={i18n.t("Email address")}>
+            <EmailInput />
+          </BarField>
+        </CreateBar>
+      ) : null}
+    </div>
   );
 };
 
@@ -297,17 +337,7 @@ const AdminEmailBar: FC<{
       submitLabel={i18n.t("Change email address")}
     >
       <BarField label={i18n.t("New email address")}>
-        <input
-          maxlength={254}
-          name="email"
-          placeholder={i18n.t("person@example.edu", undefined, {
-            comment:
-              "Example address in an email field. Translate the local " +
-              "part; the example.edu domain is reserved for documentation.",
-          })}
-          required
-          type="email"
-        />
+        <EmailInput />
       </BarField>
     </CreateBar>
   );
@@ -706,7 +736,7 @@ const RegistrationSheet: FC<{
   return (
     <Sheet
       description={i18n.t(
-        "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, and LMS launches always create accounts.",
+        "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, LMS launches always create accounts, and site administrators can always add them.",
       )}
       title={i18n.t("Account registration")}
     >
@@ -772,7 +802,9 @@ export function renderAdminDashboard(
     <>
       {model.saved ? <Notice>{i18n.t("Change saved.")}</Notice> : null}
       <Sheet
-        sections={[<SearchForm />]}
+        sections={[
+          <UserBars canAdd={model.can.manageAccounts} context={context} />,
+        ]}
         summary={<StatsSummary stats={model.stats} />}
         title={i18n.t("Platform summary")}
       >
@@ -820,7 +852,12 @@ export function renderAdminDashboard(
 
 export function renderAdminUsers(
   context: Context<AppBindings>,
-  model: { readonly query: string; readonly users: readonly User[] },
+  model: {
+    /** What the viewer may change: a control they cannot use is not drawn. */
+    readonly can: AdminPermissions;
+    readonly query: string;
+    readonly users: readonly User[];
+  },
 ): Response {
   const i18n = context.get("i18n");
 
@@ -829,7 +866,11 @@ export function renderAdminUsers(
     { breadcrumb: [adminCrumb(i18n)], title: i18n.t("User search") },
     <Sheet
       sections={[
-        <SearchForm query={model.query} />,
+        <UserBars
+          canAdd={model.can.manageAccounts}
+          context={context}
+          query={model.query}
+        />,
         <UsersTable users={model.users} />,
       ]}
       title={i18n.t("User search")}

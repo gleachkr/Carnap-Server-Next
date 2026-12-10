@@ -164,8 +164,8 @@ A site administrator can grant two administrative capabilities from a
 user's record in `/admin/users`:
 
 - **Site administrator** (`site_admin`) has every admin power: granting
-  capabilities, suspending accounts, changing an account's address, removing
-  an LMS link, configuring LTI platforms and deployments, and the
+  capabilities, adding and suspending accounts, changing an account's
+  address, removing an LMS link, configuring LTI platforms and deployments, and the
   registration setting and About page.
 - **Support operator** (`support_operator`) is for IT staff or a teaching
   assistant who helps run the instance. A support operator sees everything in
@@ -196,14 +196,26 @@ it, and each change is recorded in the audit log as
   are created when someone opens Carnap from an LMS course.
 
 Under every setting, an existing account, including one an LMS launch created,
-can still sign in by email, and LMS launches still create accounts. The login
-form answers every address in the same way. A refused sign-in is reported only
-after the emailed link is opened, so the form cannot be used to find out which
-addresses have accounts.
+can still sign in by email, LMS launches still create accounts, and a site
+administrator can [add one](#adding-an-account). The login form answers every
+address in the same way. A refused sign-in is reported only after the emailed
+link is opened, so the form cannot be used to find out which addresses have
+accounts.
 
 The default is open because the first administrator signs in by email before
 anyone can invite them. Change the setting after
 [becoming the site administrator](#first-run-becoming-the-site-administrator).
+
+### Adding an account
+
+A site administrator can add an account for any address with **Add user**,
+on the admin page or at `/admin/users`. It is the way in for an instructor or
+IT staff on an instance whose accounts otherwise come from an LMS. Carnap
+sends that person nothing: tell them to sign in with that address, which they
+do with an email link like anyone else. The account starts with no
+capabilities and no courses; add those on the user's record, where adding the
+account takes you. Each addition is recorded in the audit log as
+`admin.add_user`.
 
 ## About page
 
@@ -521,7 +533,7 @@ the address of the connection. See
 | `sign_out` | info | A signed-in user signs out. | `userId`, `ip`, `requestId` |
 | `sign_in_failed` | warn | A sign-in is refused: at `stage: "request"` for an invalid address, the throttle (`login_rate_limited`) or the human check; at `stage: "confirm"` for an expired or used link (`invalid_login_token`) or closed registration (`registration_closed`); at `stage: "session"` for a suspended account (`disabled_user`), whichever way it signed in. | `stage`, `reason`, `email` (the address asked for or the link was sent to, when known), `userId` (when the address has an account), `method` (session stage), `ip`, `requestId` |
 | `email_changed` | info | An account's address changes, however it was made: the holder's confirmed request (`by: "user"`), its undo (`"undo"`), the LMS (`"lms"`), or an administrator (`"admin"`, which also writes an `audit` line). | `userId`, `from`, `to`, `by`, `actorUserId` (admin), `platformId` (LMS), `ip`, `requestId` |
-| `audit` | info | Any audited action: platform capability grants and revocations, the first administrator, account suspension and email changes, admin course-membership changes, the registration setting, LTI platform and deployment changes, courses an LMS creates, and staff changes instructors make (`course.staff_added`, `course.membership_role_changed`, `course.membership_status_changed`). The same event appears in the admin audit log. | `action`, `actorUserId`, `targetUserId`, `targetCourseId`, `metadata`, `auditEventId`, `requestId` |
+| `audit` | info | Any audited action: platform capability grants and revocations, the first administrator, accounts an administrator adds, account suspension and email changes, admin course-membership changes, the registration setting, LTI platform and deployment changes, courses an LMS creates, and staff changes instructors make (`course.staff_added`, `course.membership_role_changed`, `course.membership_status_changed`). The same event appears in the admin audit log. | `action`, `actorUserId`, `targetUserId`, `targetCourseId`, `metadata`, `auditEventId`, `requestId` |
 | `csrf_rejected` | warn | A signed-in, state-changing request fails the CSRF check. | `userId`, `method`, `path`, `ip`, `requestId` |
 | `bootstrap_refused` | warn | `/admin/bootstrap` refuses: no token configured, a wrong token, or an administrator already exists. | `reason`, `userId`, `ip`, `requestId` |
 | `request_target_rejected` | warn | The standalone server answers 400 to a request it cannot route: one without a usable `Host` (an HTTP/1.0 probe, an empty `Host:`) or a `CONNECT`. Browsers and proxies never send these, so the sender is usually a scanner talking to the port directly. | `method`, `target` (the request line's path or authority, up to 512 characters), `ip` (always the connection's address), `userAgent` |

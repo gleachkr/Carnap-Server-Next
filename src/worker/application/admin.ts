@@ -22,7 +22,11 @@ import { requireAdminPermission } from "./admin-permissions";
 import { type AuthenticatedActor, assertEmail, normalizeEmail } from "./auth";
 import { compileProse, type ProseCompileResult } from "./content/prose";
 import { assertCourseRole, assertMembershipStatus } from "./courses";
-import { emailChangeRefusal, loadEmailAuthority } from "./email-authority";
+import {
+  emailChangeRefusal,
+  emailUnavailable,
+  loadEmailAuthority,
+} from "./email-authority";
 import {
   announceEmailChange,
   type EmailChangeNotifier,
@@ -58,6 +62,10 @@ export interface PlatformCapabilityCommand {
 export interface UserSearchCommand {
   readonly limit?: number | null;
   readonly query?: string | null;
+}
+
+export interface AddUserCommand {
+  readonly email: string;
 }
 
 export interface ChangeUserEmailCommand {
@@ -368,6 +376,58 @@ export class AdminService {
     });
 
     return revoked;
+  }
+
+  /**
+   * Make an account for an address, so that its owner can sign in by email
+   * whatever the registration setting says (gh #55): the way in for an
+   * instructor or IT staff on an instance whose accounts otherwise come from
+   * the LMS. Nothing more than an account — no capability, no course — so a
+   * mistyped address has been handed nothing; those are granted on its record.
+   *
+   * Like {@link changeUserEmail}'s, the address is the administrator's choice
+   * and unverified until its owner first signs in.
+   */
+  async addUser(
+    actor: AuthenticatedActor,
+    command: AddUserCommand,
+  ): Promise<User> {
+    requireAdminPermission(actor, "manageAccounts");
+
+    const email = normalizeEmail(command.email);
+
+    assertEmail(email);
+
+    const now = auditMoment(this.options.now);
+    const refusal = await emailUnavailable(
+      this.options.stores,
+      null,
+      email,
+      now.timestamp,
+    );
+
+    if (refusal !== null) {
+      throw refusal;
+    }
+
+    const user = await this.options.stores.users.create({
+      id: createAppId(now.date.getTime()),
+      email,
+      emailSource: "admin",
+      name: null,
+      createdAt: now.timestamp,
+    });
+
+    await appendAdminAudit(this.options, {
+      action: "admin.add_user",
+      actorUserId: actor.user.id,
+      metadata: { email },
+      targetCourseId: null,
+      targetUserId: user.id,
+      timestamp: now.timestamp,
+    });
+
+    return user;
   }
 
   async suspendUser(actor: AuthenticatedActor, userId: AppId): Promise<User> {

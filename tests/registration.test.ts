@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import type { Env } from "../src/worker/env";
-import { bootstrapTestAdmin } from "./helpers/admin";
+import { bootstrapTestAdmin, grantTestCapability } from "./helpers/admin";
 import { appRequest, createTestApp } from "./helpers/app";
 import {
   ACCEPT_JSON,
@@ -295,6 +295,152 @@ describe("native registration setting", () => {
         from: "public",
         to: "link_only",
       });
+    });
+  });
+});
+
+describe("adding an account", () => {
+  function addAccount(
+    env: Env,
+    admin: LoginResult,
+    email: string,
+  ): Promise<Response> {
+    return appRequest(
+      createTestApp(),
+      "/admin/users",
+      jsonRequest({ email }, admin, ACCEPT_JSON),
+      env,
+    );
+  }
+
+  test("lets its owner sign in where email sign-in creates no accounts", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const admin = await siteWith(env, "lms_only");
+      const added = await addAccount(env, admin, " Colleague@Example.test ");
+
+      expect(added.status).toBe(201);
+
+      const { user } = (await added.json()) as {
+        readonly user: { readonly id: string };
+      };
+
+      // An account and nothing else: no proof of the mailbox, no power.
+      expect(await stores.users.getById(user.id)).toMatchObject({
+        email: "colleague@example.test",
+        emailSource: "admin",
+        emailVerifiedAt: null,
+        name: null,
+      });
+      expect(
+        await stores.platformCapabilities.listActiveForUser(user.id),
+      ).toEqual([]);
+      expect(await stores.adminAudit.listRecent(1)).toMatchObject([
+        {
+          action: "admin.add_user",
+          actorUserId: admin.actorId,
+          metadata: { email: "colleague@example.test" },
+          targetUserId: user.id,
+        },
+      ]);
+
+      const colleague = await login(env, "colleague@example.test");
+
+      expect(colleague.actorId).toBe(user.id);
+      expect(
+        (await stores.users.getById(user.id))?.emailVerifiedAt,
+      ).not.toBeNull();
+    });
+  });
+
+  test("refuses an address that is not free, or not one", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const admin = await siteWith(env, "public");
+      const refusal = async (email: string) => {
+        const response = await addAccount(env, admin, email);
+        const body = (await response.json()) as ErrorResponse;
+
+        expect(response.status).toBe(400);
+
+        return body.error.code;
+      };
+
+      expect(await refusal("ADMIN@example.test")).toBe("email_taken");
+      expect(await refusal("nobody")).toBe("invalid_email");
+
+      // An address its account can still move back to.
+      await stores.emailChanges.create({
+        createdAt: "2026-01-01T00:00:00.000Z",
+        expiresAt: "2999-01-01T00:00:00.000Z",
+        fromEmail: "left@example.test",
+        kind: "undo",
+        restorePlatformId: null,
+        restoreSource: "user",
+        toEmail: "admin@example.test",
+        tokenHash: "undo-hash",
+        userId: admin.actorId,
+      });
+      expect(await refusal("left@example.test")).toBe("email_held");
+      expect(await stores.users.getByEmail("left@example.test")).toBeNull();
+    });
+  });
+
+  test("is a site administrator's, from the admin pages to the new record", async () => {
+    await withStorage(async ({ stores }, env) => {
+      const admin = await siteWith(env, "lms_only");
+
+      const support = await stores.users.create({
+        createdAt: "2026-01-02T03:04:05.000Z",
+        email: "support@example.test",
+        id: "0190a000-0000-7000-8000-000000000002",
+        name: null,
+      });
+
+      await grantTestCapability(env, support.id, "support_operator");
+
+      const operator = await login(env, "support@example.test");
+
+      expect(
+        (await addAccount(env, operator, "new@example.test")).status,
+      ).toBe(403);
+
+      const page = async (viewer: LoginResult, path: string) =>
+        (
+          await appRequest(
+            createTestApp(),
+            path,
+            { headers: { ...authHeaders(viewer), Accept: "text/html" } },
+            env,
+          )
+        ).text();
+
+      for (const path of ["/admin", "/admin/users"]) {
+        expect(await page(admin, path)).toContain("Add user");
+        expect(await page(operator, path)).not.toContain("Add user");
+      }
+
+      const posted = await appRequest(
+        createTestApp(),
+        "/admin/users",
+        {
+          body: new URLSearchParams({
+            csrfToken: admin.csrfToken,
+            email: "new@example.test",
+          }).toString(),
+          headers: {
+            ...authHeaders(admin),
+            Accept: "text/html",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          method: "POST",
+        },
+        env,
+      );
+      const created = await stores.users.getByEmail("new@example.test");
+
+      expect(posted.status).toBe(303);
+      expect(posted.headers.get("Location")).toBe(
+        `/admin/users/${created?.id}?saved=1`,
+      );
     });
   });
 });

@@ -263,7 +263,11 @@ async function usersPage(context: Context<AppBindings>): Promise<Response> {
   const query = url.searchParams.get("query") ?? "";
   const users = await adminService(context).searchUsers(actor, { query });
 
-  return renderAdminUsers(context, { query, users });
+  return renderAdminUsers(context, {
+    can: adminPermissions(actor),
+    query,
+    users,
+  });
 }
 
 async function userProfilePage(
@@ -392,6 +396,34 @@ adminRoutes.get("/users", async (context) => {
   });
 
   return context.json({ users: users.map(publicUser) });
+});
+
+adminRoutes.post("/users", async (context) => {
+  const actor = requireAuthenticated(context);
+
+  try {
+    const email = isFormSubmission(context)
+      ? fieldValue((await readForm(context)).get("email"))
+      : ((await readJsonObject(context)) as EmailBody).email;
+    const user = await adminService(context).addUser(actor, {
+      email: typeof email === "string" ? email : "",
+    });
+
+    if (isFormSubmission(context)) {
+      return redirect(`/admin/users/${user.id}?saved=1`);
+    }
+
+    return context.json({ user: publicUser(user) }, 201);
+  } catch (error) {
+    const i18n = context.get("i18n");
+
+    return formErrorOrThrow(
+      context,
+      error,
+      ADMIN_CHROME,
+      i18n.t("User not added"),
+    );
+  }
 });
 
 adminRoutes.get("/users/:userId", async (context) => {

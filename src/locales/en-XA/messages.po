@@ -846,6 +846,10 @@ msgid "Account access"
 msgstr ""
 
 #: src/worker/web/labels.ts
+msgid "Account added"
+msgstr ""
+
+#: src/worker/web/labels.ts
 msgid "Account reactivated"
 msgstr ""
 
@@ -989,6 +993,10 @@ msgstr ""
 
 #: src/worker/web/courses.tsx
 msgid "Add staff"
+msgstr ""
+
+#: src/worker/web/admin.tsx
+msgid "Add user"
 msgstr ""
 
 #: src/worker/web/admin-lti.tsx
@@ -2596,6 +2604,10 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
+#: src/worker/web/admin.tsx
+msgid "Email address"
+msgstr ""
+
 #: src/worker/web/labels.ts
 msgid "Email address changed"
 msgstr ""
@@ -3864,6 +3876,7 @@ msgstr ""
 msgid "Name must be 200 characters or less."
 msgstr ""
 
+#: src/worker/web/admin.tsx
 #: src/worker/web/assignment-detail.tsx
 msgid "Name or email address"
 msgstr ""
@@ -5277,10 +5290,6 @@ msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Scores, export, and submission review"
-msgstr ""
-
-#: src/worker/web/admin.tsx
-msgid "Search"
 msgstr ""
 
 #: src/worker/exercises/world/strings.ts
@@ -7377,6 +7386,10 @@ msgid "User ID {id}"
 msgstr ""
 
 #: src/worker/routes/admin.ts
+msgid "User not added"
+msgstr ""
+
+#: src/worker/routes/admin.ts
 msgid "User not reactivated"
 msgstr ""
 
@@ -7500,7 +7513,7 @@ msgid "Whereof one cannot speak, thereof one must be silent."
 msgstr ""
 
 #: src/worker/web/admin.tsx
-msgid "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, and LMS launches always create accounts."
+msgid "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, LMS launches always create accounts, and site administrators can always add them."
 msgstr ""
 
 #: src/worker/web/content.tsx

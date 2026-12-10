@@ -846,6 +846,10 @@ msgid "Account access"
 msgstr "Account access"
 
 #: src/worker/web/labels.ts
+msgid "Account added"
+msgstr "Account added"
+
+#: src/worker/web/labels.ts
 msgid "Account reactivated"
 msgstr "Account reactivated"
 
@@ -990,6 +994,10 @@ msgstr "Add row"
 #: src/worker/web/courses.tsx
 msgid "Add staff"
 msgstr "Add staff"
+
+#: src/worker/web/admin.tsx
+msgid "Add user"
+msgstr "Add user"
 
 #: src/worker/web/admin-lti.tsx
 msgid "Added"
@@ -2596,6 +2604,10 @@ msgstr "Editor view"
 msgid "Email"
 msgstr "Email"
 
+#: src/worker/web/admin.tsx
+msgid "Email address"
+msgstr "Email address"
+
 #: src/worker/web/labels.ts
 msgid "Email address changed"
 msgstr "Email address changed"
@@ -3864,6 +3876,7 @@ msgstr "Name it"
 msgid "Name must be 200 characters or less."
 msgstr "Name must be 200 characters or less."
 
+#: src/worker/web/admin.tsx
 #: src/worker/web/assignment-detail.tsx
 msgid "Name or email address"
 msgstr "Name or email address"
@@ -5278,10 +5291,6 @@ msgstr "Scores have already been recorded on this assignment. A correction keeps
 #: src/worker/web/assignment-detail.tsx
 msgid "Scores, export, and submission review"
 msgstr "Scores, export, and submission review"
-
-#: src/worker/web/admin.tsx
-msgid "Search"
-msgstr "Search"
 
 #: src/worker/exercises/world/strings.ts
 msgid "See the note under your sentence."
@@ -7377,6 +7386,10 @@ msgid "User ID {id}"
 msgstr "User ID {id}"
 
 #: src/worker/routes/admin.ts
+msgid "User not added"
+msgstr "User not added"
+
+#: src/worker/routes/admin.ts
 msgid "User not reactivated"
 msgstr "User not reactivated"
 
@@ -7500,8 +7513,8 @@ msgid "Whereof one cannot speak, thereof one must be silent."
 msgstr "Whereof one cannot speak, thereof one must be silent."
 
 #: src/worker/web/admin.tsx
-msgid "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, and LMS launches always create accounts."
-msgstr "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, and LMS launches always create accounts."
+msgid "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, LMS launches always create accounts, and site administrators can always add them."
+msgstr "Who can create an account by signing in with an email link. Existing accounts can always sign in by email, LMS launches always create accounts, and site administrators can always add them."
 
 #: src/worker/web/content.tsx
 msgid "Whoever names this from a lesson freezes its text into that lesson, and their students read it there. Sharing a theory to be named is sharing what it says."

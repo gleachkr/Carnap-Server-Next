@@ -256,7 +256,9 @@ table .create-bar button {
 
 /* The admin user record's short facts — email, student ID, account — in a
    row of columns where they fit, each column wide enough for an address, and
-   one under another on a phone. */
+   one under another on a phone. A pair of one-field bars sharing a section
+   takes the same columns. */
+.bar-pair,
 .record-facts {
   display: grid;
   gap: 1.25rem 2rem;

@@ -9,10 +9,11 @@ import type { Timestamp } from "./time";
  *   creates its account.
  * - `link_only`: only someone signing in through a course enrollment link
  *   that is still valid. An instructor's link is the invitation.
- * - `lms_only`: nobody. Accounts are created only by LTI launches.
+ * - `lms_only`: nobody.
  *
- * Whatever the mode, an existing account, an LTI-created one included, still
- * signs in by email, and LTI launches still create accounts.
+ * Whatever the mode, an existing account, however it was created, still signs
+ * in by email, LTI launches still create accounts, and a site administrator
+ * can still add one.
  */
 export type NativeRegistration = "link_only" | "lms_only" | "public";
 

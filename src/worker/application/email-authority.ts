@@ -85,23 +85,23 @@ export async function loadEmailAuthority(
 }
 
 /**
- * Why a change the store refused did not happen, read from the state it left:
- * another account holds the address it aimed at, or a pending undo holds it
- * for the account that left it, or neither — in which case the account's own
- * address moved between the caller's read and its write.
+ * Why an address is not free for an account to take, or null if it is:
+ * another account has it, or a pending undo holds it for the account that
+ * left it. `userId` is the account that would take it, null for one not made
+ * yet.
  *
- * Only for a change made by someone entitled to know where an address stands:
- * the holder of the account or of the mailbox concerned, or an administrator.
- * A route an anonymous caller can reach with an address of their choosing must
- * not answer differently by whether that address has an account.
+ * Only for someone entitled to know where an address stands: the holder of
+ * the account or of the mailbox concerned, or an administrator. A route an
+ * anonymous caller can reach with an address of their choosing must not answer
+ * differently by whether that address has an account.
  */
-export async function emailChangeRefusal(
+export async function emailUnavailable(
   stores: AppStores,
-  userId: AppId,
-  to: string,
+  userId: AppId | null,
+  email: string,
   now: Timestamp,
-): Promise<AppHttpError> {
-  const holder = await stores.users.getByEmail(to);
+): Promise<AppHttpError | null> {
+  const holder = await stores.users.getByEmail(email);
 
   if (holder !== null && holder.id !== userId) {
     return badRequest(
@@ -110,7 +110,7 @@ export async function emailChangeRefusal(
     );
   }
 
-  const held = await stores.emailChanges.findPendingUndo(to, now);
+  const held = await stores.emailChanges.findPendingUndo(email, now);
 
   if (held !== null && held.userId !== userId) {
     return badRequest(
@@ -121,10 +121,27 @@ export async function emailChangeRefusal(
     );
   }
 
-  return badRequest(
-    "email_changed",
-    deferred.i18n.t(
-      "The address changed while this page was open. Reload it and try again.",
-    ),
+  return null;
+}
+
+/**
+ * Why a change the store refused did not happen, read from the state it left:
+ * the address is not free (see {@link emailUnavailable}, and who may be told),
+ * or the account's own address moved between the caller's read and its write.
+ */
+export async function emailChangeRefusal(
+  stores: AppStores,
+  userId: AppId,
+  to: string,
+  now: Timestamp,
+): Promise<AppHttpError> {
+  return (
+    (await emailUnavailable(stores, userId, to, now)) ??
+    badRequest(
+      "email_changed",
+      deferred.i18n.t(
+        "The address changed while this page was open. Reload it and try again.",
+      ),
+    )
   );
 }

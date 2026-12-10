@@ -326,6 +326,8 @@ export function auditActionLabel(
       return i18n.t("Capability granted");
     case "admin.revoke_platform_capability":
       return i18n.t("Capability revoked");
+    case "admin.add_user":
+      return i18n.t("Account added");
     case "admin.suspend_user":
       return i18n.t("Account suspended");
     case "admin.reactivate_user":
