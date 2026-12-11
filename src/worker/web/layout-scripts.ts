@@ -1046,6 +1046,127 @@ export const TABLE_FILTER_SCRIPT = `
   }
 })();`;
 
+/**
+ * The charts at the head of a gradebook (`ScoreShapesRow`): pressing a bar
+ * shows only the students it counts, and pressing it again, or the row's own
+ * "Show everyone", brings the rest back.
+ *
+ * A bar carries the scores it spans (`data-from` up to `data-below`, both
+ * empty on the bar for students with no score), which are held against the
+ * value each cell sorts by. Rows are hidden rather than removed, so sorting
+ * while a bar is pressed sorts them all.
+ *
+ * A chart is one stop for the Tab key, and the arrow keys move along its
+ * bars: a term's charts hold a hundred bars, between the headings and the
+ * first student. Pressing a bar hides the pointer that says the keyboard is
+ * on it (`data-just-pressed`) until the keyboard moves again: the bar is the
+ * only one left undimmed, which says as much.
+ *
+ * Exported for `tests/dom`.
+ */
+export const SCORE_SHAPES_SCRIPT = `
+(() => {
+  for (const shapes of document.querySelectorAll("[data-score-shapes]")) {
+    const table = shapes.closest("table");
+    const body = table && table.tBodies[0];
+    const count = shapes.querySelector("[data-score-shapes-count]");
+    const clear = shapes.querySelector("[data-score-shapes-clear]");
+
+    if (!body || !count || !clear) {
+      continue;
+    }
+
+    let pressed = null;
+
+    const counts = (bar, cell) => {
+      const value = cell.dataset.sortValue;
+      const { below, from } = bar.dataset;
+
+      if (value === "" || from === "") {
+        return value === from;
+      }
+
+      return (
+        Number(value) >= Number(from) &&
+        (below === "" || Number(value) < Number(below))
+      );
+    };
+
+    const press = (bar) => {
+      if (pressed) {
+        pressed.setAttribute("aria-pressed", "false");
+      }
+
+      pressed = bar;
+
+      if (bar) {
+        bar.setAttribute("aria-pressed", "true");
+      }
+
+      const column = bar && bar.closest("td").cellIndex;
+
+      for (const row of body.rows) {
+        row.hidden = bar !== null && !counts(bar, row.cells[column]);
+      }
+
+      count.hidden = bar !== null;
+      clear.hidden = bar === null;
+    };
+
+    clear.addEventListener("click", () => {
+      const last = pressed;
+
+      press(null);
+
+      // The button has just gone, and the keyboard goes back to where the
+      // choice was made.
+      if (last) {
+        last.focus();
+      }
+    });
+
+    for (const shape of shapes.querySelectorAll("[data-score-shape]")) {
+      const bars = Array.from(shape.querySelectorAll("[data-score-bar]"));
+
+      bars.forEach((bar, index) => {
+        const toggle = () => {
+          press(bar === pressed ? null : bar);
+          bar.toggleAttribute("data-just-pressed", bar === pressed);
+        };
+        const settle = () => bar.removeAttribute("data-just-pressed");
+
+        bar.setAttribute("role", "button");
+        bar.setAttribute("aria-pressed", "false");
+        bar.setAttribute("tabindex", index === 0 ? "0" : "-1");
+        bar.addEventListener("click", toggle);
+        bar.addEventListener("blur", settle);
+        bar.addEventListener("focus", () => {
+          for (const other of bars) {
+            other.setAttribute("tabindex", other === bar ? "0" : "-1");
+          }
+        });
+        bar.addEventListener("keydown", (event) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggle();
+          } else if (step !== undefined) {
+            event.preventDefault();
+            settle();
+
+            const next = bars[index + step];
+
+            if (next) {
+              next.focus();
+            }
+          }
+        });
+      });
+    }
+  }
+})();`;
+
 /** Every shell script, in the order they were emitted when they were inline. */
 export const SHELL_SCRIPT = [
   DIALOG_SCRIPT,
@@ -1062,5 +1183,6 @@ export const SHELL_SCRIPT = [
   CLIPBOARD_SCRIPT,
   TABLE_SORT_SCRIPT,
   TABLE_FILTER_SCRIPT,
+  SCORE_SHAPES_SCRIPT,
   LTI_DEEP_LINK_SCRIPT,
 ].join("\n");

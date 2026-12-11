@@ -196,8 +196,32 @@ msgstr ""
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr ""
 
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}–{to}% of the course total} other {# students have {from}–{to}% of the course total}}"
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}% or more of the course total} other {# students have {from}% or more of the course total}}"
+msgstr ""
+
 #: src/worker/web/assignment-detail.tsx
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has submitted nothing for {title}} other {# students have submitted nothing for {title}}}"
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}–{to}% on {title}} other {# students scored {from}–{to}% on {title}}}"
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}% or more on {title}} other {# students scored {from}% or more on {title}}}"
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student} other {# students}}"
 msgstr ""
 
 #: src/worker/web/revisions.ts
@@ -1787,6 +1811,10 @@ msgstr ""
 #: src/worker/exercises/world/strings.ts
 #: src/worker/exercises/world/types.ts
 msgid "Claim each sentence true or false, then defend your claim against the computer, one part at a time."
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "Class"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx
@@ -5481,6 +5509,10 @@ msgstr ""
 
 #: src/worker/exercises/short-answer/types.ts
 msgid "Short-answer question"
+msgstr ""
+
+#: src/worker/web/score-shapes.tsx
+msgid "Show everyone"
 msgstr ""
 
 #: src/worker/web/assignment-detail.tsx

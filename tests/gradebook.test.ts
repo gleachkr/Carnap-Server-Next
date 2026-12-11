@@ -2349,6 +2349,24 @@ Choose yes.
         '<td data-sort-value="c-untouched@example.test">c-untouched@example.test</td>',
       );
 
+      // The charts above them count the same three students: one who earned
+      // everything, one who earned nothing, and one who sent nothing in.
+      const shapes =
+        /<tr class="score-shapes".*?<\/tr>/.exec(html)?.[0] ?? "";
+
+      expect(shapes).toContain("3 students");
+      expect(
+        [...shapes.matchAll(/<title>(.*?)<\/title>/g)].map(
+          ([, words]) => words,
+        ),
+      ).toEqual([
+        "2 students have 0–9% of the course total",
+        "1 student has 90% or more of the course total",
+        "1 student has submitted nothing for Homework",
+        "1 student scored 0–9% on Homework",
+        "1 student scored 90% or more on Homework",
+      ]);
+
       const work = (userId: string) =>
         `/courses/${courseId}/instructor/assignments/${assignmentId}/submissions?review=active&amp;student=${userId}`;
 

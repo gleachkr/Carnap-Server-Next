@@ -25,6 +25,7 @@ import { rootBlocks } from "./palette";
  * combinations nobody planned. See `docs/a11y.md`.
  */
 
+const AA_GRAPHIC = 3;
 const AA_TEXT = 4.5;
 const AAA_TEXT = 7;
 
@@ -202,6 +203,19 @@ for (const [name, palette] of PALETTES) {
     expect(failures).toEqual([]);
   });
 }
+
+/** A chart's marks, on the band they are drawn on: 3:1, as graphics. */
+test("a chart's marks stand out from the band behind them", () => {
+  const failures: string[] = [];
+
+  for (const palette of PALETTES.values()) {
+    for (const mark of ["--chart", "--chart-absent"]) {
+      check(palette, failures, mark, "--surface-soft", AA_GRAPHIC);
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
 
 /**
  * `--ink-faint` is knowingly below AA — it is separators and a disclosure

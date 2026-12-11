@@ -1097,8 +1097,8 @@ th > .column-sort:has(> .column-detail) {
 /* A table read across (`TableScroll`'s `stickyLead`): its first two columns
    — whose row it is, and what it sums to — stay where they are while the
    columns after them scroll under. They need an opaque fill to cover what
-   passes beneath, the sheet's own colour, and a hairline where the scrolling
-   columns go under them.
+   passes beneath, the colour the sheet's translucent one comes to on the
+   page, and a hairline where the scrolling columns go under them.
 
    The second sticks at the first's width, so the first has an exact one,
    border box and all: the minimum is what holds it when a table this wide
@@ -1110,7 +1110,7 @@ th > .column-sort:has(> .column-detail) {
    "Problem set 5: Natural deduction with quantifiers and identity" was a
    third of a laptop screen wide. */
 table.sticky-lead > * > tr > :is(:first-child, :nth-child(2)) {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 96%, var(--paper));
   position: sticky;
   z-index: 1;
 }
@@ -1145,6 +1145,157 @@ table.sticky-lead > tbody > tr > td:first-child .small {
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 0;
+}
+
+/* The table runs a little past the text on both sides, into the sheet's
+   padding, and its end cells are padded back in. That gives a banded row
+   (the gradebook's charts, below) an edge clear of its first word, which
+   still starts where the names under it start: a row cannot leave its table,
+   and a table that scrolls would clip it if it could.
+
+   Its borders are separated because the band's left end belongs to a cell
+   that stays put while the others scroll, and a collapsed border does not
+   travel with its cell. */
+.table-scroll:has(> table.sticky-lead) {
+  margin-inline: calc(-1 * var(--sticky-overhang));
+}
+
+table.sticky-lead {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table.sticky-lead > * > tr > :first-child {
+  padding-left: var(--sticky-overhang);
+}
+
+table.sticky-lead > * > tr > :last-child {
+  padding-right: var(--sticky-overhang);
+}
+
+/* The rules between ordinary rows stop at the text. A border cannot stop
+   short of its cell's edge, so the end cells draw theirs as a background. */
+table.sticky-lead > *
+  > tr:not(.score-shapes, :has(+ .score-shapes), tbody > :last-child)
+  > :is(:first-child, :last-child) {
+  background-image: linear-gradient(var(--rule-soft), var(--rule-soft));
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  border-bottom-color: transparent;
+}
+
+table.sticky-lead > * > tr > :first-child {
+  background-position: var(--sticky-overhang) 100%;
+}
+
+table.sticky-lead > * > tr > :last-child {
+  background-position: calc(-1 * var(--sticky-overhang)) 100%;
+}
+
+/* The gradebook's charts of the class's scores (`ScoreShapesRow`), in a
+   bordered band, whose top edge is the line under the headings. */
+table.sticky-lead > thead > tr:has(+ .score-shapes) > th {
+  border-bottom-color: transparent;
+}
+
+table.sticky-lead > thead > tr.score-shapes > * {
+  background: var(--surface-soft);
+  border-block: 1px solid var(--rule);
+  padding-block: 0.6rem;
+  vertical-align: middle;
+}
+
+/* Each end's border comes out of its padding, to keep the text in line. */
+table.sticky-lead > thead > tr.score-shapes > :first-child {
+  border-left: 1px solid var(--rule);
+  border-radius: 4px 0 0 4px;
+  padding-left: calc(var(--sticky-overhang) - 1px);
+}
+
+table.sticky-lead > thead > tr.score-shapes > :last-child {
+  border-radius: 0 4px 4px 0;
+  border-right: 1px solid var(--rule);
+  padding-right: calc(var(--sticky-overhang) - 1px);
+}
+
+/* A row's name, not a column's. */
+.score-shapes > th {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Its second line: how many students, or while a bar is pressed, the way
+   back to all of them. Set alike, so the row keeps its height. */
+.score-shapes > th > .small,
+.score-shapes > th > .text-action {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.score-shapes > th > .small {
+  color: var(--ink-muted-strong);
+  font-weight: 400;
+}
+
+.score-shapes > th > [hidden] {
+  display: none;
+}
+
+/* The keyboard's pointer stands above the chart. */
+.score-shape {
+  display: block;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.score-shape-axis {
+  fill: var(--rule);
+}
+
+.score-bar-mark {
+  fill: var(--chart);
+}
+
+.score-bar-absent > .score-bar-mark {
+  fill: var(--chart-absent);
+}
+
+.score-bar-area {
+  fill: transparent;
+}
+
+/* The bars once they are buttons. The area behind one is its whole column of
+   the chart, so a short bar is as easy to press as a tall one. */
+.score-bar[role="button"] {
+  cursor: pointer;
+  outline: none;
+}
+
+.score-bar[role="button"]:hover > .score-bar-area {
+  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* While a bar's students are showing, every other bar in the row stands back
+   from it. */
+.score-shapes:has([aria-pressed="true"]) .score-bar:not([aria-pressed="true"])
+  > .score-bar-mark {
+  opacity: 0.3;
+}
+
+/* The pointer at the bar the keyboard is on, until it is pressed and stands
+   out on its own. */
+.score-bar-focus {
+  display: none;
+}
+
+.score-bar:focus-visible:not([data-just-pressed]) > .score-bar-focus {
+  display: inline;
+  fill: var(--blue);
 }
 
 /* A score that opens the work behind it. A table of them in link blue would

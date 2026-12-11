@@ -196,9 +196,33 @@ msgstr "{count, plural, one {# attempt used} other {# attempts used}}"
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr "{count, plural, one {# attempt} other {# attempts}}"
 
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}–{to}% of the course total} other {# students have {from}–{to}% of the course total}}"
+msgstr "{count, plural, one {# student has {from}–{to}% of the course total} other {# students have {from}–{to}% of the course total}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}% or more of the course total} other {# students have {from}% or more of the course total}}"
+msgstr "{count, plural, one {# student has {from}% or more of the course total} other {# students have {from}% or more of the course total}}"
+
 #: src/worker/web/assignment-detail.tsx
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has submitted nothing for {title}} other {# students have submitted nothing for {title}}}"
+msgstr "{count, plural, one {# student has submitted nothing for {title}} other {# students have submitted nothing for {title}}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}–{to}% on {title}} other {# students scored {from}–{to}% on {title}}}"
+msgstr "{count, plural, one {# student scored {from}–{to}% on {title}} other {# students scored {from}–{to}% on {title}}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}% or more on {title}} other {# students scored {from}% or more on {title}}}"
+msgstr "{count, plural, one {# student scored {from}% or more on {title}} other {# students scored {from}% or more on {title}}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student} other {# students}}"
+msgstr "{count, plural, one {# student} other {# students}}"
 
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
@@ -1788,6 +1812,10 @@ msgstr "Claim a sentence true or false to start its game."
 #: src/worker/exercises/world/types.ts
 msgid "Claim each sentence true or false, then defend your claim against the computer, one part at a time."
 msgstr "Claim each sentence true or false, then defend your claim against the computer, one part at a time."
+
+#: src/worker/web/score-shapes.tsx
+msgid "Class"
+msgstr "Class"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/courses.tsx
@@ -5482,6 +5510,10 @@ msgstr "Sharing updated."
 #: src/worker/exercises/short-answer/types.ts
 msgid "Short-answer question"
 msgstr "Short-answer question"
+
+#: src/worker/web/score-shapes.tsx
+msgid "Show everyone"
+msgstr "Show everyone"
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Show in student assignment lists"

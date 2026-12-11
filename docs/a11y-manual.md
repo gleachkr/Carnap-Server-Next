@@ -20,6 +20,11 @@ Use Tab, Shift-Tab, arrows, Enter, Space, and Escape.
 
 - [ ] **2.1.1 Keyboard:** every navigation link, form control, dialog, and
       exercise can be used without a pointer.
+  - [ ] Course gradebook: each chart in the Class row is one tab stop. Left
+        and Right move between its bars, each announced as a sentence ("3
+        students scored 70–79% on Midterm"). Enter or Space shows only those
+        students, and "Show everyone" in the row's first cell brings the rest
+        back.
   - [ ] Multiple choice: select radios or checkboxes and reach Submit.
   - [ ] Truth table: the grid is one tab stop. Arrows move between cells;
         Home/End move to row ends; Ctrl+Home/End move to grid ends. Space or

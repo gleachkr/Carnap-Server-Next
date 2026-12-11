@@ -100,6 +100,10 @@
      rather than a value: an accent light enough to read on charcoal cannot
      also carry white text. */
   --on-accent: light-dark(#ffffff, #17140f);
+  /* A chart's marks, and the marks for what is missing from it. A quieter blue
+     than --blue, which is the colour of links and buttons. */
+  --chart: light-dark(#2f6ea3, #5aa3df);
+  --chart-absent: light-dark(#7a8998, #85796a);
   /* What a dialog casts, at whatever alpha the rule wants. Its own token
      rather than --ink at an alpha, and the other one that inverts: a shadow
      derived from the ink would be a highlight at night. */
@@ -168,8 +172,13 @@
   --figure-measure: 54rem;
   /* The name column of a table whose lead columns stay put while the rest
      scroll (chrome.css, `sticky-lead`): one value, because the column after
-     it sticks at exactly this offset. */
-  --sticky-lead-width: clamp(8.5rem, 28vw, 15rem);
+     it sticks at exactly this offset. The table runs out past the text by the
+     overhang, which the name column takes on the left. */
+  --sticky-overhang: 0.75rem;
+  --sticky-lead-width: calc(
+    var(--sticky-overhang) +
+    clamp(8.5rem, 28vw, 15rem)
+  );
   color-scheme: light dark;
 }
 

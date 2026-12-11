@@ -236,6 +236,11 @@ The course gradebook includes only graded assignments. Practice has its own
 assignment gradebook and CSV export; a reading's gradebook is rejected rather
 than rendered as an empty table.
 
+The course gradebook's first row charts the class's scores on each assignment
+and in total, with the students who submitted nothing as a separate grey bar.
+Pressing a bar lists only the students it counts. The bars are drawn from the
+same values the columns sort by (`web/score-shapes.tsx`).
+
 Displayed scores are calculated from current evidence when read. The
 `assignment_scores` table tracks score changes for passback; it is not the
 source of numbers displayed by gradebooks.

@@ -44,6 +44,7 @@ import {
   type UnscoredMarkText,
 } from "./components";
 import { renderShell, useI18n } from "./layout";
+import { ScoreShapesRow } from "./score-shapes";
 import { SortHeader, sortNumber } from "./table-sort";
 import { UserRecordLabel, userDisplayName } from "./users";
 
@@ -283,6 +284,26 @@ const CourseGradebookTable: FC<{
               ),
             )}
           </tr>
+          {gradebook.rows.length === 0 || coursePoints === 0 ? null : (
+            <ScoreShapesRow
+              columns={[
+                {
+                  fractions: gradebook.rows.map((row) =>
+                    totalFraction(row.scores),
+                  ),
+                  label: i18n.t("Total"),
+                  total: true,
+                },
+                ...gradebook.assignments.map((assignment, index) => ({
+                  fractions: gradebook.rows.map((row) =>
+                    scoreFraction(row.scores[index] ?? null),
+                  ),
+                  label: assignment.title,
+                })),
+              ]}
+              students={gradebook.rows.length}
+            />
+          )}
         </thead>
         <tbody>
           {gradebook.rows.map((row) => (

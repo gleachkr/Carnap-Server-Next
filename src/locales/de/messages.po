@@ -196,9 +196,33 @@ msgstr "{count, plural, one {# Versuch verwendet} other {# Versuche verwendet}}"
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr "{count, plural, one {# Versuch} other {# Versuche}}"
 
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}–{to}% of the course total} other {# students have {from}–{to}% of the course total}}"
+msgstr "{count, plural, one {# studierende Person hat {from}–{to} % der Gesamtpunktzahl} other {# Studierende haben {from}–{to} % der Gesamtpunktzahl}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has {from}% or more of the course total} other {# students have {from}% or more of the course total}}"
+msgstr "{count, plural, one {# studierende Person hat mindestens {from} % der Gesamtpunktzahl} other {# Studierende haben mindestens {from} % der Gesamtpunktzahl}}"
+
 #: src/worker/web/assignment-detail.tsx
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr "{count, plural, one {# studierende Person hat einen Versuch zu dieser Aufgabe.} other {# Studierende haben Versuche zu dieser Aufgabe.}} Wenn Sie die Veröffentlichung zurücknehmen, werden alle zurückgesetzt: Die Arbeit der Studierenden bleibt gespeichert, zählt aber nicht mehr für eine Note."
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student has submitted nothing for {title}} other {# students have submitted nothing for {title}}}"
+msgstr "{count, plural, one {# studierende Person hat für {title} nichts eingereicht} other {# Studierende haben für {title} nichts eingereicht}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}–{to}% on {title}} other {# students scored {from}–{to}% on {title}}}"
+msgstr "{count, plural, one {# studierende Person hat bei {title} {from}–{to} % erreicht} other {# Studierende haben bei {title} {from}–{to} % erreicht}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student scored {from}% or more on {title}} other {# students scored {from}% or more on {title}}}"
+msgstr "{count, plural, one {# studierende Person hat bei {title} mindestens {from} % erreicht} other {# Studierende haben bei {title} mindestens {from} % erreicht}}"
+
+#: src/worker/web/score-shapes.tsx
+msgid "{count, plural, one {# student} other {# students}}"
+msgstr "{count, plural, one {# studierende Person} other {# Studierende}}"
 
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
@@ -1788,6 +1812,10 @@ msgstr "Behaupten Sie, ein Satz sei wahr oder falsch, um sein Spiel zu beginnen.
 #: src/worker/exercises/world/types.ts
 msgid "Claim each sentence true or false, then defend your claim against the computer, one part at a time."
 msgstr "Behaupten Sie von jedem Satz, er sei wahr oder falsch, und verteidigen Sie die Behauptung dann Teil für Teil gegen den Computer."
+
+#: src/worker/web/score-shapes.tsx
+msgid "Class"
+msgstr "Kurs"
 
 #: src/worker/web/assignment-detail.tsx
 #: src/worker/web/courses.tsx
@@ -5482,6 +5510,10 @@ msgstr "Freigabe aktualisiert."
 #: src/worker/exercises/short-answer/types.ts
 msgid "Short-answer question"
 msgstr "Kurzantwort-Übung"
+
+#: src/worker/web/score-shapes.tsx
+msgid "Show everyone"
+msgstr "Alle anzeigen"
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Show in student assignment lists"
