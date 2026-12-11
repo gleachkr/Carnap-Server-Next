@@ -926,6 +926,50 @@ theorem swap: $ P → (Q → R) ⊢ Q → (P → R) $
 1      Q → (P → R)  :2,6 CP
 :::
 
+The same layout serves Goldfarb's *Deductive Logic*, whose own way of writing
+it is below. A line discharged goes in square brackets. \`TF\` takes lines to
+anything that follows from them by truth functions. And \`EII\` is existential
+instantiation, with the new variable flagged: its line is a premise, for
+\`EIE\` to discharge.
+
+\`\`\`md
+:::aufbau-proof-lemmon{system="goldfarb-plus" id="pf_goldfarb" title="Goldfarb's layout" points="3"}
+Derive ∃x∃yFxy from ∃x∀y(Kxy ⊃ Fxy) and ∀x∃yKxy.
+
+theorem goldfarb_demo {x y: var}: $ ExAy(Kxy -> Fxy) ; AxEyKxy ⊢ ExEyFxy $
+----
+[1]       ExAy(Kxy -> Fxy) P
+[2]       AxEyKxy          P
+[1,3]     Ay(Kay -> Fay)   (1)a EII
+[2]       EyKay            (2) UI
+[2,5]     Kab              (4)b EII
+[1,3]     Kab -> Fab       (3) UI
+[1,2,3,5] Fab              (5)(6) TF
+[1,2,3,5] EyFay            (7) EG
+[1,2,3,5] ExEyFxy          (8) EG
+[1,2,3]   ExEyFxy          [5](9) EIE
+[1,2]     ExEyFxy          [3](10) EIE
+:::
+\`\`\`
+
+:::aufbau-proof-lemmon{system="goldfarb-plus" id="pf_goldfarb" title="Goldfarb's layout" points="3"}
+Derive ∃x∃yFxy from ∃x∀y(Kxy ⊃ Fxy) and ∀x∃yKxy.
+
+theorem goldfarb_demo {x y: var}: $ ExAy(Kxy -> Fxy) ; AxEyKxy ⊢ ExEyFxy $
+----
+[1]       ExAy(Kxy -> Fxy) P
+[2]       AxEyKxy          P
+[1,3]     Ay(Kay -> Fay)   (1)a EII
+[2]       EyKay            (2) UI
+[2,5]     Kab              (4)b EII
+[1,3]     Kab -> Fab       (3) UI
+[1,2,3,5] Fab              (5)(6) TF
+[1,2,3,5] EyFay            (7) EG
+[1,2,3,5] ExEyFxy          (8) EG
+[1,2,3]   ExEyFxy          [5](9) EIE
+[1,2]     ExEyFxy          [3](10) EIE
+:::
+
 ## What else the format does
 
 - \`points\` on any exercise, and \`exam="true"\` when a submission should be

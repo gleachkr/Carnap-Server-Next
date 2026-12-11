@@ -1662,6 +1662,21 @@ The built-in IDs are:
   `v` for disjunction and so not a name. Its rules are A, MPP, MTT, DN, CP,
   &I, &E, ∨I, ∨E, RAA, Df.↔, UI, UE, EI, EE, =I and =E, and `Pr` for a
   premise.
+- `lande`: Lande's *Classical Logic and Its Rabbit-Holes*, for Lemmon proofs:
+  A, ∧I, ∧E, →I, →E, -I, --E, ∨I, ↔I, ↔E, ∀I, ∀E, ∃I, =I, =E, an ∨E from two
+  conditionals and an ∃E from one. Quantifiers are `(∀x)` and `(∃x)`. ∀I and
+  ∃E generalize on free variables, never constants.
+- `tomassi`: Tomassi's *Logic*, for Lemmon proofs: Pr, As, MP, MT, DNI, DNE,
+  CP, &I, &E, ∨I, ∨E, RAA, ↔I, ↔E, UI, UE, EI, EE, =I, =E. Quantifiers are
+  `∀x` and `∃x`, or `Ax` and `Ex`.
+- `goldfarb`: Goldfarb's *Deductive Logic*, for Lemmon proofs: P, D, TF, UI,
+  UG and CQ, with `∙`, `⊃` and `≡`. Every lowercase letter but `v` is a
+  variable, and quantifiers are `(∀x)` and `(∃x)`, or `Ax` and `Ex`.
+  `goldfarb-plus` adds EG, EII and EIE. See
+  [Goldfarb's rules](#goldfarbs-rules).
+- `goldfarb-prop`: the propositional system the old Carnap called
+  `goldfarbPropND`, with letters `a` to `z`: P, D, MP, MT, DN, CI, CE, DI, DE,
+  BI, BE, RA, RC, NDE, I.
 - `gentzen-lk`: classical multi-conclusion sequent calculus, suitable for
   proof trees. It has no student-language annotations.
 - `carnap-prop`: the default propositional signature, without proof rules.
@@ -2578,9 +2593,11 @@ A line has four parts:
 
 An assumption depends on itself alone. Any other line depends on whatever the
 lines it cites depend on, less the assumptions its rule discharges. A rule
-that discharges an assumption cites it, just before the line proved from it:
-RAA above cites 3 and then 5. A rule that discharges two, such as `∨E`, cites
-five lines: `1,2,3,4,5 ∨E`.
+that discharges an assumption cites it along with the line proved from it:
+RAA above cites 3 and 5. `∨E`, which discharges two, cites five lines:
+`1,2,3,4,5 ∨E`. They may come in any order. Or, as in Goldfarb, what is
+discharged may go in square brackets, and the rest in parentheses: `[3](5)
+RAA`. All of this works in every system.
 
 Which assumptions a rule discharges is read off the rule itself: a premise
 that assumes a formula its conclusion does not. So any theory that declares
@@ -2598,9 +2615,68 @@ Fitch, and the forallx systems work as they are. Two more roles are optional:
 
 A line admitted with `sorry!` may list any earlier assumptions.
 
-`lemmon` is the one built-in system with both roles. In the forallx systems,
-whose rules tolerate a line listing more assumptions than it needs, only the
-editor checks for extra ones. In `lemmon` the engine refuses them too.
+The built-in systems made for this format are `lemmon`, `lande`, `tomassi`,
+`goldfarb`, `goldfarb-plus` and `goldfarb-prop`. All of them let a premise go
+unused. In the forallx systems, whose rules tolerate a line listing more
+assumptions than it needs, only the editor checks for extra ones. In these the
+engine refuses them too.
+
+### Goldfarb's rules
+
+Two of Goldfarb's rules work differently from any other.
+
+**TF** cites any lines, or none, for anything that follows from them by truth
+functions. A quantified sentence counts as a letter. A line that does not
+follow is an error, and so is one whose truth tree would run to hundreds of
+steps.
+
+**EII** (in `goldfarb-plus`) takes `(∃x)Fx` to `Fa` for a new variable, which
+is written after the line cited. The new line is itself a premise, so it lists
+its own number, and `EIE` discharges it later:
+
+```md
+:::aufbau-proof-lemmon{system="goldfarb-plus" id="eii"}
+Show that if every F is G and something is F, something is G.
+
+theorem eii {x: var}: $ Ax(Fx > Gx) ; ExFx ⊢ ExGx $
+----
+[1]     Ax(Fx > Gx)  P
+[2]     ExFx         P
+[2,3]   Fa           (2)a EII
+[1]     Fa > Ga      (1) UI
+[1,2,3] Ga           (3)(4) TF
+[1,2,3] ExGx         (5) EG
+[1,2]   ExGx         [3](6) EIE
+:::
+```
+
+The flagged variable must be free in its line and in no earlier one. EIE
+refuses a conclusion, or another premise, that has it free. D does not
+discharge an EII line, nor EIE a premise. A justification may also be written
+with its rule first, as in the old Carnap's `goldfarbAltND`: `EIE[3](6)`.
+
+A theory of your own can have such rules. EII's carries
+`@syntax role lemmon.flagged` and EIE's `@syntax role lemmon.unflags`; the
+assumption they share is the conditional from the line cited to the new one.
+`theories/lemmon/truth-functional.mm0` in the source shows what TF asks of a
+theory.
+
+### Converting from the old Carnap
+
+| Old Carnap | `system` |
+| --- | --- |
+| `lemmonProp`, `lemmonQuant` | `lemmon` |
+| `landeProp`, `landeQuant` | `lande` |
+| `tomassiPL`, `tomassiQL` | `tomassi` |
+| `goldfarbPropND` | `goldfarb-prop` |
+| `goldfarbND`, `goldfarbAltND` | `goldfarb` |
+| `goldfarbNDPlus`, `goldfarbAltNDPlus` | `goldfarb-plus` |
+
+Proofs written for those paste in as they are, rule names and all. A few
+formulas do not. Sentence letters have no subscripts (`P_1`), and connectives
+no names (`and`). Except in `goldfarb-prop`, `v` is always disjunction. In
+`tomassi` and the first-order Goldfarb systems, `A` and `E` are always
+quantifiers. Line numbers need not be written.
 
 Submission data contains `lemmonText`, generated `proofText`, and `mmb`. See
 [the Lemmon reference](../src/worker/exercises/aufbau-proof-lemmon/README.md).

@@ -19,6 +19,7 @@ import {
 import { ruleCitationShapes } from "../../exercise-kit/proof/citation-shapes";
 import { theoryLanguageSource } from "../../exercise-kit/proof/formulas";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
+import { lemmonRules } from "./rules";
 import { lemmonToAuf } from "./translate";
 import type { AufbauProofLemmonPublicData } from "./types";
 import {
@@ -42,10 +43,9 @@ const AUFBAU_PROOF_LEMMON_ATTRIBUTES = [
  * Compile an `:::aufbau-proof-lemmon` exercise: the Fitch directive's shape
  * and attributes (prose, a `theorem <name>: $ Γ ⊢ φ $` goal, `----`, a starter
  * proof; or `playground` with no goal), set in a theory that names its
- * assumption rule, turnstile and context join by role, as Fitch's must. Two
- * more rules are frozen beside them where the theory names them:
- * `@syntax role premise`, whose lines must state premises of the goal, and
- * `@syntax role weakening`, which lets a proof leave a premise unused.
+ * assumption rule, turnstile and context join by role, as Fitch's must. The
+ * theory's `@syntax role premise` rule, if it has one, is frozen beside them,
+ * as for Montague.
  */
 export async function compileAufbauProofLemmon(
   block: DirectiveBlock,
@@ -68,7 +68,6 @@ export async function compileAufbauProofLemmon(
   const { scope, theory } = directive;
   const { assumptionRule, contextSymbol, sequentSymbol } = notations;
   const premiseRule = theory.notations?.premiseRule ?? null;
-  const weakeningRule = theory.notations?.weakeningRule ?? null;
   const goal = readProofGoal(block, directive, diagnostics, {
     sequent: true,
   });
@@ -81,6 +80,7 @@ export async function compileAufbauProofLemmon(
   // read through the translator so the author's warning and the student's
   // squiggle come from one walk.
   if (starter.starterBody.length > 0) {
+    const source = theoryLanguageSource(theory, scope.theoremDecl);
     const translated = lemmonToAuf(
       starter.starterBody,
       scope.goalName,
@@ -89,15 +89,13 @@ export async function compileAufbauProofLemmon(
         contextSymbol,
         premiseRule,
         sequentSymbol,
-        weakeningRule,
       },
       {
-        citationShapes: ruleCitationShapes(
-          theoryLanguageSource(theory, scope.theoremDecl),
-        ),
+        citationShapes: ruleCitationShapes(source),
         premises: null,
         readFormula: starterFormulaReader(theory, scope, "sentence"),
         readRule: starterRuleReader(theory, scope),
+        rules: lemmonRules(source, scope.goalName),
       },
     );
 
@@ -116,7 +114,6 @@ export async function compileAufbauProofLemmon(
     }),
     sequentSymbol,
     starterBody: starter.starterBody,
-    ...(weakeningRule === null ? {} : { weakeningRule }),
   };
 
   return buildCompiledExercise({

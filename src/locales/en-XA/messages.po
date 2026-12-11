@@ -394,7 +394,7 @@ msgid "{rule} cannot generalize on {variable}: it occurs free on line {line}, wh
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
-msgid "{rule} cites {lines} lines: each assumption it discharges is cited too, just before the line proved from it."
+msgid "{rule} cites {lines} lines: each assumption it discharges is cited too, in brackets or just before the line proved from it."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
@@ -402,15 +402,31 @@ msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} discharges a line with a flagged variable, and line {token} is not one."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 msgid "{rule} discharges an assumption, and line {token} is not one."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} discharges nothing, so it takes no line in brackets."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} does not close a box; it justifies ordinary lines only."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} flags {name}, but {name} is not free in this line."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} lines may stand only at the top of the proof, before any other line."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} must flag a new variable, and {name} is free on line {line}."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
@@ -422,7 +438,15 @@ msgid "{rule} needs {name} to be new, but it occurs on line {line}, which is nei
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} needs the variable it flags: write it after the line cited, as in (1)a {rule}."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 msgid "{rule} states a premise of the problem, and this is not one."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} takes {discharged} in brackets, to discharge, and {lines} outside them."
 msgstr ""
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
@@ -1091,7 +1115,7 @@ msgid "An assumption carries a single discharge label; “{payload}” reads as 
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
-msgid "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start."
+msgid "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it in square brackets or just before the line proved from it, and leave it out of the numbers at the start."
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
@@ -6845,12 +6869,20 @@ msgstr ""
 msgid "This is a {kind}, not a complete sentence."
 msgstr ""
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This is not a truth-functional consequence of the lines cited."
+msgstr ""
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This is not the sentence the exercise gives."
 msgstr ""
 
 #: src/worker/application/content.ts
 msgid "This is the item's only revision, so it cannot be deleted. Archive the item instead."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This is too complicated to check as one step. Take it in smaller ones."
 msgstr ""
 
 #: src/worker/application/submissions.ts
@@ -6887,6 +6919,10 @@ msgstr ""
 
 #: src/worker/application/lti.ts
 msgid "This launch was not issued for Carnap."
+msgstr ""
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line depends on itself too, so it should list {token}."
 msgstr ""
 
 #: src/worker/application/content/diagnostic-strings.ts

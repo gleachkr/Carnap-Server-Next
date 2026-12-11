@@ -8,7 +8,7 @@ import { lemmonExercise } from "./helpers/lemmon";
  * emitted proofs verify is `lemmon-verify.test.ts`'s.
  */
 
-const RULES = new Set(["A", "CP", "MTT", "Df.↔"]);
+const RULES = new Set(["A", "CP", "MTT", "Df.↔", "P", "D", "TF", "EII"]);
 
 /** A line's parts as text, in the order the page shows them. */
 function read(line: string): unknown[] {
@@ -22,7 +22,14 @@ function read(line: string): unknown[] {
     formula === null ? null : line.slice(formula.from, formula.to),
     justification === null
       ? null
-      : [justification.rule?.text ?? null, justification.references],
+      : [
+          justification.rule?.text ?? null,
+          justification.references,
+          ...(justification.discharged.length === 0 &&
+          justification.flag === null
+            ? []
+            : [justification.discharged, justification.flag]),
+        ],
   ];
 }
 
@@ -70,6 +77,36 @@ describe("a line", () => {
       ["CP", ["1", "3"]],
     ]);
     expect(read("1 (1) P A")).toEqual([[1], 1, "P", ["A", []]]);
+  });
+
+  test("may be cited as Goldfarb does, in parentheses, with brackets and a flag", () => {
+    const discharge = [[1, 2], null, "Fa", ["D", ["10"], ["3"], null]];
+    expect(read("[1,2] Fa [3](10) D")).toEqual(discharge);
+    expect(read("[1,2] Fa :[3](10) D")).toEqual(discharge);
+    expect(read("[1,2] Fa D[3](10)")).toEqual(discharge);
+    expect(read("[1,2] Fa D (10)[3]")).toEqual(discharge);
+    expect(read("{1,2} Fa {3} 10 D")).toEqual(discharge);
+
+    const flagged = [[2, 5], null, "Kab", ["EII", ["4"], [], "b"]];
+    expect(read("[2,5] Kab (4)b EII")).toEqual(flagged);
+    expect(read("[2,5] Kab EII(4)b")).toEqual(flagged);
+    expect(read("[2,5] Kab :EII 4 b")).toEqual(flagged);
+
+    for (const cited of ["(5) (6) TF", "(5)(6) TF", "TF(5,6)", "5,6TF"]) {
+      expect(read(`[1] Kab -> Fab ${cited}`)).toEqual([
+        [1],
+        null,
+        "Kab -> Fab",
+        ["TF", ["5", "6"]],
+      ]);
+    }
+    expect(read("[1]  (Ax)(Fx . Gx) P")).toEqual([
+      [1],
+      null,
+      "(Ax)(Fx . Gx)",
+      ["P", []],
+    ]);
+    expect(read("[] P P")).toEqual([[], null, "P", ["P", []]]);
   });
 
   test("that names no rule has no justification yet", () => {
@@ -241,6 +278,31 @@ describe("the column", () => {
 });
 
 describe("the citations", () => {
+  test("may be in any order, so long as one makes sense", () => {
+    const { diagnostics, proofText } = swap.translate(
+      swapped(6, "1,2 P → R :5,3 →I").join("\n"),
+    );
+    expect(diagnostics).toEqual([]);
+    expect(linesOf(proofText)[5]).toEndWith("by imp_intro [l5]");
+  });
+
+  test("may put what is discharged in brackets", () => {
+    const { diagnostics, proofText } = swap.translate(
+      swapped(6, "1,2 P → R :[3](5) →I").join("\n"),
+    );
+    expect(diagnostics).toEqual([]);
+    expect(linesOf(proofText)[5]).toEndWith("by imp_intro [l5]");
+
+    expect(problems(swapped(6, "1,2 P → R :[3,2](5) →I"))).toEqual([
+      [6, "wrong_discharge_count", "1", "1", "→I"],
+    ]);
+    expect(problems(swapped(4, "1,3 Q → R :[2] 1,3 →E"))[0]).toEqual([
+      4,
+      "nothing_to_discharge",
+      "→E",
+    ]);
+  });
+
   test("a discharged assumption is cited, and must be one", () => {
     expect(problems(swapped(6, "1,2 P → R :5 →I"))).toEqual([
       [6, "wrong_citation_count", "2", "→I"],

@@ -1,0 +1,11 @@
+-- The predicate letters a system without `Ax` and `Ex` for quantifiers has.
+term A (sq: seq): wff;
+--| @congr
+axiom A_congr (sq tq: seq): $ sq ≗ tq $ > $ A sq ⟺ A tq $;
+--| @rewrite
+axiom sb_f_A {x: var} (te: tm x) (sq: seq x): $ ⟦ x / te ⟧ (A sq) ⟺ A (subst x / te sq) $;
+term E (sq: seq): wff;
+--| @congr
+axiom E_congr (sq tq: seq): $ sq ≗ tq $ > $ E sq ⟺ E tq $;
+--| @rewrite
+axiom sb_f_E {x: var} (te: tm x) (sq: seq x): $ ⟦ x / te ⟧ (E sq) ⟺ E (subst x / te sq) $;

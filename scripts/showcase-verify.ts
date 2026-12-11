@@ -51,6 +51,7 @@ import {
   AUFBAU_PROOF_FITCH_COMPONENT_METADATA,
   type AufbauProofFitchPublicData,
 } from "../src/worker/exercises/aufbau-proof-fitch/types";
+import { lemmonRules } from "../src/worker/exercises/aufbau-proof-lemmon/rules";
 import { lemmonToAuf } from "../src/worker/exercises/aufbau-proof-lemmon/translate";
 import {
   AUFBAU_PROOF_LEMMON_COMPONENT_METADATA,
@@ -270,7 +271,6 @@ function lower(
           contextSymbol: data.contextSymbol,
           premiseRule: data.premiseRule ?? null,
           sequentSymbol: data.sequentSymbol,
-          weakeningRule: data.weakeningRule ?? null,
         },
         {
           citationShapes: ruleCitationShapes(source),
@@ -280,6 +280,7 @@ function lower(
               : goalPremiseTexts(source, data.goalName),
           readFormula: proofFormulaReader(source, "sentence", data.goalName),
           readRule: proofRuleReader(source),
+          rules: lemmonRules(source, data.goalName),
         },
       ),
     );

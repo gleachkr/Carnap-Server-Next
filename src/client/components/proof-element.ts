@@ -270,6 +270,7 @@ export abstract class ProofExerciseElement<
           return said(this.t("This does not follow by {rule}.", { rule }));
         }
         break;
+      case "AlphaRewriteSearchFailed":
       case "DepViolation":
         if (rule !== undefined && problem.name !== undefined) {
           const [before, after] = splitAtValue(

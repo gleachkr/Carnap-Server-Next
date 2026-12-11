@@ -50,6 +50,9 @@ const LANGUAGE_IDS: readonly string[] = [
   "forallx-calgary",
   "forallx-magnus",
   "forallx-ubc",
+  "goldfarb",
+  "goldfarb-plus",
+  "goldfarb-prop",
   "hardegree-4",
   "hardegree-5",
   "hardegree-b",
@@ -65,6 +68,7 @@ const LANGUAGE_IDS: readonly string[] = [
   "hardegree-wtl",
   "kalish-montague-qc",
   "kalish-montague-sc",
+  "lande",
   "lemmon",
   "open-logic-intuitionistic",
   "open-logic-modal-b",
@@ -76,6 +80,7 @@ const LANGUAGE_IDS: readonly string[] = [
   "open-logic-modal-t",
   "open-logic-simple-s5",
   "open-logic-tableaux",
+  "tomassi",
 ];
 
 /**

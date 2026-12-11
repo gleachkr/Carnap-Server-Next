@@ -1,0 +1,118 @@
+-- ## Tomassi's rules
+
+-- Premises and assumptions, and what the proof format closes a proof with
+-- (`lemmon.mm0`).
+--| @syntax role premise
+axiom Pr (ph: wff): $ ph ⊢ ph $;
+--| @syntax role assumption
+--| @syntax alias As AS
+axiom assume (ph: wff): $ ph ⊢ ph $;
+--| @syntax role weakening
+axiom weaken (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Modus ponens and modus tollens.
+axiom modus_ponens_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ps $;
+--| @fallback modus_ponens_swap
+--| @syntax alias MP
+axiom modus_ponens (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ⊢ ps $;
+axiom modus_tollens_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ¬ ph $;
+--| @fallback modus_tollens_swap
+--| @syntax alias MT
+axiom modus_tollens (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ⊢ ¬ ph $;
+
+-- Double negation, in and out.
+--| @syntax alias DNI ~I
+axiom dn_intro (ga: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ⊢ ¬ ¬ ph $;
+--| @syntax alias DNE ~E
+axiom dn_elim (ga: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ⊢ ph $;
+
+-- Conditional proof.
+axiom CP (ga: ctx) (ph ps: wff): $ ga ; ph ⊢ ps $ > $ ga ⊢ ph → ps $;
+
+-- Conjunction.
+axiom and_intro_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∧ ps $;
+--| @fallback and_intro_swap
+--| @syntax alias &I ∧I ^I /\I
+axiom and_intro (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ⊢ ph ∧ ps $;
+axiom and_elim_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ph $;
+--| @fallback and_elim_l
+--| @syntax alias &E ∧E ^E /\E
+axiom and_elim_r (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ps $;
+
+-- Disjunction. ∨E cites the disjunction, then each disjunct's assumption and
+-- the conclusion drawn from it.
+axiom or_intro_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ⊢ ph ∨ ps $;
+--| @fallback or_intro_l
+--| @syntax alias ∨I vI \/I
+axiom or_intro_r (ga: ctx) (ph ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ph ∨ ps $;
+axiom or_elim_swap (ga de si: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ si ; ps ⊢ ch $ > $ de ; ph ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_swap
+--| @syntax alias ∨E vE \/E
+axiom or_elim (ga de si: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ; ph ⊢ ch $ > $ si ; ps ⊢ ch $ >
+  $ ga ; de ; si ⊢ ch $;
+
+-- Reductio ad absurdum: onto a contradiction written as one conjunction,
+-- either conjunct first.
+axiom reductio_swap (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ¬ ps ∧ ps $ > $ ga ⊢ ¬ ph $;
+--| @fallback reductio_swap
+--| @syntax alias RAA
+axiom reductio (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps ∧ ¬ ps $ > $ ga ⊢ ¬ ph $;
+
+-- The biconditional.
+axiom iff_intro_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ph ↔ ps $;
+--| @fallback iff_intro_swap
+--| @syntax alias ↔I <->I
+axiom iff_intro (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga ; de ⊢ ph ↔ ps $;
+--| @syntax alias ↔E <->E
+axiom iff_elim (ga: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ ga ⊢ (ph → ps) ∧ (ps → ph) $;
+
+-- Identity. =E puts the right-hand side of an identity for the left.
+--| @syntax alias =I
+axiom eq_intro (te: tm): $ _ ⊢ te = te $;
+--| @view (ga de: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ te = ue $ > $ ga ; de ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+axiom eq_elim_swap (ga de: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ ⟦ z / te ⟧ ph $ > $ ga ⊢ te = ue $ > $ ga ; de ⊢ ⟦ z / ue ⟧ ph $;
+--| @view (ga de: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ te = ue $ > $ de ⊢ ps $ > $ ga ; de ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback eq_elim_swap
+--| @syntax alias =E
+axiom eq_elim (ga de: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ te = ue $ > $ de ⊢ ⟦ z / te ⟧ ph $ > $ ga ; de ⊢ ⟦ z / ue ⟧ ph $;
+
+-- Quantifiers. In UI and EE the name `a` may occur neither in the contexts
+-- nor in what either rule concludes, which is what their binders leave out;
+-- see `forallx-calgary.mm0`. EE cites the existential, its instance and the
+-- conclusion drawn from that.
+--| @view {x: var} {a: name} (ga: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∀ x ph $
+--| @recover a ps ph x
+axiom UI {x: var} {a: name} (ga: ctx x) (ph: wff x):
+  $ ga ⊢ ⟦ x / a ⟧ ph $ > $ ga ⊢ ∀ x ph $;
+--| @view {x: var} (ga: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ⊢ ps $
+--| @recover te ps ph x
+axiom UE {x: var} (ga: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ⊢ ⟦ x / te ⟧ ph $;
+--| @view {x: var} (ga: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∃ x ph $
+--| @recover te ps ph x
+axiom EI {x: var} (ga: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ ⟦ x / te ⟧ ph $ > $ ga ⊢ ∃ x ph $;
+--| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ∃ x ph $ > $ de ; ps ⊢ ch $ > $ ga ; de ⊢ ch $
+--| @recover a ps ph x
+axiom EE {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ∃ x ph $ > $ de ; ⟦ x / a ⟧ ph ⊢ ch $ > $ ga ; de ⊢ ch $;

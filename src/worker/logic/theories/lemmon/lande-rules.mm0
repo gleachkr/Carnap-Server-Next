@@ -1,0 +1,160 @@
+--| @syntax role inequality
+def neq (te ue: tm): wff = $ ¬ (te = ue) $;
+infixl neq: $!=$ prec 50;
+infixl neq: $≠$ prec 50;
+--| @congr
+axiom neq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te ≠ ve) ⟺ (ue ≠ we) $;
+--| @rewrite
+axiom sb_f_neq {x: var} (te: tm x) (ue ve: tm x):
+  $ ⟦ x / te ⟧ (ue ≠ ve) ⟺ ((tsub x / te ue) ≠ (tsub x / te ve)) $;
+
+-- ## Lande's rules
+
+-- Assumptions, and what the proof format closes a proof with (`lemmon.mm0`).
+--| @syntax role assumption
+--| @syntax alias A
+axiom assume (ph: wff): $ ph ⊢ ph $;
+--| @syntax role weakening
+axiom weaken (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Conjunction.
+axiom and_intro_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∧ ps $;
+--| @fallback and_intro_swap
+--| @syntax alias ∧I ^I /\I &I
+axiom and_intro (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ⊢ ph ∧ ps $;
+axiom and_elim_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ph $;
+--| @fallback and_elim_l
+--| @syntax alias ∧E ^E /\E &E
+axiom and_elim_r (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ps $;
+
+-- The conditional.
+--| @syntax alias →I ->I
+axiom imp_intro (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ ga ⊢ ph → ps $;
+axiom imp_elim_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ps $;
+--| @fallback imp_elim_swap
+--| @syntax alias →E ->E
+axiom imp_elim (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ⊢ ps $;
+
+-- Negation: reductio, onto a contradiction written as one conjunction with
+-- either conjunct first, and double negation out.
+axiom not_intro_swap (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ¬ ps ∧ ps $ > $ ga ⊢ ¬ ph $;
+--| @fallback not_intro_swap
+--| @syntax alias -I ~I ¬I
+axiom not_intro (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps ∧ ¬ ps $ > $ ga ⊢ ¬ ph $;
+--| @syntax alias --E ~~E ¬¬E
+axiom not_not_elim (ga: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ⊢ ph $;
+
+-- Disjunction. ∨E is constructive dilemma, its three lines in any order.
+axiom or_intro_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ⊢ ph ∨ ps $;
+--| @fallback or_intro_l
+--| @syntax alias ∨I vI \/I
+axiom or_intro_r (ga: ctx) (ph ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ph ∨ ps $;
+axiom or_elim_321 (ga de si: ctx) (ph ps ch: wff):
+  $ si ⊢ ps → ch $ > $ de ⊢ ph → ch $ > $ ga ⊢ ph ∨ ps $ > $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_321
+axiom or_elim_312 (ga de si: ctx) (ph ps ch: wff):
+  $ si ⊢ ps → ch $ > $ ga ⊢ ph ∨ ps $ > $ de ⊢ ph → ch $ > $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_312
+axiom or_elim_231 (ga de si: ctx) (ph ps ch: wff):
+  $ de ⊢ ph → ch $ > $ si ⊢ ps → ch $ > $ ga ⊢ ph ∨ ps $ > $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_231
+axiom or_elim_213 (ga de si: ctx) (ph ps ch: wff):
+  $ de ⊢ ph → ch $ > $ ga ⊢ ph ∨ ps $ > $ si ⊢ ps → ch $ > $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_213
+axiom or_elim_132 (ga de si: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ si ⊢ ps → ch $ > $ de ⊢ ph → ch $ > $ ga ; de ; si ⊢ ch $;
+--| @fallback or_elim_132
+--| @syntax alias ∨E vE \/E
+axiom or_elim (ga de si: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ph → ch $ > $ si ⊢ ps → ch $ > $ ga ; de ; si ⊢ ch $;
+
+-- The biconditional: anywhere in a sentence, for or by its two conditionals.
+--| @view (ga: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga ⊢ q $
+--| @abstract r p q h $ ph ↔ ps $ $ (ph → ps) ∧ (ps → ph) $
+--| @fresh h
+--| @syntax alias ↔E <->E
+axiom iff_elim (ga: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw (ph ↔ ps) h r $ > $ ga ⊢ sbw ((ph → ps) ∧ (ps → ph)) h r $;
+--| @view (ga: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ p $ > $ ga ⊢ q $
+--| @abstract r p q h $ (ph → ps) ∧ (ps → ph) $ $ ph ↔ ps $
+--| @fresh h
+--| @syntax alias ↔I <->I
+axiom iff_intro (ga: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ sbw ((ph → ps) ∧ (ps → ph)) h r $ > $ ga ⊢ sbw (ph ↔ ps) h r $;
+
+-- Identity.
+--| @syntax alias =I
+axiom eq_intro (te: tm): $ _ ⊢ te = te $;
+--| @view (ga de: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ de ⊢ ps $ > $ ga ⊢ te = ue $ > $ ga ; de ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+axiom eq_elim_swap (ga de: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ de ⊢ ⟦ z / te ⟧ ph $ > $ ga ⊢ te = ue $ > $ ga ; de ⊢ ⟦ z / ue ⟧ ph $;
+--| @view (ga de: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ te = ue $ > $ de ⊢ ps $ > $ ga ; de ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @fallback eq_elim_swap
+--| @syntax alias =E
+axiom eq_elim (ga de: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ te = ue $ > $ de ⊢ ⟦ z / te ⟧ ph $ > $ ga ; de ⊢ ⟦ z / ue ⟧ ph $;
+
+-- Quantifiers. A line may have free variables, so ∀I and ∃E generalize on a
+-- variable: the one the quantifier binds, or another. Their conditions on it
+-- are what their binders leave out, as for Calgary's names.
+--| @view {x: var} (ga: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ⊢ ps $
+--| @recover te ps ph x
+--| @syntax alias ∀E AE
+axiom all_elim {x: var} (ga: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ⊢ ⟦ x / te ⟧ ph $;
+--| @view {x: var} (ga: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∃ x ph $
+--| @recover te ps ph x
+--| @syntax alias ∃I EI
+axiom ex_intro {x: var} (ga: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ⟦ x / te ⟧ ph $ > $ ga ⊢ ∃ x ph $;
+
+--| @freshen ga x
+axiom all_intro_same {x: var} (ga: ctx) (ph: wff x): $ ga ⊢ ph $ > $ ga ⊢ ∀ x ph $;
+--| @view {x y: var} (ga: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∀ x ph $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @fallback all_intro_same
+--| @syntax alias ∀I AI
+axiom all_intro {x y: var} (ga: ctx x) (ph: wff x):
+  $ ga ⊢ ⟦ x / y ⟧ ph $ > $ ga ⊢ ∀ x ph $;
+
+--| @freshen ga x
+--| @freshen de x
+--| @freshen ch x
+axiom ex_elim_same_swap {x: var} (ga de: ctx) (ph: wff x) (ch: wff):
+  $ de ⊢ ph → ch $ > $ ga ⊢ ∃ x ph $ > $ ga ; de ⊢ ch $;
+--| @freshen ga x
+--| @freshen de x
+--| @freshen ch x
+--| @fallback ex_elim_same_swap
+axiom ex_elim_same {x: var} (ga de: ctx) (ph: wff x) (ch: wff):
+  $ ga ⊢ ∃ x ph $ > $ de ⊢ ph → ch $ > $ ga ; de ⊢ ch $;
+--| @view {x y: var} (ga de: ctx x) (ph: wff x) (ch: wff x) (ps: wff): $ de ⊢ ps → ch $ > $ ga ⊢ ∃ x ph $ > $ ga ; de ⊢ ch $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @freshen de y
+--| @freshen ch y
+--| @fallback ex_elim_same
+axiom ex_elim_swap {x y: var} (ga de: ctx x) (ph: wff x) (ch: wff x):
+  $ de ⊢ ⟦ x / y ⟧ ph → ch $ > $ ga ⊢ ∃ x ph $ > $ ga ; de ⊢ ch $;
+--| @view {x y: var} (ga de: ctx x) (ph: wff x) (ch: wff x) (ps: wff): $ ga ⊢ ∃ x ph $ > $ de ⊢ ps → ch $ > $ ga ; de ⊢ ch $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @freshen de y
+--| @freshen ch y
+--| @fallback ex_elim_swap
+--| @syntax alias ∃E EE
+axiom ex_elim {x y: var} (ga de: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ∃ x ph $ > $ de ⊢ ⟦ x / y ⟧ ph → ch $ > $ ga ; de ⊢ ch $;

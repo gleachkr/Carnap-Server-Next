@@ -1,0 +1,144 @@
+-- E. J. Lemmon's *Beginning Logic*, for the `aufbau-proof-lemmon` exercise
+-- type: the old Carnap's `lemmonProp` and `lemmonQuant` in one file, since the
+-- second only adds to the first.
+--
+-- Served at `/theories/lemmon.mm0`; `system="lemmon"`. It is also the language
+-- id `lemmon`, so a model or translation exercise can be set in the book's
+-- notation. The file is this header, the text the Lemmon-style systems share
+-- (`lemmon/`), and Lemmon's rules. Read `forallx-calgary.mm0` for the design this shares (sorts,
+-- judgements, substitution, eigenvariables) and `forallx-magnus.mm0` for
+-- juxtaposed predicates (`Fa`, `Rab`); this header says what is Lemmon's.
+--
+-- ## The language
+--
+--   negation ........ -P            conjunction ..... P & Q
+--   disjunction ..... P v Q         conditional ..... P -> Q
+--   biconditional ... P <-> Q       identity ........ a = b
+--   universal ....... (x)Fx         existential ..... (Ex)Fx
+--
+-- Predicates and sentence letters are A to Z, variables x, y and z, and names
+-- the other lowercase letters, less `v`. There is no sign for a contradiction
+-- and no function symbol. The old Carnap let `v` be a name as well as a
+-- disjunction, which one token cannot be here.
+--
+-- A quantifier is a variable in brackets, which is an elaboration rule: it is
+-- rewritten to `∀x` or `∃x` before anything is parsed, and back again when a
+-- formula is displayed. So `F(x)` is not a spelling of `Fx`.
+--
+-- ## The rules
+--
+--   A ..... assumptions              Pr .... a premise of the problem
+--   MPP ... modus ponens             MTT ... modus tollens
+--   DN .... double negation          CP .... conditional proof
+--   &I, &E, ∨I, ∨E                   RAA ... reductio ad absurdum
+--   Df.↔ .. the biconditional        UI, UE, EI, EE, =I, =E
+--
+-- The book states a premise by the rule of assumptions, and a proof here may
+-- too; `Pr` also says that the line is one of the problem's premises, which
+-- the proof format checks. The book's rules of sequent and theorem
+-- introduction are missing, as they are from the old Carnap.
+--
+-- The four rules that discharge an assumption cite it, and then the line
+-- proved from it: CP `1,5`, RAA `1,5`, EE `1,2,5` and ∨E `1,2,3,4,5`. Their
+-- statements say nothing of that: the Lemmon format reads it off the premises
+-- that assume something (`exercise-kit/proof/citation-shapes.ts`), and tells
+-- the assumptions from the rest whatever order they are cited in. A rule with
+-- two premises alike takes them in either order, through a `@fallback` whose
+-- premises are swapped.
+--
+-- **No rule's conclusion is weakened.** forallx's rules leave room for more
+-- assumptions than their premises need, which a Fitch proof's lines rely on.
+-- Here a line rests on exactly what its premises rest on, less what its rule
+-- discharges, which is Lemmon's own bookkeeping; so a certificate in this
+-- system also vouches for the column a line is written with. `weaken` alone
+-- adds assumptions. The format cites it, on a line the student does not see,
+-- when a proof has not used all its premises.
+
+-- The surface delimiters: every letter, since `Rab` has no punctuation to
+-- break at.
+--| @syntax delimiter $ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z $
+--| @syntax delimiter $ a b c d e f g h i j k l m n o p q r s t u v w x y z $
+--| @syntax delimiter $ ( ) [ ] $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax brackets ( ) [ ]
+--| @syntax lint closed-sentences
+--| @syntax display drop-outer-parens
+delimiter $ ( ) [ ] $ $ ( ) [ ] , ; $;
+
+-- The book's quantifiers. Each rule is one pass, in order.
+--| @syntax elab $ ( E ?x:var ) $ => $ ∃ ?x $ input-only
+--| @syntax elab $ ( 3 ?x:var ) $ => $ ∃ ?x $ input-only
+--| @syntax elab $ ( ∃ ?x:var ) $ => $ ∃ ?x $
+--| @syntax elab $ ( ∀ ?x:var ) $ => $ ∀ ?x $ input-only
+--| @syntax elab $ ( ?x:var ) $ => $ ∀ ?x $
+
+-- `_0` is the hole Df.↔ rewrites a sentence at; see forallx-magnus.mm0.
+--| @syntax role sentence
+--| @vars _0
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+--| @vars x y z
+sort var;
+--| @vars a b c d e f g h i j k l m n o p q r s t u w
+sort name;
+--| @syntax role individual
+sort tm;
+--| @syntax role argument-list
+sort seq;
+
+-- The last spelling of each is the book's, and the one it is displayed in.
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+prefix not: $-$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $∧$ prec 30;
+infixl and: $&$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $v$ prec 30;
+infixl or: $∨$ prec 30;
+
+-- A conditional or biconditional brackets another inside it, but not a
+-- conjunction or disjunction: `P & Q -> R`.
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $∃$ prec 40;
+

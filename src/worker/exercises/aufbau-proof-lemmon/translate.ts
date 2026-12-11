@@ -27,6 +27,17 @@
  *    last line then states less than the goal, `P ⊢ P ∨ Q`. Where the theory
  *    names a rule of weakening by role, a line the student does not see
  *    (`quiet`) brings in the goal's premises.
+ *  - **Truth-functional consequence**, Goldfarb's TF, is a decision rather than
+ *    a rule. Where a line cites it, the lines that establish it are found by
+ *    `exercise-kit/proof/consequence.ts` and emitted before the student's own,
+ *    likewise quiet.
+ *  - **Flagged lines**, Goldfarb's EII, take `∃x φ` to φ for a variable the
+ *    justification flags, and are a premise that only EIE discharges. The
+ *    line depends on what the existential does and on itself. What its number
+ *    stands for in a column is not its formula but `∃xφ → φ`, which makes the
+ *    discharge sound whatever happens to the existential in between (as in
+ *    Kalish and Montague's EI). The engine keeps the variable out of where it
+ *    may not be; that it is new, and the one flagged, is checked here.
  *
  * Formulas are read in the theory's language (`readFormula`) and rule names
  * resolved through its aliases (`readRule`), exactly as for Fitch; see that
@@ -34,6 +45,7 @@
  */
 
 import type { RuleCitationShape } from "../../exercise-kit/proof/citation-shapes";
+import type { Sequent } from "../../exercise-kit/proof/consequence";
 import type {
   LineFormulaProblem,
   ProofFormulaReader,
@@ -53,23 +65,33 @@ import {
   type SequentSymbols,
   sequentText,
 } from "../../exercise-kit/proof/proof-text";
+import type {
+  CitedLine,
+  LemmonCitationCode,
+  LemmonCitations,
+} from "./citations";
+import { readCitations } from "./citations";
 import { readLemmonLine } from "./lines";
+import type { LemmonRules } from "./rules";
 
 /** The structural problems this translator can report. */
 export type LemmonDiagnosticCode =
   | "assumption_dependencies"
-  | "bad_reference"
+  | "consequence_too_long"
   | "dependency_discharged"
   | "dependency_extra"
   | "dependency_missing"
   | "dependency_not_assumption"
+  | "flag_absent"
+  | "flag_missing"
+  | "flag_not_new"
   | "missing_justification"
   | "missing_rule"
+  | "not_a_consequence"
   | "not_a_premise"
-  | "not_an_assumption"
-  | "unknown_reference"
-  | "wrong_citation_count"
-  | "wrong_line_number";
+  | "own_dependency_missing"
+  | "wrong_line_number"
+  | LemmonCitationCode;
 
 /**
  * A structural problem, keyed to its source line: a code and its values, worded
@@ -92,7 +114,7 @@ export interface LemmonRuleProblem {
 
 /** Where a generated `.auf` line sits, and which source line produced it. */
 export interface LemmonLineSpan extends ProofLineSpan {
-  /** The line that brings in the goal's premises, which is not the student's. */
+  /** A line that is not the student's. */
   readonly quiet?: true;
   readonly sourceLine: number;
 }
@@ -117,8 +139,6 @@ export interface LemmonNotations extends SequentSymbols {
    *  one apart from assuming. Such a line depends on itself all the same, but
    *  must state one. */
   readonly premiseRule: string | null;
-  /** The rule that adds to what a line depends on, if the theory has one. */
-  readonly weakeningRule: string | null;
 }
 
 /** What a proof is read with, off the theory and the goal. */
@@ -128,6 +148,7 @@ export interface LemmonReaders {
   readonly premises: readonly string[] | null;
   readonly readFormula: ProofFormulaReader;
   readonly readRule: ProofRuleReader;
+  readonly rules: LemmonRules;
 }
 
 /** The engine's admission of a line unproved, whose dependencies are whatever
@@ -135,29 +156,18 @@ export interface LemmonReaders {
 const ADMITTED_RULE = "sorry!";
 
 /** A line read and numbered, with its formula in engine text. */
-interface Step {
-  readonly dependencies: readonly number[];
+interface Step extends CitedLine {
+  /** What its number stands for in a column: its formula, but for a flagged
+   *  line. */
+  readonly assumes: string;
   readonly formula: string;
-  readonly isAssumption: boolean;
-  readonly sourceLine: number;
+  /** The names free in it; `null` where it did not read. */
+  readonly free: readonly string[] | null;
   readonly variables: readonly ProofVariable[] | null;
 }
 
 /** A problem not yet put on its line. */
 type Problem = Omit<LemmonDiagnostic, "sourceLine">;
-
-/** A line's citations, worked out. */
-interface Cited {
-  readonly problems: readonly Problem[];
-  /** The steps that supply the rule's premises, in its order. */
-  readonly premises: readonly number[];
-  /** What the line should depend on and what its rule discharges; `null`
-   *  where the citations are not in order, so there is no saying. */
-  readonly dependencies: {
-    readonly discharged: ReadonlySet<number>;
-    readonly inherited: ReadonlySet<number>;
-  } | null;
-}
 
 export function lemmonToAuf(
   text: string,
@@ -165,7 +175,8 @@ export function lemmonToAuf(
   notations: LemmonNotations,
   readers: LemmonReaders,
 ): TranslatedLemmonProof {
-  const { citationShapes, premises, readFormula, readRule } = readers;
+  const { citationShapes, premises, readFormula, readRule, rules } = readers;
+  const { consequence, flagged } = rules;
   const diagnostics: LemmonDiagnostic[] = [];
   const formulaProblems: LineFormulaProblem[] = [];
   const ruleProblems: LemmonRuleProblem[] = [];
@@ -182,12 +193,29 @@ export function lemmonToAuf(
     ),
   );
 
-  /** The formulas of the lines a step depends on: its sequent's context. */
+  /** What a step's column stands for: its sequent's context. */
   const contextOf = (step: Step): readonly string[] => [
     ...new Set(
-      step.dependencies.flatMap((number) => steps[number - 1]?.formula ?? []),
+      step.dependencies.flatMap((number) => steps[number - 1]?.assumes ?? []),
     ),
   ];
+  const emit = (
+    label: string,
+    sequent: Sequent,
+    rule: string,
+    citations: readonly string[] | null,
+    owner: Pick<LemmonLineSpan, "quiet" | "sourceLine">,
+  ): void => {
+    body.push(
+      proofLineText(
+        label,
+        sequentText(sequent.context, sequent.formula, notations),
+        rule,
+        citations,
+      ),
+    );
+    owners.push(owner);
+  };
 
   for (const { raw, sourceLine } of indentedLines(text.split("\n")).lines) {
     const number = steps.length + 1;
@@ -197,7 +225,7 @@ export function lemmonToAuf(
       diagnostics.push({ ...problem, sourceLine });
     };
 
-    const { formula, variables } = readLineFormula(
+    const { formula, free, variables } = readLineFormula(
       readFormula,
       line.formula === null
         ? ""
@@ -209,6 +237,8 @@ export function lemmonToAuf(
     const name = justification?.rule?.text ?? "";
     const resolved = name === "" ? "" : readRule(name);
     const rule = resolved ?? name;
+    const isFlagged = flagged !== null && rule === flagged.rule;
+    const isConsequence = consequence !== null && rule === consequence.rule;
 
     if (line.number !== null && line.number !== number) {
       report({
@@ -230,18 +260,42 @@ export function lemmonToAuf(
     }
 
     const cited = readCitations(
-      justification?.references ?? [],
-      citationShapes.get(rule),
-      name,
+      justification,
+      {
+        discharges: rule === flagged?.discharge ? "flagged" : "assumed",
+        name,
+        // What the engine has TF prove from is not what the student cites.
+        shape: isConsequence ? undefined : citationShapes.get(rule),
+      },
       steps,
     );
     cited.problems.forEach(report);
 
+    if (isFlagged) {
+      flagProblems(justification?.flag ?? null, name, free, steps).forEach(
+        report,
+      );
+    } else if (justification !== null && justification.flag !== null) {
+      report({
+        code: "bad_reference",
+        params: { token: justification.flag },
+      });
+    }
+
+    const existential = steps[(cited.premises[0] ?? 0) - 1];
     const step: Step = {
+      assumes:
+        isFlagged && existential !== undefined
+          ? `(${existential.formula} ${flagged.conditional} ${formula})`
+          : formula,
       dependencies,
       formula,
-      isAssumption: assumptionRules.has(rule),
-      sourceLine,
+      free,
+      hypothesis: assumptionRules.has(rule)
+        ? "assumed"
+        : isFlagged
+          ? "flagged"
+          : null,
       variables,
     };
     steps.push(step);
@@ -256,7 +310,7 @@ export function lemmonToAuf(
       report({ code: "not_a_premise", params: { rule: name } });
     }
 
-    if (step.isAssumption) {
+    if (step.hypothesis === "assumed") {
       if (dependencies.length !== 1 || dependencies[0] !== number) {
         report({
           code: "assumption_dependencies",
@@ -265,7 +319,7 @@ export function lemmonToAuf(
       }
     } else if (rule === ADMITTED_RULE) {
       for (const each of dependencies) {
-        if (steps[each - 1]?.isAssumption !== true) {
+        if ((steps[each - 1]?.hypothesis ?? null) === null) {
           report({
             code: "dependency_not_assumption",
             params: { token: `${each}` },
@@ -273,20 +327,69 @@ export function lemmonToAuf(
         }
       }
     } else if (rule !== "" && resolved !== null) {
-      dependencyProblems(dependencies, cited).forEach(report);
+      dependencyProblems(
+        dependencies,
+        cited,
+        isFlagged ? number : null,
+      ).forEach(report);
     }
 
-    body.push(
-      proofLineText(
-        `l${number}`,
-        sequentText(contextOf(step), formula, notations),
-        rule,
-        rule === ADMITTED_RULE && cited.premises.length === 0
-          ? null
-          : cited.premises.map((premise) => `l${premise}`),
-      ),
+    const labels = cited.premises.map((premise) => `l${premise}`);
+    const sequent = { context: contextOf(step), formula };
+
+    if (isConsequence && cited.problems.length === 0) {
+      const cites = cited.premises.flatMap((premise) => {
+        const each = steps[premise - 1];
+        return each === undefined
+          ? []
+          : [{ context: contextOf(each), formula: each.formula, step: each }];
+      });
+      const derived = [step, ...cites.map((each) => each.step)].every(
+        (each) => each.variables !== null,
+      )
+        ? consequence.derive(
+            cites.map(({ context, formula: of }) => ({
+              context,
+              formula: of,
+            })),
+            formula,
+          )
+        : null;
+
+      if (derived === "open" || derived === "long") {
+        report({
+          code:
+            derived === "open" ? "not_a_consequence" : "consequence_too_long",
+        });
+      } else if (derived !== null) {
+        const own = derived.length - 1;
+        const labelOf = (at: number): string =>
+          at === own ? `l${number}` : `l${number}_${at + 1}`;
+
+        for (const [at, each] of derived.entries()) {
+          emit(
+            labelOf(at),
+            at === own ? sequent : each,
+            each.rule,
+            each.premises.map((premise) =>
+              premise.of === "steps"
+                ? labelOf(premise.at)
+                : (labels[premise.at] ?? ""),
+            ),
+            at === own ? { sourceLine } : { quiet: true, sourceLine },
+          );
+        }
+        continue;
+      }
+    }
+
+    emit(
+      `l${number}`,
+      sequent,
+      rule,
+      rule === ADMITTED_RULE && labels.length === 0 ? null : labels,
+      { sourceLine },
     );
-    owners.push({ sourceLine });
   }
 
   const last = steps.at(-1);
@@ -303,20 +406,14 @@ export function lemmonToAuf(
 
   const context = contextOf(last);
 
-  if (
-    premises !== null &&
-    premises.length > 0 &&
-    notations.weakeningRule !== null
-  ) {
-    body.push(
-      proofLineText(
-        `l${steps.length + 1}`,
-        sequentText([...context, ...premises], last.formula, notations),
-        notations.weakeningRule,
-        [`l${steps.length}`],
-      ),
+  if (premises !== null && premises.length > 0 && rules.weakening !== null) {
+    emit(
+      `l${steps.length + 1}`,
+      { context: [...context, ...premises], formula: last.formula },
+      rules.weakening,
+      [`l${steps.length}`],
+      { quiet: true, sourceLine: owners.at(-1)?.sourceLine ?? 0 },
     );
-    owners.push({ quiet: true, sourceLine: last.sourceLine });
   }
 
   return {
@@ -338,130 +435,70 @@ export function lemmonToAuf(
 }
 
 /**
- * Work out a line's citations: the steps that supply its rule's premises, and
- * what the line then depends on. A rule whose signature says nothing of
- * discharge takes its citations as they stand, and how many it needs is the
- * engine's to say; where it does discharge, the engine is handed fewer lines
- * than the student cites, so the count is checked here.
+ * What is wrong with the variable a line flags. The rule is for one the proof
+ * has not mentioned, or not freely; and since the existential it cites does
+ * not, one free in the line is the one put for its variable.
  */
-function readCitations(
-  references: readonly string[],
-  shape: RuleCitationShape | undefined,
+function flagProblems(
+  flag: string | null,
   rule: string,
-  steps: readonly Step[],
-): Cited {
-  const problems: Problem[] = [];
-  const cited: number[] = [];
-
-  for (const token of references) {
-    const number = /^\d+$/.test(token) ? Number(token) : null;
-
-    if (number === null) {
-      problems.push({ code: "bad_reference", params: { token } });
-    } else if (number < 1 || number > steps.length) {
-      problems.push({ code: "unknown_reference", params: { token } });
-    } else {
-      cited.push(number);
-    }
+  free: readonly string[] | null,
+  earlier: readonly Step[],
+): readonly Problem[] {
+  if (flag === null) {
+    return [{ code: "flag_missing", params: { rule } }];
   }
 
-  const dependenciesOf = (number: number): readonly number[] =>
-    steps[number - 1]?.dependencies ?? [];
+  const line = earlier.findIndex(
+    (step) => step.free?.includes(flag) === true,
+  );
 
-  if (problems.length > 0) {
-    return { dependencies: null, premises: cited, problems };
-  }
-
-  if (
-    shape === undefined ||
-    shape.slots.every((slot) => slot.kind === "line")
-  ) {
-    return {
-      dependencies: {
-        discharged: new Set(),
-        inherited: new Set(cited.flatMap(dependenciesOf)),
+  if (line !== -1) {
+    return [
+      {
+        code: "flag_not_new",
+        params: { line: `${line + 1}`, name: flag, rule },
       },
-      premises: cited,
-      problems,
-    };
+    ];
   }
 
-  const discharging = shape.slots.filter((slot) => slot.kind === "range");
-  const wanted = shape.premiseCount + discharging.length;
-
-  if (cited.length !== wanted) {
-    return {
-      dependencies: null,
-      premises: cited,
-      problems: [
-        {
-          code: "wrong_citation_count",
-          params: { lines: `${wanted}`, rule },
-        },
-      ],
-    };
-  }
-
-  const premises: number[] = [];
-  const discharged = new Set<number>();
-  const inherited = new Set<number>();
-  const rest = cited.values();
-  const next = (): number => rest.next().value ?? 0;
-
-  for (const slot of shape.slots) {
-    const assumption = slot.kind === "range" ? next() : null;
-
-    if (assumption !== null) {
-      discharged.add(assumption);
-
-      if (steps[assumption - 1]?.isAssumption !== true) {
-        problems.push({
-          code: "not_an_assumption",
-          params: { rule, token: `${assumption}` },
-        });
-      }
-    }
-
-    for (const premise of slot.premises) {
-      const number = next();
-      premises[premise] = number;
-
-      for (const dependency of dependenciesOf(number)) {
-        if (dependency !== assumption) {
-          inherited.add(dependency);
-        }
-      }
-    }
-  }
-
-  return {
-    dependencies: problems.length > 0 ? null : { discharged, inherited },
-    premises,
-    problems,
-  };
+  return free === null || free.includes(flag)
+    ? []
+    : [{ code: "flag_absent", params: { name: flag, rule } }];
 }
 
-/** What is wrong with the column a line is written with, given its citations. */
+/**
+ * What is wrong with the column a line is written with, given its citations
+ * and, where the line is a premise itself, its `own` number.
+ */
 function dependencyProblems(
   written: readonly number[],
-  { dependencies }: Cited,
+  { dependencies }: LemmonCitations,
+  own: number | null,
 ): readonly Problem[] {
   if (dependencies === null) {
     return [];
   }
 
-  const { discharged, inherited } = dependencies;
+  const { discharged } = dependencies;
+  const wanted = new Set(dependencies.inherited);
+  if (own !== null) {
+    wanted.add(own);
+  }
   const about = (number: number) => ({ token: `${number}` });
 
   return [
-    ...[...inherited]
+    ...[...wanted]
       .filter((number) => !written.includes(number))
       .map((number) => ({
-        code: "dependency_missing" as const,
+        code:
+          number === own
+            ? ("own_dependency_missing" as const)
+            : ("dependency_missing" as const),
         params: about(number),
       })),
     ...written
-      .filter((number) => !inherited.has(number))
+      .filter((number) => !wanted.has(number))
       .map((number) => ({
         code: discharged.has(number)
           ? ("dependency_discharged" as const)

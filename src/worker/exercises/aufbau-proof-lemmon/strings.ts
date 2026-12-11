@@ -21,9 +21,9 @@ export function buildAufbauProofLemmonStrings(i18n: Translator) {
         "Write one step per line: the numbers of the assumptions it depends on, the formula, a colon, then the lines it cites and the rule, as in 1,2 Q :1,2 →E.",
       ),
     /** Help: the second orientation paragraph — keeping the column. */
-    "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start.":
+    "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it in square brackets or just before the line proved from it, and leave it out of the numbers at the start.":
       i18n.t(
-        "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start.",
+        "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it in square brackets or just before the line proved from it, and leave it out of the numbers at the start.",
       ),
   };
 }
@@ -57,6 +57,45 @@ function buildLemmonDiagnosticStrings(i18n: Translator) {
       "This line lists {token}, which is not an earlier assumption.",
       placeholders("token"),
     ),
+    "This is too complicated to check as one step. Take it in smaller ones.":
+      i18n.t(
+        "This is too complicated to check as one step. Take it in smaller ones.",
+      ),
+    "{rule} flags {name}, but {name} is not free in this line.": i18n.t(
+      "{rule} flags {name}, but {name} is not free in this line.",
+      placeholders("rule", "name"),
+    ),
+    "{rule} needs the variable it flags: write it after the line cited, as in (1)a {rule}.":
+      i18n.t(
+        "{rule} needs the variable it flags: write it after the line cited, as in (1)a {rule}.",
+        placeholders("rule"),
+      ),
+    "{rule} must flag a new variable, and {name} is free on line {line}.":
+      i18n.t(
+        "{rule} must flag a new variable, and {name} is free on line {line}.",
+        placeholders("rule", "name", "line"),
+      ),
+    "This is not a truth-functional consequence of the lines cited.": i18n.t(
+      "This is not a truth-functional consequence of the lines cited.",
+    ),
+    "{rule} discharges a line with a flagged variable, and line {token} is not one.":
+      i18n.t(
+        "{rule} discharges a line with a flagged variable, and line {token} is not one.",
+        placeholders("rule", "token"),
+      ),
+    "{rule} discharges nothing, so it takes no line in brackets.": i18n.t(
+      "{rule} discharges nothing, so it takes no line in brackets.",
+      placeholders("rule"),
+    ),
+    "This line depends on itself too, so it should list {token}.": i18n.t(
+      "This line depends on itself too, so it should list {token}.",
+      placeholders("token"),
+    ),
+    "{rule} takes {discharged} in brackets, to discharge, and {lines} outside them.":
+      i18n.t(
+        "{rule} takes {discharged} in brackets, to discharge, and {lines} outside them.",
+        placeholders("rule", "discharged", "lines"),
+      ),
     "Every line needs a justification: a colon, then the rule and the lines it cites.":
       i18n.t(
         "Every line needs a justification: a colon, then the rule and the lines it cites.",
@@ -76,9 +115,9 @@ function buildLemmonDiagnosticStrings(i18n: Translator) {
       "Line {token} is not an earlier line of the proof.",
       placeholders("token"),
     ),
-    "{rule} cites {lines} lines: each assumption it discharges is cited too, just before the line proved from it.":
+    "{rule} cites {lines} lines: each assumption it discharges is cited too, in brackets or just before the line proved from it.":
       i18n.t(
-        "{rule} cites {lines} lines: each assumption it discharges is cited too, just before the line proved from it.",
+        "{rule} cites {lines} lines: each assumption it discharges is cited too, in brackets or just before the line proved from it.",
         placeholders("rule", "lines"),
       ),
     "This line is numbered {token}, but it is line {number} of the proof.":

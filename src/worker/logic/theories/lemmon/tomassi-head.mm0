@@ -1,0 +1,112 @@
+-- Paul Tomassi's *Logic*, for the `aufbau-proof-lemmon` exercise type: the
+-- old Carnap's `tomassiPL` and `tomassiQL` in one.
+--
+-- Served at `/theories/tomassi.mm0`; `system="tomassi"`, and the language id
+-- `tomassi`. The file is this header, the text the Lemmon-style systems share
+-- (`lemmon/`), and Tomassi's rules. `lemmon.mm0` is the closest relative, and
+-- its header explains what is not said here.
+--
+-- ## The language
+--
+--   negation ........ ~P            conjunction ..... P & Q
+--   disjunction ..... P v Q         conditional ..... P -> Q
+--   biconditional ... P <-> Q       identity ........ a = b
+--   universal ....... AxFx, ∀xFx    existential ..... ExFx, ∃xFx
+--
+-- Predicates and sentence letters are A to Z less A and E, which are the
+-- quantifiers; names a to t; and variables u to z less `v`, which is
+-- disjunction. A predicate's arguments may be bare, `Fab`, or in parentheses,
+-- `F(a,b)`. Groups may be in parentheses or square brackets.
+--
+-- ## The rules
+--
+--   Pr .... premises                 As .... assumptions
+--   MP .... modus ponens             MT .... modus tollens
+--   DNI, DNE  double negation        CP .... conditional proof
+--   &I, &E, ∨I, ∨E                   RAA ... reductio ad absurdum
+--   ↔I, ↔E  the biconditional, from or to its two conditionals
+--   UI, UE, EI, EE, =I, =E
+--
+-- `Pr` states a premise of the problem, which the proof format checks. CP,
+-- RAA, ∨E and EE discharge what they cite as `lemmon.mm0`'s do. The old
+-- Carnap asked of EE that its name be new where the instance is assumed; this
+-- asks what soundness does, that it be in neither the conclusion nor any
+-- other assumption.
+
+--| @syntax delimiter $ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z $
+--| @syntax delimiter $ a b c d e f g h i j k l m n o p q r s t u v w x y z $
+--| @syntax delimiter $ ( ) [ ] , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax brackets ( ) [ ]
+--| @syntax lint closed-sentences
+--| @syntax display drop-outer-parens
+delimiter $ ( ) [ ] $ $ ( ) [ ] , ; $;
+
+--| @syntax role sentence
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+--| @vars u w x y z
+sort var;
+--| @vars a b c d e f g h i j k l m n o p q r s t
+sort name;
+--| @syntax role individual
+sort tm;
+--| @syntax role argument-list
+sort seq;
+
+-- The last spelling of each is the book's, and the one it is displayed in.
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $¬$ prec 40;
+prefix not: $~$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $∧$ prec 30;
+infixl and: $&$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $v$ prec 30;
+infixl or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $A$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $E$ prec 40;
+prefix ex: $∃$ prec 40;
+

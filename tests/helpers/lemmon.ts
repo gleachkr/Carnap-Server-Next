@@ -6,14 +6,44 @@
 
 import { ruleCitationShapes } from "../../src/worker/exercise-kit/proof/citation-shapes";
 import { goalPremiseTexts } from "../../src/worker/exercise-kit/proof/formulas";
+import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
+import { lemmonRules } from "../../src/worker/exercises/aufbau-proof-lemmon/rules";
 import {
   lemmonToAuf,
   type TranslatedLemmonProof,
 } from "../../src/worker/exercises/aufbau-proof-lemmon/translate";
-import { languageById } from "../../src/worker/logic/specs";
-import { roleIndex } from "../../src/worker/logic/specs/roles";
 import { THEORY_SOURCES } from "../../src/worker/logic/theories";
+import { engine } from "./engine";
 import { montagueExercise } from "./montague";
+
+/**
+ * Whether the engine certifies `text` as a proof of `decl`, and the verifier
+ * its certificate. Throws where the format refuses it first, since then
+ * neither has been asked.
+ */
+export async function certifiesLemmon(
+  decl: string,
+  text: string,
+  system?: string,
+): Promise<boolean> {
+  const name = /^theorem (\w+)/.exec(decl)?.[1] ?? "";
+  const { mm0, translate } = lemmonExercise(name, `${decl};`, system);
+  const { diagnostics, formulaProblems, proofText, ruleProblems } =
+    translate(text);
+  const problems = [...diagnostics, ...formulaProblems, ...ruleProblems];
+
+  if (problems.length > 0) {
+    throw new Error(`${name}: ${JSON.stringify(problems)}`);
+  }
+
+  const { mmbBytes, ok } = (await engine()).compile(mm0, proofText);
+
+  return (
+    ok === true &&
+    mmbBytes !== undefined &&
+    (await verifyMmb(mm0, mmbBytes)).ok
+  );
+}
 
 export interface LemmonExercise {
   readonly mm0: string;
@@ -35,27 +65,18 @@ export function lemmonExercise(
     system,
   );
   const source = `${THEORY_SOURCES[`${system}.mm0`]}\n${theoremDecl}`;
-  const language = languageById(system);
+
+  const rules = lemmonRules(source, goalName);
 
   return {
     mm0,
     translate: (text, playground = false) =>
-      lemmonToAuf(
-        text,
-        goalName,
-        {
-          ...notations,
-          weakeningRule:
-            language === null
-              ? null
-              : roleIndex(language).ruleFor("weakening"),
-        },
-        {
-          citationShapes: ruleCitationShapes(source),
-          premises: playground ? null : goalPremiseTexts(source, goalName),
-          readFormula: readers.readFormula,
-          readRule: readers.readRule,
-        },
-      ),
+      lemmonToAuf(text, goalName, notations, {
+        citationShapes: ruleCitationShapes(source),
+        premises: playground ? null : goalPremiseTexts(source, goalName),
+        readFormula: readers.readFormula,
+        readRule: readers.readRule,
+        rules,
+      }),
   };
 }

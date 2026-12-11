@@ -91,7 +91,8 @@ export interface CompileDiagnostic {
    *  breaks (`DepViolation`). The engine's own name for it, the axiom, not
    *  the alias the student wrote. */
   readonly rule?: string;
-  /** The name a rule's restriction is about (`DepViolation`): ∀I's
+  /** The name a rule's restriction is about (`DepViolation`, or
+   *  `AlphaRewriteSearchFailed` where the rule may rename): ∀I's
    *  eigenvariable, say, which occurs where the rule forbids it. The engine's
    *  text for the term the rule's bound variable was given. */
   readonly name?: string;
@@ -248,8 +249,14 @@ const RULE_MISFITS: ReadonlySet<unknown> = new Set([
   "UnifyMismatch",
 ]);
 
-/** The engine's code for a name a rule's restriction forbids where it is. */
-const DEPENDENCY_VIOLATION = "DepViolation";
+/**
+ * The engine's codes for a name a rule's restriction forbids where it is: at
+ * once, or after it could not rename the name out of the way (`@freshen`).
+ */
+const DEPENDENCY_VIOLATIONS: ReadonlySet<unknown> = new Set([
+  "AlphaRewriteSearchFailed",
+  "DepViolation",
+]);
 
 /** Whether the line `problem` is about does not fit the rule it cited. */
 export function isRuleMisfit(problem: CompileDiagnostic): boolean {
@@ -348,7 +355,7 @@ export function readCompileResult(
           ? { message: headline(record.message) }
           : {}),
         ...((RULE_MISFITS.has(record.error) ||
-          record.error === DEPENDENCY_VIOLATION) &&
+          DEPENDENCY_VIOLATIONS.has(record.error)) &&
         typeof record.rule === "string"
           ? { rule: record.rule }
           : {}),

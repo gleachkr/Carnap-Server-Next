@@ -394,24 +394,40 @@ msgid "{rule} cannot generalize on {variable}: it occurs free on line {line}, wh
 msgstr "{rule} kann nicht über {variable} verallgemeinern: Die Variable kommt in Zeile {line} frei vor, und diese Zeile ist von der Show-Zeile dieses Kastens aus verfügbar."
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
-msgid "{rule} cites {lines} lines: each assumption it discharges is cited too, just before the line proved from it."
-msgstr "{rule} zitiert {lines} Zeilen: Auch jede Annahme, die die Regel entlädt, wird zitiert, unmittelbar vor der Zeile, die aus ihr hergeleitet wurde."
+msgid "{rule} cites {lines} lines: each assumption it discharges is cited too, in brackets or just before the line proved from it."
+msgstr "{rule} zitiert {lines} Zeilen: Auch jede Annahme, die die Regel entlädt, wird zitiert, in Klammern oder unmittelbar vor der Zeile, die aus ihr hergeleitet wurde."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} closes a box, so it belongs where a box closes, not on an ordinary line."
 msgstr "{rule} schließt einen Kasten und gehört daher dorthin, wo ein Kasten geschlossen wird, nicht in eine gewöhnliche Zeile."
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} discharges a line with a flagged variable, and line {token} is not one."
+msgstr "{rule} entlädt eine Zeile mit markierter Variable, und Zeile {token} ist keine."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 msgid "{rule} discharges an assumption, and line {token} is not one."
 msgstr "{rule} entlädt eine Annahme, und Zeile {token} ist keine."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} discharges nothing, so it takes no line in brackets."
+msgstr "{rule} entlädt nichts und nimmt daher keine Zeile in Klammern."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} does not close a box; it justifies ordinary lines only."
 msgstr "{rule} schließt keinen Kasten; die Regel begründet nur gewöhnliche Zeilen."
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} flags {name}, but {name} is not free in this line."
+msgstr "{rule} markiert {name}, aber {name} kommt in dieser Zeile nicht frei vor."
+
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} lines may stand only at the top of the proof, before any other line."
 msgstr "{rule}-Zeilen dürfen nur am Anfang des Beweises stehen, vor allen anderen Zeilen."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} must flag a new variable, and {name} is free on line {line}."
+msgstr "{rule} muss eine neue Variable markieren, und {name} kommt in Zeile {line} frei vor."
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} must instantiate to a name or variable that occurs on no earlier line."
@@ -422,8 +438,16 @@ msgid "{rule} needs {name} to be new, but it occurs on line {line}, which is nei
 msgstr "{rule} verlangt, dass {name} neu ist, aber es kommt in Zeile {line} vor, die weder in einem Kasten steht noch gestrichen ist."
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} needs the variable it flags: write it after the line cited, as in (1)a {rule}."
+msgstr "{rule} braucht die Variable, die markiert wird: Schreiben Sie sie hinter die zitierte Zeile, wie in (1)a {rule}."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 msgid "{rule} states a premise of the problem, and this is not one."
 msgstr "{rule} gibt eine Prämisse der Aufgabe an, und dies ist keine."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "{rule} takes {discharged} in brackets, to discharge, and {lines} outside them."
+msgstr "{rule} nimmt {discharged} in Klammern, zum Entladen, und {lines} außerhalb."
 
 #: src/worker/exercise-kit/proof/engine-strings.ts
 msgid "{rule} takes a different number of premises."
@@ -1091,8 +1115,8 @@ msgid "An assumption carries a single discharge label; “{payload}” reads as 
 msgstr "Eine Annahme trägt genau eine Entladungsmarke; „{payload}“ liest sich als Liste."
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
-msgid "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start."
-msgstr "Eine Annahme hängt von sich selbst ab. Jede andere Zeile hängt von dem ab, wovon die zitierten Zeilen abhängen. Um eine Annahme zu entladen, zitieren Sie sie unmittelbar vor der Zeile, die aus ihr hergeleitet wurde, und lassen Sie sie bei den Nummern am Zeilenanfang weg."
+msgid "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it in square brackets or just before the line proved from it, and leave it out of the numbers at the start."
+msgstr "Eine Annahme hängt von sich selbst ab. Jede andere Zeile hängt von dem ab, wovon die zitierten Zeilen abhängen. Um eine Annahme zu entladen, zitieren Sie sie in eckigen Klammern oder unmittelbar vor der Zeile, die aus ihr hergeleitet wurde, und lassen Sie sie bei den Nummern am Zeilenanfang weg."
 
 #: src/worker/exercises/aufbau-proof-lemmon/strings.ts
 msgid "An assumption depends only on itself: write {number} at the start of this line, and nothing else."
@@ -6845,6 +6869,10 @@ msgstr "Gefunden: {actual}; gebraucht wird: {expected}."
 msgid "This is a {kind}, not a complete sentence."
 msgstr "Dies ist kein vollständiger Satz, sondern: {kind}."
 
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This is not a truth-functional consequence of the lines cited."
+msgstr "Das folgt nicht wahrheitsfunktional aus den zitierten Zeilen."
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "This is not the sentence the exercise gives."
 msgstr "Das ist nicht der Satz, den die Aufgabe vorgibt."
@@ -6852,6 +6880,10 @@ msgstr "Das ist nicht der Satz, den die Aufgabe vorgibt."
 #: src/worker/application/content.ts
 msgid "This is the item's only revision, so it cannot be deleted. Archive the item instead."
 msgstr "Dies ist die einzige Revision des Inhaltsobjekts und kann daher nicht gelöscht werden. Archivieren Sie stattdessen das Inhaltsobjekt."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This is too complicated to check as one step. Take it in smaller ones."
+msgstr "Das ist zu kompliziert, um es in einem Schritt zu prüfen. Gehen Sie in kleineren Schritten vor."
 
 #: src/worker/application/submissions.ts
 msgid "This item does not record work."
@@ -6888,6 +6920,10 @@ msgstr "Dieser Start ist abgelaufen. Kehren Sie zu Ihrem Kurs zurück und starte
 #: src/worker/application/lti.ts
 msgid "This launch was not issued for Carnap."
 msgstr "Dieser Start wurde nicht für Carnap ausgestellt."
+
+#: src/worker/exercises/aufbau-proof-lemmon/strings.ts
+msgid "This line depends on itself too, so it should list {token}."
+msgstr "Diese Zeile hängt auch von sich selbst ab und sollte daher {token} aufführen."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "This line is not in line with the branch it is in: a branch's lines line up with its first."

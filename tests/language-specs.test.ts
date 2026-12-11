@@ -158,8 +158,23 @@ describe("language specs", () => {
       "kalish-montague-sc": ["_", "⟺", "≜", "⟚"],
       "forallx-calgary": PROOF_THEORY_NOTATIONS,
       "forallx-magnus": PROOF_THEORY_NOTATIONS,
-      // Lemmon's language is Magnus's but for its notation.
-      lemmon: PROOF_THEORY_NOTATIONS,
+      // The Lemmon-style systems: Magnus's layer, but for how it writes a
+      // substitution.
+      ...Object.fromEntries(
+        ["goldfarb", "goldfarb-plus", "lande", "lemmon", "tomassi"].map(
+          (system) => [
+            system,
+            [
+              ...PROOF_THEORY_NOTATIONS.flatMap((token) =>
+                token === "subst" ? [token, "⟦", "⟧"] : [token],
+              ),
+              // The falsum of Goldfarb's truth trees.
+              ...(system.startsWith("goldfarb") ? ["⋕"] : []),
+            ],
+          ],
+        ),
+      ),
+      "goldfarb-prop": ["_", "⟺", "≜", "⟚"],
       // The same layer, with `_` declared first, the tree judgements and the
       // check marks: a student types neither, so none is a delimiter.
       "forallx-ubc": [

@@ -1,0 +1,117 @@
+-- Nelson Lande's *Classical Logic and Its Rabbit-Holes*, for the
+-- `aufbau-proof-lemmon` exercise type: the old Carnap's `landeProp` and
+-- `landeQuant` in one.
+--
+-- Served at `/theories/lande.mm0`; `system="lande"`, and the language id
+-- `lande`. The file is this header, the text the Lemmon-style systems share
+-- (`lemmon/`), and Lande's rules. `lemmon.mm0` is the closest relative, and
+-- its header explains what is not said here.
+--
+-- ## The language
+--
+--   negation ........ -P            conjunction ..... P ^ Q
+--   disjunction ..... P v Q         conditional ..... P -> Q
+--   biconditional ... P <-> Q       identity ........ a = b, a != b
+--   universal ....... (Ax)Fx        existential ..... (Ex)Fx
+--
+-- Predicates and sentence letters are A to Z, constants a to t, and variables
+-- u to z less `v`, which is disjunction. Groups may be in parentheses, square
+-- brackets or braces. Formulas may have free variables, which stand for
+-- arbitrary things: ∀I and ∃E work on one, never on a constant.
+--
+-- ## The rules
+--
+--   A ..... assumptions              ∧I, ∧E, ∨I
+--   →I .... conditional proof        →E .... modus ponens
+--   -I .... reductio ad absurdum     --E ... double negation, out
+--   ∨E .... constructive dilemma     ↔I, ↔E  the biconditional, as two
+--   ∀I, ∀E, ∃I, ∃E, =I, =E                   conditionals
+--
+-- Only →I and -I discharge an assumption, citing it and then the line proved
+-- from it. ∨E cites a disjunction and a conditional from each disjunct to the
+-- conclusion, and ∃E an existential and a conditional from an instance of
+-- it, in any order.
+
+--| @syntax delimiter $ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z $
+--| @syntax delimiter $ a b c d e f g h i j k l m n o p q r s t u v w x y z $
+--| @syntax delimiter $ ( ) [ ] { } $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = != ≠ $
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax brackets ( ) [ ] { }
+--| @syntax display drop-outer-parens
+delimiter $ ( ) [ ] $ $ ( ) [ ] , ; $;
+
+-- The book's quantifiers. Each rule is one pass, in order.
+--| @syntax elab $ ( A ?x:var ) $ => $ ∀ ?x $ input-only
+--| @syntax elab $ ( E ?x:var ) $ => $ ∃ ?x $ input-only
+--| @syntax elab $ ( 3 ?x:var ) $ => $ ∃ ?x $ input-only
+--| @syntax elab $ ( ∃ ?x:var ) $ => $ ∃ ?x $
+--| @syntax elab $ ( ∀ ?x:var ) $ => $ ∀ ?x $
+
+-- `_0` is the hole ↔I and ↔E rewrite a sentence at; see `rewriting.mm0`.
+--| @syntax role sentence
+--| @vars _0
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+--| @vars u w x y z
+sort var;
+--| @vars a b c d e f g h i j k l m n o p q r s t
+sort name;
+--| @syntax role individual
+sort tm;
+--| @syntax role argument-list
+sort seq;
+
+-- The last spelling of each is the one it is displayed in.
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+prefix not: $-$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $&$ prec 30;
+infixl and: $∧$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $v$ prec 30;
+infixl or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $∃$ prec 40;
+

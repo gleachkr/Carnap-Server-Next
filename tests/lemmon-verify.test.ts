@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { verifyMmb } from "../src/worker/exercise-kit/proof/verifier";
 import { engine } from "./helpers/engine";
-import { lemmonExercise } from "./helpers/lemmon";
+import { certifiesLemmon, lemmonExercise } from "./helpers/lemmon";
 
 /**
  * Lemmon proofs through the real engine: each is translated, compiled, and
@@ -9,29 +8,6 @@ import { lemmonExercise } from "./helpers/lemmon";
  * own system, as the old Carnap would have them typed; a few are in forallx:
  * Calgary, since the format works over any theory of sequents.
  */
-
-/** Whether the engine certifies the proof `text` of the goal `decl`, one the
- *  format has nothing against. */
-async function certified(
-  decl: string,
-  text: string,
-  system?: string,
-): Promise<boolean> {
-  const name = /^theorem (\w+)/.exec(decl)?.[1] ?? "";
-  const exercise = lemmonExercise(name, `${decl};`, system);
-  const translated = exercise.translate(text);
-
-  expect(translated.diagnostics).toEqual([]);
-  expect(translated.formulaProblems).toEqual([]);
-  expect(translated.ruleProblems).toEqual([]);
-
-  const result = (await engine()).compile(exercise.mm0, translated.proofText);
-  if (result.ok !== true || result.mmbBytes === undefined) {
-    return false;
-  }
-  expect((await verifyMmb(exercise.mm0, result.mmbBytes)).ok).toBe(true);
-  return true;
-}
 
 const PROVED: readonly (readonly [string, string, string])[] = [
   [
@@ -219,13 +195,13 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
 describe("proofs in Lemmon's system", () => {
   for (const [name, decl, text] of PROVED) {
     test(`proved: ${name}`, async () => {
-      expect(await certified(decl, text)).toBe(true);
+      expect(await certifiesLemmon(decl, text)).toBe(true);
     });
   }
 
   for (const [name, decl, text] of REFUSED) {
     test(`refused: ${name}`, async () => {
-      expect(await certified(decl, text)).toBe(false);
+      expect(await certifiesLemmon(decl, text)).toBe(false);
     });
   }
 
@@ -247,7 +223,7 @@ describe("proofs in Lemmon's system", () => {
 describe("Lemmon proofs in forallx: Calgary", () => {
   test("its rules, cited with the assumptions they discharge", async () => {
     expect(
-      await certified(
+      await certifiesLemmon(
         "theorem mt: $ P → Q ; ¬ Q ⊢ ¬ P $",
         `1     (1) P -> Q :AS
          2     (2) ~Q :AS
@@ -262,7 +238,7 @@ describe("Lemmon proofs in forallx: Calgary", () => {
 
   test("an existential, beside a line that names its instance", async () => {
     expect(
-      await certified(
+      await certifiesLemmon(
         "theorem ee {x: var} {a: name}: $ ∃ x F(x) ; G(a) ⊢ (∃ x F(x)) ∧ G(a) $",
         `1   ∃x F(x) :AS
          2   G(a) :AS

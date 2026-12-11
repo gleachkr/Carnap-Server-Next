@@ -284,6 +284,21 @@ describe("readCompileResult", () => {
           severity: "error",
         },
         {
+          // The same, of a rule that may rename a bound variable first.
+          detail: {
+            firstAssigned: "y",
+            firstBound: true,
+            kind: "dep_violation",
+            secondAssigned: "F y",
+            secondBound: false,
+          },
+          error: "AlphaRewriteSearchFailed",
+          message:
+            "the available @alpha rules did not remove the blocker dependency",
+          rule: "EIE",
+          severity: "error",
+        },
+        {
           error: "RecoverHoleNotFound",
           message:
             "@recover could not find the hole binder in the pattern expr",
@@ -298,6 +313,7 @@ describe("readCompileResult", () => {
       verdict.problems.map(({ name, rule }) => ({ name, rule })),
     ).toEqual([
       { name: "a", rule: "all_intro" },
+      { name: "y", rule: "EIE" },
       { name: undefined, rule: "ex_intro" },
     ]);
   });

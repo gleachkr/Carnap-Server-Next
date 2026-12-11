@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { createApp } from "../src/worker/app";
 import {
   BUILT_IN_THEORY_PATHS,
+  LEMMON_SYSTEMS,
   MODAL_LOGICS,
   MONTAGUE_SYSTEMS,
   THEORY_ROUTE_PREFIX,
@@ -38,30 +39,36 @@ describe("built-in theories", () => {
         .filter((name) => !name.endsWith("-plus.mm0"))
         .filter((name) => MODAL_LOGICS[name] === undefined)
         .filter((name) => MONTAGUE_SYSTEMS[name] === undefined)
+        .filter((name) => LEMMON_SYSTEMS[name] === undefined)
         .sort(),
     );
   });
 
-  test("every Montague system is `montague/` fragments, each fragment used", async () => {
-    const fragments = await Promise.all(
-      (await readdir(resolve(THEORIES_DIR, "montague")))
-        .filter((name) => name.endsWith(".mm0"))
-        .map((name) =>
-          readFile(resolve(THEORIES_DIR, "montague", name), "utf8"),
-        ),
-    );
-    const used = Object.values(MONTAGUE_SYSTEMS).flat();
+  for (const [directory, systems] of [
+    ["lemmon", LEMMON_SYSTEMS],
+    ["montague", MONTAGUE_SYSTEMS],
+  ] as const) {
+    test(`every system composed from \`${directory}/\` is its fragments, each fragment used`, async () => {
+      const fragments = await Promise.all(
+        (await readdir(resolve(THEORIES_DIR, directory)))
+          .filter((name) => name.endsWith(".mm0"))
+          .map((name) =>
+            readFile(resolve(THEORIES_DIR, directory, name), "utf8"),
+          ),
+      );
+      const used = Object.values(systems).flat();
 
-    expect(fragments.length).toBeGreaterThan(0);
+      expect(fragments.length).toBeGreaterThan(0);
 
-    for (const fragment of fragments) {
-      expect(used).toContain(fragment);
-    }
+      for (const fragment of fragments) {
+        expect(used).toContain(fragment);
+      }
 
-    for (const [name, parts] of Object.entries(MONTAGUE_SYSTEMS)) {
-      expect(THEORY_SOURCES[name], name).toBe(parts.join("\n"));
-    }
-  });
+      for (const [name, parts] of Object.entries(systems)) {
+        expect(THEORY_SOURCES[name], name).toBe(parts.join("\n"));
+      }
+    });
+  }
 
   test("every modal logic past K is K's file and `modal/` fragments, each fragment used", async () => {
     const fragments = await Promise.all(
@@ -94,6 +101,7 @@ describe("built-in theories", () => {
       .sort();
     const plus = Object.keys(THEORY_SOURCES)
       .filter((name) => name.endsWith("-plus.mm0"))
+      .filter((name) => LEMMON_SYSTEMS[name] === undefined)
       .sort();
 
     // One fragment per `-plus` system: a fragment nothing composes is

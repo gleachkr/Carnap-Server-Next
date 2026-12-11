@@ -61,13 +61,32 @@ import forallxCalgary from "./forallx-calgary.mm0" with { type: "text" };
 import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
+import goldfarbProp from "./goldfarb-prop.mm0" with { type: "text" };
 import hardegreeK from "./hardegree-k.mm0" with { type: "text" };
 import hardegreeL from "./hardegree-l.mm0" with { type: "text" };
 import hardegreeMpl from "./hardegree-mpl.mm0" with { type: "text" };
 import hardegreePl from "./hardegree-pl.mm0" with { type: "text" };
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
 import hardegreeWtl from "./hardegree-wtl.mm0" with { type: "text" };
-import lemmon from "./lemmon.mm0" with { type: "text" };
+import lemmonCore from "./lemmon/core.mm0" with { type: "text" };
+import goldfarbHead from "./lemmon/goldfarb-head.mm0" with { type: "text" };
+import goldfarbPlus from "./lemmon/goldfarb-plus.mm0" with { type: "text" };
+import goldfarbRules from "./lemmon/goldfarb-rules.mm0" with { type: "text" };
+import lemmonIdentity from "./lemmon/identity.mm0" with { type: "text" };
+import landeHead from "./lemmon/lande-head.mm0" with { type: "text" };
+import landeRules from "./lemmon/lande-rules.mm0" with { type: "text" };
+import lemmonHead from "./lemmon/lemmon-head.mm0" with { type: "text" };
+import lemmonRules from "./lemmon/lemmon-rules.mm0" with { type: "text" };
+import lemmonLettersAe from "./lemmon/letters-ae.mm0" with { type: "text" };
+import lemmonRewriting from "./lemmon/rewriting.mm0" with { type: "text" };
+import lemmonRewritingQuantifiers from "./lemmon/rewriting-quantifiers.mm0" with {
+  type: "text",
+};
+import tomassiHead from "./lemmon/tomassi-head.mm0" with { type: "text" };
+import tomassiRules from "./lemmon/tomassi-rules.mm0" with { type: "text" };
+import truthFunctional from "./lemmon/truth-functional.mm0" with {
+  type: "text",
+};
 import modal4 from "./modal/4.mm0" with { type: "text" };
 import modal4r from "./modal/4r.mm0" with { type: "text" };
 import modalB from "./modal/b.mm0" with { type: "text" };
@@ -173,6 +192,45 @@ export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * The systems the Lemmon proof format ships with, composed from `lemmon/` the
+ * way the Montague ones are from `montague/`. Each is a header of its own
+ * (its language), the first-order text they share, and its rules; between
+ * them, identity, the predicate letters `A` and `E` where those are not its
+ * quantifiers, and rewriting inside a sentence or truth-functional
+ * consequence where its rules need it. Goldfarb's propositional system has a
+ * language of its own, and a file of its own.
+ */
+export const LEMMON_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
+  "goldfarb.mm0": [goldfarbHead, lemmonCore, truthFunctional, goldfarbRules],
+  "goldfarb-plus.mm0": [
+    goldfarbHead,
+    lemmonCore,
+    truthFunctional,
+    goldfarbRules,
+    goldfarbPlus,
+  ],
+  "lande.mm0": [
+    landeHead,
+    lemmonCore,
+    lemmonLettersAe,
+    lemmonIdentity,
+    lemmonRewriting,
+    lemmonRewritingQuantifiers,
+    landeRules,
+  ],
+  "lemmon.mm0": [
+    lemmonHead,
+    lemmonCore,
+    lemmonLettersAe,
+    lemmonIdentity,
+    lemmonRewriting,
+    lemmonRewritingQuantifiers,
+    lemmonRules,
+  ],
+  "tomassi.mm0": [tomassiHead, lemmonCore, lemmonIdentity, tomassiRules],
+};
+
+/**
  * Every theory that ships, by the file name its URL ends with. Keyed with the
  * extension because that is what both the route parameter and the tail of an
  * authored `src=` hand back — one string to compare, no stem to reconstruct.
@@ -192,13 +250,13 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   ),
   "forallx-ubc.mm0": forallxUbc,
   "gentzen-lk.mm0": gentzenLk,
+  "goldfarb-prop.mm0": goldfarbProp,
   "hardegree-k.mm0": hardegreeK,
   "hardegree-l.mm0": hardegreeL,
   "hardegree-mpl.mm0": hardegreeMpl,
   "hardegree-pl.mm0": hardegreePl,
   "hardegree-wtl.mm0": hardegreeWtl,
   "hardegree-sl.mm0": hardegreeSl,
-  "lemmon.mm0": lemmon,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
   "open-logic-modal-k.mm0": openLogicModalK,
   ...Object.fromEntries(
@@ -209,6 +267,12 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   ),
   ...Object.fromEntries(
     Object.entries(MONTAGUE_SYSTEMS).map(([name, parts]) => [
+      name,
+      parts.join("\n"),
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(LEMMON_SYSTEMS).map(([name, parts]) => [
       name,
       parts.join("\n"),
     ]),

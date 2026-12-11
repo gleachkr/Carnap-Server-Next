@@ -1,0 +1,50 @@
+
+-- ## Goldfarb's rules
+
+-- Premises, and what the proof format closes a proof with (`lemmon.mm0`).
+--| @syntax role assumption
+--| @syntax alias P
+axiom assume (ph: wff): $ ph ⊢ ph $;
+--| @syntax role weakening
+axiom weaken (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Discharge.
+--| @syntax alias D
+axiom discharge (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ ga ⊢ ph → ps $;
+
+-- The conversion of quantifiers: four exchanges, each both ways, of a whole
+-- line.
+axiom cq_not_ex {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ph $ > $ ga ⊢ ∀ x ¬ ph $;
+--| @fallback cq_not_ex
+axiom cq_all_not {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ∀ x ¬ ph $ > $ ga ⊢ ¬ ∃ x ph $;
+--| @fallback cq_all_not
+axiom cq_ex_not {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ∃ x ¬ ph $ > $ ga ⊢ ¬ ∀ x ph $;
+--| @fallback cq_ex_not
+axiom cq_not_all {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ¬ ∀ x ph $ > $ ga ⊢ ∃ x ¬ ph $;
+--| @fallback cq_not_all
+axiom cq_not_ex_not {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ¬ ph $ > $ ga ⊢ ∀ x ph $;
+--| @fallback cq_not_ex_not
+axiom cq_all {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ∀ x ph $ > $ ga ⊢ ¬ ∃ x ¬ ph $;
+--| @fallback cq_all
+axiom cq_not_all_not {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ¬ ∀ x ¬ ph $ > $ ga ⊢ ∃ x ph $;
+--| @fallback cq_not_all_not
+--| @syntax alias CQ
+axiom cq_ex {x: var} (ga: ctx x) (ph: wff x): $ ga ⊢ ∃ x ph $ > $ ga ⊢ ¬ ∀ x ¬ ph $;
+
+-- Universal instantiation, to any variable, the bound one included; and
+-- universal generalization on the variable the quantifier binds, or another.
+-- The conditions on it are what UG's binders leave out, as for Calgary's
+-- names.
+--| @view {x: var} (ga: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ⊢ ps $
+--| @recover te ps ph x
+axiom UI {x: var} (ga: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ⊢ ⟦ x / te ⟧ ph $;
+--| @freshen ga x
+axiom ug_same {x: var} (ga: ctx) (ph: wff x): $ ga ⊢ ph $ > $ ga ⊢ ∀ x ph $;
+--| @view {x y: var} (ga: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∀ x ph $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @fallback ug_same
+axiom UG {x y: var} (ga: ctx x) (ph: wff x):
+  $ ga ⊢ ⟦ x / y ⟧ ph $ > $ ga ⊢ ∀ x ph $;

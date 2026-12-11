@@ -1,0 +1,31 @@
+
+-- ## Goldfarb's rules for existential quantifiers
+
+--| @view {x: var} (ga: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ∃ x ph $
+--| @recover te ps ph x
+axiom EG {x: var} (ga: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ⟦ x / te ⟧ ph $ > $ ga ⊢ ∃ x ph $;
+
+-- EII takes `∃x φ` to φ for a new variable y, as a premise that EIE later
+-- discharges, when y is in neither the conclusion nor any other premise it
+-- rests on. The premise here is not φy but `∃xφ → φy`, which the proof format
+-- writes into the line's context (`lemmon.flagged` and `lemmon.unflags`).
+-- It comes to the same thing, since the line rests on `∃x φ` too; and EIE is
+-- then sound whatever has been discharged in between, `∃x φ` included.
+--| @view {x: var} (ga: ctx x) (te: tm x) (ph: wff x) (ps: wff): $ ga ⊢ ∃ x ph $ > $ ga ; ((∃ x ph) → ps) ⊢ ps $
+--| @recover te ps ph x
+--| @syntax role lemmon.flagged
+axiom EII {x: var} (ga: ctx x) (te: tm x) (ph: wff x):
+  $ ga ⊢ ∃ x ph $ > $ ga ; ((∃ x ph) → ⟦ x / te ⟧ ph) ⊢ ⟦ x / te ⟧ ph $;
+--| @freshen ga x
+--| @freshen ch x
+axiom eie_same {x: var} (ga: ctx) (ph: wff x) (ch: wff):
+  $ ga ; ((∃ x ph) → ph) ⊢ ch $ > $ ga ⊢ ch $;
+--| @view {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x) (ps: wff): $ ga ; ((∃ x ph) → ps) ⊢ ch $ > $ ga ⊢ ch $
+--| @recover y ps ph x
+--| @freshen ga y
+--| @freshen ch y
+--| @fallback eie_same
+--| @syntax role lemmon.unflags
+axiom EIE {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ; ((∃ x ph) → ⟦ x / y ⟧ ph) ⊢ ch $ > $ ga ⊢ ch $;

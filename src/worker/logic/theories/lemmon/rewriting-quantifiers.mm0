@@ -1,0 +1,7 @@
+-- `sbw` (`rewriting.mm0`) through the quantifiers.
+--| @rewrite
+axiom sbw_all {h: wff} {x: var} (th: wff x) (ph: wff h x):
+  $ sbw th h (∀ x ph) ⟺ ∀ x (sbw th h ph) $;
+--| @rewrite
+axiom sbw_ex {h: wff} {x: var} (th: wff x) (ph: wff h x):
+  $ sbw th h (∃ x ph) ⟺ ∃ x (sbw th h ph) $;

@@ -45,16 +45,20 @@ relies on it.
 **Discharge** is inferred from the rule's signature, by
 `exercise-kit/proof/citation-shapes.ts`, as a Fitch range is. A premise that
 assumes a formula the conclusion does not is a discharge, cited as the
-assumption's line and then the line proved from it. Premises that assume the
-same formula share one assumption. Only the second line reaches the `.auf`, as
-the rule's premise. So a rule's discharge is never declared, and a theory made
-for Fitch or Prawitz proofs works as it stands.
+assumption's line and the line proved from it. Premises that assume the same
+formula share one assumption. Only the second line reaches the `.auf`, as the
+rule's premise. So a rule's discharge is never declared, and a theory made for
+Fitch or Prawitz proofs works as it stands. `citations.ts` tells which line
+cited is which: the assumptions are those in brackets, if any are, and
+otherwise the first arrangement of the lines in which each is an assumption
+and each line proved from one depends on it.
 
-**The engine does not always check the column.** Most built-in systems let a
+**The engine does not always check the column.** The forallx systems let a
 rule's conclusion assume more than its premises do, which a Fitch proof
 depends on. In those, a column listing too much still earns a certificate, and
-only the editor refuses it, before anything is compiled. `lemmon`'s rules do
-not, so there the certificate vouches for the column.
+only the editor refuses it, before anything is compiled. The rules of the
+systems made for this format do not, so there the certificate vouches for the
+column.
 
 **Unused premises.** A proof need not use every premise of its goal, but its
 last line then proves a shorter sequent. Where the theory names a rule by
@@ -68,11 +72,30 @@ rule must also state one of the goal's premises (`goalPremiseTexts`), and
 nothing else about it differs. The check is the editor's: to the engine such a
 line is an assumption.
 
+**Truth-functional consequence** (Goldfarb's TF) is a decision, not a rule, so
+`exercise-kit/proof/consequence.ts` makes it. From rules the theory marks by
+role it builds a truth tree, each step a line of the `.auf` that the student
+does not see, ending in the student's own. A tree that stays open is the error
+that the line does not follow. Nothing is trusted: the engine checks every
+step, and a wrong tree would earn no certificate.
+
+**Flagged lines** (Goldfarb's EII). From `∃x φ`, EII writes φ for a new
+variable as a further premise, and EIE discharges it. What the line's number
+stands for in a column is `∃xφ → φ`, the Henkin hypothesis that
+`kalish-montague-qc`'s EI opens its implicit box with. That makes EIE sound
+whatever has been discharged since, the existential's own premises included.
+The theory marks the two rules `lemmon.flagged` and `lemmon.unflags`; the
+conditional is its `conditional` role. The engine keeps the variable out of
+EIE's conclusion and premises. That it is new, and the one the line has, the
+translator checks.
+
 ## Files
 
 - `lines.ts`: one line's parts. The translator, the editor's Shift-Alt-F and
   the review all read lines here.
-- `translate.ts`: the proof's `.auf`, and the column and citation checks.
+- `rules.ts`: what the theory says of its rules, by role.
+- `citations.ts`: what a line cites, against the rule it cites it for.
+- `translate.ts`: the proof's `.auf`, and the rest of the checks.
 - `diagnostic-messages.ts`: the checks' wording, apart from `strings.ts` for
   the reason the Montague type's is.
 - `read-only-view.ts`: the markup. A review is a table in the book's columns,
@@ -84,9 +107,9 @@ and `tests/dom/lemmon-element.test.ts`.
 
 ## Systems
 
-`lemmon` (`logic/theories/lemmon.mm0`) is the book's own, and the old Carnap's
-`lemmonProp` and `lemmonQuant` in one. Its header says what it follows and
-where it departs. The old Carnap's other Lemmon-style systems (Lande, Tomassi
-and Goldfarb) are not here yet.
+All the old Carnap's Lemmon-style systems: `lemmon`, `lande`, `tomassi`,
+`goldfarb`, `goldfarb-plus` and `goldfarb-prop`. All but the last are composed
+from `logic/theories/lemmon/`, where each has a header saying what it follows
+and where it departs.
 
 [authoring]: ../../../../docs/carnap-markdown-v1.md#aufbau-proof-lemmon-directive

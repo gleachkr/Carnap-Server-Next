@@ -64,16 +64,14 @@ describe("the directive", () => {
       premiseRule: "Pr",
       sequentSymbol: "⊢",
       starterBody: PROOF,
-      weakeningRule: "weaken",
     });
   });
 
-  test("freezes no rule of premises or weakening the theory does not name", async () => {
+  test("freezes no rule of premises where the theory names none", async () => {
     const { publicData } = await declarationFor(
       directive(`${GOAL.replace("&", "∧")}\n----`, "forallx-calgary"),
     );
     expect(publicData).not.toHaveProperty("premiseRule");
-    expect(publicData).not.toHaveProperty("weakeningRule");
   });
 
   test("warns of a starter line that will not read", async () => {

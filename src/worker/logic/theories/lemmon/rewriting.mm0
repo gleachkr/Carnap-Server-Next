@@ -1,0 +1,24 @@
+-- Rewriting inside a sentence: `sbw th h ph` is `ph` with `th` at each hole
+-- `h`, pushed through the connectives so that a line can be checked against
+-- its rule. `derived/forallx-magnus.mm0` explains how a rule uses it. The hole
+-- is drawn from the sentence sort's `@vars` pool.
+term sbw (th: wff) {h: wff} (ph: wff h): wff;
+--| @rewrite
+axiom sbw_var (th: wff) {h: wff}: $ sbw th h h ⟺ th $;
+--| @rewrite
+axiom sbw_vac (th: wff) {h: wff} (ph: wff): $ sbw th h ph ⟺ ph $;
+--| @rewrite
+axiom sbw_not (th: wff) {h: wff} (ph: wff h):
+  $ sbw th h (¬ ph) ⟺ ¬ (sbw th h ph) $;
+--| @rewrite
+axiom sbw_and (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph ∧ ps) ⟺ (sbw th h ph ∧ sbw th h ps) $;
+--| @rewrite
+axiom sbw_or (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph ∨ ps) ⟺ (sbw th h ph ∨ sbw th h ps) $;
+--| @rewrite
+axiom sbw_imp (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph → ps) ⟺ (sbw th h ph → sbw th h ps) $;
+--| @rewrite
+axiom sbw_iff (th: wff) {h: wff} (ph ps: wff h):
+  $ sbw th h (ph ↔ ps) ⟺ (sbw th h ph ↔ sbw th h ps) $;

@@ -17,6 +17,7 @@ import { ruleCitationShapes } from "../../worker/exercise-kit/proof/citation-sha
 import { goalPremiseTexts } from "../../worker/exercise-kit/proof/formulas";
 import { LEMMON_DIAGNOSTIC_MESSAGES } from "../../worker/exercises/aufbau-proof-lemmon/diagnostic-messages";
 import { readLemmonLine } from "../../worker/exercises/aufbau-proof-lemmon/lines";
+import { lemmonRules } from "../../worker/exercises/aufbau-proof-lemmon/rules";
 import type { AufbauProofLemmonStringId } from "../../worker/exercises/aufbau-proof-lemmon/strings";
 import {
   type LemmonDiagnostic,
@@ -44,11 +45,14 @@ class AufbauProofLemmon extends LineProofElement<
     contextSymbol: ",",
     premiseRule: null,
     sequentSymbol: "⊢",
-    weakeningRule: null,
   };
-  private proof: Pick<LemmonReaders, "citationShapes" | "premises"> = {
+  private proof: Pick<
+    LemmonReaders,
+    "citationShapes" | "premises" | "rules"
+  > = {
     citationShapes: new Map(),
     premises: null,
+    rules: { consequence: null, flagged: null, weakening: null },
   };
 
   protected readData(data: unknown): AufbauProofLemmonPublicData | null {
@@ -66,13 +70,13 @@ class AufbauProofLemmon extends LineProofElement<
       contextSymbol: data.contextSymbol,
       premiseRule: data.premiseRule ?? null,
       sequentSymbol: data.sequentSymbol,
-      weakeningRule: data.weakeningRule ?? null,
     };
     this.proof = {
       citationShapes: ruleCitationShapes(source),
       premises: this.playground
         ? null
         : goalPremiseTexts(source, data.goalName),
+      rules: lemmonRules(source, data.goalName),
     };
   }
 
@@ -103,7 +107,7 @@ class AufbauProofLemmon extends LineProofElement<
           "Write one step per line: the numbers of the assumptions it depends on, the formula, a colon, then the lines it cites and the rule, as in 1,2 Q :1,2 →E.",
         ),
         this.t(
-          "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it just before the line proved from it, and leave it out of the numbers at the start.",
+          "An assumption depends on itself. Any other line depends on whatever the lines it cites depend on. To discharge an assumption, cite it in square brackets or just before the line proved from it, and leave it out of the numbers at the start.",
         ),
       ],
       title: this.t("Using the Lemmon proof editor"),

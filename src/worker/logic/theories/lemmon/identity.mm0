@@ -1,0 +1,11 @@
+-- Identity.
+--| @syntax role identity
+term ideq (te ue: tm): wff;
+infixl ideq: $=$ prec 50;
+
+--| @congr
+axiom ideq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te = ve) ⟺ (ue = we) $;
+--| @rewrite
+axiom sb_f_ideq {x: var} (te: tm x) (ue ve: tm x):
+  $ ⟦ x / te ⟧ (ue = ve) ⟺ ((tsub x / te ue) = (tsub x / te ve)) $;

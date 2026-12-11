@@ -43,9 +43,8 @@ export function aufbauProofLemmonName(i18n: Translator): string {
 
 /**
  * Everything the widget and grader need, frozen at authoring time: the
- * Montague type's fields (see `AufbauProofMontaguePublicData`), and
- * `weakeningRule`, the rule that lets a proof leave a premise unused
- * (`@syntax role weakening`), absent where the theory has none.
+ * Montague type's fields (see `AufbauProofMontaguePublicData`). What else a
+ * theory says of its rules is read from its source (`./rules.ts`).
  */
 export interface AufbauProofLemmonPublicData {
   readonly allowSorry?: boolean;
@@ -63,7 +62,6 @@ export interface AufbauProofLemmonPublicData {
   readonly source?: string;
   readonly starterBody: string;
   readonly system?: string;
-  readonly weakeningRule?: string;
 }
 
 /**
@@ -92,8 +90,6 @@ export function isAufbauProofLemmonPublicData(
     typeof value.starterBody === "string" &&
     (value.premiseRule === undefined ||
       typeof value.premiseRule === "string") &&
-    (value.weakeningRule === undefined ||
-      typeof value.weakeningRule === "string") &&
     isAufbauProofOptions(value.options)
   );
 }

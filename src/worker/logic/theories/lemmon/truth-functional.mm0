@@ -1,0 +1,57 @@
+-- ## Truth-functional consequence
+--
+-- TF takes any lines to any truth-functional consequence of them, which is not
+-- one rule but a decision. A proof format makes it: where a line cites the
+-- rule marked `truth-functional.consequence`, it derives the line by these
+-- rules, on lines the student does not see
+-- (`exercise-kit/proof/consequence.ts`).
+--
+-- They are a truth tree, read upward. A sequent `Γ ⊢ ⋕` says that Γ closes.
+-- `truth_functional` opens one with the negation of the line's sentence;
+-- `truth-functional.premise` adds a sentence the line cites; and each
+-- `truth-functional.step` develops a sentence or closes a branch. Each step
+-- is invertible and leaves simpler sentences, so any order of steps decides:
+-- a tree that does not close shows that the line does not follow. A quantified
+-- sentence is developed by none of them, so it is as good as a letter.
+--
+-- `⋕` is not meant for a student to write. If one does, it is a contradiction,
+-- and these rules hold of it as of any other.
+term closed: wff;
+notation closed: wff = ($⋕$:max);
+
+--| @syntax role truth-functional.consequence
+--| @syntax alias TF
+axiom truth_functional (ga: ctx) (ph: wff): $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ⊢ ph $;
+--| @syntax role truth-functional.premise
+axiom tf_premise (ga de: ctx) (ph: wff):
+  $ ga ⊢ ph $ > $ de ; ph ⊢ ⋕ $ > $ ga ; de ⊢ ⋕ $;
+
+--| @syntax role truth-functional.step
+axiom tf_close (ga: ctx) (ph: wff): $ ga ; ph ; ¬ ph ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_not_not (ga: ctx) (ph: wff):
+  $ ga ; ph ⊢ ⋕ $ > $ ga ; ¬ ¬ ph ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_and (ga: ctx) (ph ps: wff):
+  $ ga ; ph ; ps ⊢ ⋕ $ > $ ga ; ph ∧ ps ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_not_and (ga: ctx) (ph ps: wff):
+  $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph ∧ ps) ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_or (ga: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ⋕ $ > $ ga ; ps ⊢ ⋕ $ > $ ga ; ph ∨ ps ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_not_or (ga: ctx) (ph ps: wff):
+  $ ga ; ¬ ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph ∨ ps) ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_imp (ga: ctx) (ph ps: wff):
+  $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ; ps ⊢ ⋕ $ > $ ga ; ph → ps ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_not_imp (ga: ctx) (ph ps: wff):
+  $ ga ; ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph → ps) ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_iff (ga: ctx) (ph ps: wff):
+  $ ga ; ph ; ps ⊢ ⋕ $ > $ ga ; ¬ ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ph ↔ ps ⊢ ⋕ $;
+--| @syntax role truth-functional.step
+axiom tf_not_iff (ga: ctx) (ph ps: wff):
+  $ ga ; ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ ph ; ps ⊢ ⋕ $ > $ ga ; ¬ (ph ↔ ps) ⊢ ⋕ $;
