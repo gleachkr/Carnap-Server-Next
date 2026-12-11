@@ -1,0 +1,4 @@
+-- The Open Logic Project's tableaux for S4: K's, with T's rules and 4's.
+import "/theories/open-logic-modal-k.mm0";
+import "/theories/open-logic-modal/t.mm0";
+import "/theories/open-logic-modal/4.mm0";

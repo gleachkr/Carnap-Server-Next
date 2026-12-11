@@ -1,7 +1,6 @@
-
 -- ## The derived rules: `forallx-calgary-plus`
 --
--- This imports `forallx-calgary.mm0`, all of it. The artifact — served at `/theories/forallx-calgary-plus.mm0`, named by
+-- It imports `forallx-calgary.mm0`, all of it. The artifact — served at `/theories/forallx-calgary-plus.mm0`, named by
 -- `system="forallx-calgary-plus"` — is that file with the rules the
 -- textbook's chapters on additional rules add: disjunctive syllogism, modus
 -- tollens, double-negation elimination, excluded middle and De Morgan for TFL,
@@ -30,6 +29,8 @@
 -- of `DeM` and `CQ` — the alias sits on the last axiom, which `@fallback`s
 -- onto the ones before it in turn, exactly as `∧E` does above: a line citing
 -- `DeM` gets whichever form fits, and the certificate names the one that held.
+
+import "/theories/forallx-calgary.mm0";
 
 -- Disjunctive syllogism: from φ ∨ ψ and the negation of one disjunct, the
 -- other.

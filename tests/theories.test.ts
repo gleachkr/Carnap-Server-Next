@@ -2,12 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createApp } from "../src/worker/app";
+import { compileTheorySource } from "../src/worker/application/content/mm0";
 import {
   BUILT_IN_SYSTEM_IDS,
   BUILT_IN_THEORY_PATHS,
-  LEMMON_SYSTEMS,
-  MODAL_LOGICS,
-  MONTAGUE_SYSTEMS,
   THEORY_FILES,
   THEORY_ROUTE_PREFIX,
   THEORY_SOURCES,
@@ -23,106 +21,78 @@ import {
  * The rest guards the registry the way `language-specs.test.ts` guards the
  * specs: a file in the directory that nothing registers is invisible, and a
  * registration naming no file is a 404 an author would meet instead of a
- * theory.
+ * theory. A theory may be a file of imports over parts; the parts are
+ * registered, served and imported like any file, and are no system.
  */
 
 const THEORIES_DIR = resolve(import.meta.dir, "../src/worker/logic/theories");
 
 describe("built-in theories", () => {
-  test("every `.mm0` in the directory is registered under its own name", async () => {
-    const files = (await readdir(THEORIES_DIR))
+  test("every `.mm0` in the directory is registered under its own path", async () => {
+    const files = (await readdir(THEORIES_DIR, { recursive: true }))
       .filter((name) => name.endsWith(".mm0"))
       .sort();
 
     // Cheap proof this test is not vacuous.
     expect(files.length).toBeGreaterThan(0);
-    expect(files).toEqual(
-      Object.keys(THEORY_SOURCES)
-        .filter((name) => !name.endsWith("-plus.mm0"))
-        .filter((name) => MODAL_LOGICS[name] === undefined)
-        .filter((name) => MONTAGUE_SYSTEMS[name] === undefined)
-        .filter((name) => LEMMON_SYSTEMS[name] === undefined)
-        .sort(),
-    );
-  });
+    expect(files).toEqual(Object.keys(THEORY_FILES).sort());
 
-  for (const [directory, systems] of [
-    ["lemmon", LEMMON_SYSTEMS],
-    ["montague", MONTAGUE_SYSTEMS],
-  ] as const) {
-    test(`every system composed from \`${directory}/\` is its fragments, each fragment used`, async () => {
-      const fragments = await Promise.all(
-        (await readdir(resolve(THEORIES_DIR, directory)))
-          .filter((name) => name.endsWith(".mm0"))
-          .map((name) =>
-            readFile(resolve(THEORIES_DIR, directory, name), "utf8"),
-          ),
+    for (const name of files) {
+      expect(THEORY_FILES[name], name).toBe(
+        await readFile(resolve(THEORIES_DIR, name), "utf8"),
       );
-      const used = Object.values(systems).flat();
-
-      expect(fragments.length).toBeGreaterThan(0);
-
-      for (const fragment of fragments) {
-        expect(used).toContain(fragment);
-      }
-
-      for (const [name, parts] of Object.entries(systems)) {
-        expect(THEORY_SOURCES[name], name).toBe(parts.join("\n"));
-      }
-    });
-  }
-
-  test("every modal logic past K is K's file and `modal/` fragments, each fragment used", async () => {
-    const fragments = await Promise.all(
-      (await readdir(resolve(THEORIES_DIR, "modal")))
-        .filter((name) => name.endsWith(".mm0"))
-        .map((name) =>
-          readFile(resolve(THEORIES_DIR, "modal", name), "utf8"),
-        ),
-    );
-    const base = await readFile(
-      resolve(THEORIES_DIR, "open-logic-modal-k.mm0"),
-      "utf8",
-    );
-    const used = Object.values(MODAL_LOGICS).flat();
-
-    expect(fragments.length).toBeGreaterThan(0);
-
-    for (const fragment of fragments) {
-      expect(used).toContain(fragment);
-    }
-
-    for (const [name, rules] of Object.entries(MODAL_LOGICS)) {
-      expect(THEORY_SOURCES[name], name).toBe([base, ...rules].join("\n"));
     }
   });
 
-  test("every `-plus` registration is a file and its `derived/` fragment, and nothing else", async () => {
-    const fragments = (await readdir(resolve(THEORIES_DIR, "derived")))
-      .filter((name) => name.endsWith(".mm0"))
-      .sort();
-    const plus = Object.keys(THEORY_SOURCES)
-      .filter((name) => name.endsWith("-plus.mm0"))
-      .filter((name) => LEMMON_SYSTEMS[name] === undefined)
-      .sort();
+  test("every import names a shipped file, and every part is imported", () => {
+    const imported = new Set<string>();
 
-    // One fragment per `-plus` system: a fragment nothing composes is
-    // invisible, a `-plus` with no fragment is the base under a second name.
-    expect(plus.map((name) => name.replace(/-plus\.mm0$/, ".mm0"))).toEqual(
-      fragments,
-    );
+    for (const [name, text] of Object.entries(THEORY_FILES)) {
+      for (const [, path] of text.matchAll(/^import "([^"]+)";/gm)) {
+        expect(theoryByPath(path ?? ""), `${name} imports ${path}`).not.toBe(
+          null,
+        );
+        imported.add(path ?? "");
+      }
+    }
 
-    for (const fragment of fragments) {
-      const base = THEORY_SOURCES[fragment];
-      const derived = await readFile(
-        resolve(THEORIES_DIR, "derived", fragment),
-        "utf8",
+    // A part nothing imports is invisible: no system reaches it.
+    for (const name of Object.keys(THEORY_FILES)) {
+      if (name.includes("/")) {
+        expect(imported, name).toContain(`${THEORY_ROUTE_PREFIX}${name}`);
+      }
+    }
+  });
+
+  test("every theory saves as one, through its imports", async () => {
+    for (const name of Object.keys(THEORY_SOURCES)) {
+      const compiled = await compileTheorySource(
+        `import "${THEORY_ROUTE_PREFIX}${name}";\n`,
       );
 
-      expect(
-        THEORY_SOURCES[fragment.replace(/\.mm0$/, "-plus.mm0")],
-        fragment,
-      ).toBe(`${base}\n${derived}`);
+      expect(compiled.ok ? [] : compiled.diagnostics, name).toEqual([]);
+    }
+  });
+
+  // A language part is the promise a split makes: take the language, bring
+  // your own rules. So each one is a whole theory by itself, its names first
+  // where those are a part of their own.
+  test("every language part saves as a theory of its own", async () => {
+    const languages = Object.keys(THEORY_FILES).filter((name) =>
+      name.endsWith("/language.mm0"),
+    );
+
+    expect(languages.length).toBeGreaterThan(10);
+
+    for (const name of languages) {
+      const names = name.replace(/language\.mm0$/, "names.mm0");
+      const source = [THEORY_FILES[names] === undefined ? null : names, name]
+        .filter((part) => part !== null)
+        .map((part) => `import "${THEORY_ROUTE_PREFIX}${part}";\n`)
+        .join("");
+      const compiled = await compileTheorySource(source);
+
+      expect(compiled.ok ? [] : compiled.diagnostics, name).toEqual([]);
     }
   });
 

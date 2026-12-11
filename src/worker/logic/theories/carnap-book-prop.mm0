@@ -1,0 +1,4 @@
+-- The Carnap book's `Prop`: the propositional text it shares with Kalish and
+-- Montague's `SC`, and its own ending.
+import "/theories/montague/carnap-prop-core.mm0";
+import "/theories/montague/prop-book.mm0";

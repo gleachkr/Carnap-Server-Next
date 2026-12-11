@@ -1,0 +1,4 @@
+-- The Open Logic Project's tableaux for K4: K's, with the rules for a
+-- transitive accessibility relation.
+import "/theories/open-logic-modal-k.mm0";
+import "/theories/open-logic-modal/4.mm0";

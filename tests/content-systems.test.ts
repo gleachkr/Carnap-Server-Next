@@ -252,7 +252,8 @@ describe("system=", () => {
     expect(Object.keys(artifact.systems ?? {})).toEqual([
       "forallx-calgary-plus",
     ]);
-    expect(source.startsWith(FORALLX_SOURCE)).toBe(true);
+    // The `-plus` file imports the basic one whole; its own header comes first.
+    expect(source).toContain(FORALLX_SOURCE);
     expect(source).toContain("@syntax alias DeM");
     expect(FORALLX_SOURCE).not.toContain("alias DeM");
   });

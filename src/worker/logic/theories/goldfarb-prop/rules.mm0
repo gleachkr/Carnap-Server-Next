@@ -1,0 +1,129 @@
+-- Goldfarb's propositional system: its rules, the second of its two parts.
+-- Import it after `language.mm0`, or after a language of your own that
+-- declares what these rules mention. See `/theories/goldfarb-prop.mm0`, which
+-- is both.
+
+--| @syntax delimiter $ :|-: ⊢ $
+-- `:|-:` is the old Carnap's ASCII turnstile; `⊢`, declared last, is what a
+-- goal prints in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ga ≜ de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+
+-- ## The rules
+
+-- Premises, and what the proof format closes a proof with (`lemmon.mm0`).
+--| @syntax role assumption
+--| @syntax alias P
+axiom assume (ph: wff): $ ph ⊢ ph $;
+--| @syntax role weakening
+axiom weaken (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Discharge.
+--| @syntax alias D
+axiom discharge (ga: ctx) (ph ps: wff): $ ga ; ph ⊢ ps $ > $ ga ⊢ ph → ps $;
+
+axiom modus_ponens_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ps $;
+--| @fallback modus_ponens_swap
+--| @syntax alias MP
+axiom modus_ponens (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ⊢ ps $;
+axiom modus_tollens_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ¬ ph $;
+--| @fallback modus_tollens_swap
+--| @syntax alias MT
+axiom modus_tollens (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ⊢ ¬ ph $;
+
+axiom dn_intro (ga: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ⊢ ¬ ¬ ph $;
+--| @fallback dn_intro
+--| @syntax alias DN
+axiom dn_elim (ga: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ⊢ ph $;
+
+axiom and_intro_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∧ ps $;
+--| @fallback and_intro_swap
+--| @syntax alias CI
+axiom and_intro (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ⊢ ph ∧ ps $;
+axiom and_elim_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ph $;
+--| @fallback and_elim_l
+--| @syntax alias CE
+axiom and_elim_r (ga: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ⊢ ps $;
+
+axiom or_intro_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ⊢ ph ∨ ps $;
+--| @fallback or_intro_l
+--| @syntax alias DI
+axiom or_intro_r (ga: ctx) (ph ps: wff): $ ga ⊢ ps $ > $ ga ⊢ ph ∨ ps $;
+axiom or_elim_l_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ps $ > $ ga ⊢ ph ∨ ps $ > $ ga ; de ⊢ ph $;
+--| @fallback or_elim_l_swap
+axiom or_elim_l (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ⊢ ph $;
+--| @fallback or_elim_l
+axiom or_elim_r_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ph $ > $ ga ⊢ ph ∨ ps $ > $ ga ; de ⊢ ps $;
+--| @fallback or_elim_r_swap
+--| @syntax alias DE
+axiom or_elim_r (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ⊢ ¬ ph $ > $ ga ; de ⊢ ps $;
+
+axiom iff_intro_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ph ↔ ps $;
+--| @fallback iff_intro_swap
+--| @syntax alias BI
+axiom iff_intro (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga ; de ⊢ ph ↔ ps $;
+axiom iff_elim_l (ga: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga ⊢ ps → ph $;
+--| @fallback iff_elim_l
+--| @syntax alias BE
+axiom iff_elim_r (ga: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga ⊢ ph → ps $;
+
+axiom reductio_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ph → ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ¬ ph $;
+--| @fallback reductio_swap
+--| @syntax alias RA
+axiom reductio (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph → ¬ ps $ > $ ga ; de ⊢ ¬ ph $;
+axiom by_cases_swap (ga de: ctx) (ph ps: wff):
+  $ de ⊢ ¬ ph → ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ⊢ ps $;
+--| @fallback by_cases_swap
+--| @syntax alias RC
+axiom by_cases (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ph → ps $ > $ ga ; de ⊢ ps $;
+axiom nor_elim_l (ga: ctx) (ph ps: wff): $ ga ⊢ ¬ (ph ∨ ps) $ > $ ga ⊢ ¬ ph $;
+--| @fallback nor_elim_l
+--| @syntax alias NDE
+axiom nor_elim_r (ga: ctx) (ph ps: wff): $ ga ⊢ ¬ (ph ∨ ps) $ > $ ga ⊢ ¬ ps $;
+
+-- Interchange: given a biconditional, one side for the other anywhere in
+-- another line, the two cited in either order.
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ de ⊢ p $ > $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ q $
+--| @abstract r p q h $ ps $ $ ph $
+--| @fresh h
+axiom interchange_r_swap (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ de ⊢ sbw ps h r $ > $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ sbw ph h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ ph ↔ ps $ > $ de ⊢ p $ > $ ga ; de ⊢ q $
+--| @abstract r p q h $ ps $ $ ph $
+--| @fresh h
+--| @fallback interchange_r_swap
+axiom interchange_r (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ sbw ps h r $ > $ ga ; de ⊢ sbw ph h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ de ⊢ p $ > $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ q $
+--| @abstract r p q h $ ph $ $ ps $
+--| @fresh h
+--| @fallback interchange_r
+axiom interchange_l_swap (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ de ⊢ sbw ph h r $ > $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ sbw ps h r $;
+--| @view (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h) (p q: wff): $ ga ⊢ ph ↔ ps $ > $ de ⊢ p $ > $ ga ; de ⊢ q $
+--| @abstract r p q h $ ph $ $ ps $
+--| @fresh h
+--| @fallback interchange_l_swap
+--| @syntax alias I
+axiom interchange_l (ga de: ctx) {h: wff} (ph ps: wff) (r: wff h):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ sbw ph h r $ > $ ga ; de ⊢ sbw ps h r $;

@@ -1,0 +1,4 @@
+-- The Open Logic Project's tableaux for D: K's, with the rules for a serial
+-- accessibility relation.
+import "/theories/open-logic-modal-k.mm0";
+import "/theories/open-logic-modal/d.mm0";

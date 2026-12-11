@@ -1,0 +1,94 @@
+-- The Open Logic Project's modal tableaux for K: its rules, the second of its
+-- two parts. Import it after `language.mm0`, or after a language of your own
+-- that declares what these rules mention. See
+-- `/theories/open-logic-modal-k.mm0`, which is both.
+
+-- ## The tree judgements, read by role (see `forallx-ubc`)
+--
+-- An open branch is complete when each rule's conclusions are on it, however
+-- they got there, not when each row has been checked off: the rules write no
+-- check marks, so Carnap judges a branch by its contents.
+
+--| @syntax role tree.closes
+term cl (ga: ctx): judgement;
+prefix cl: $closes$ prec 3;
+--| @congr
+axiom cl_congr (ga de: ctx): $ ctx_eq ga de $ > $ (closes ga) ⟚ (closes de) $;
+--| @syntax role tree.focus
+term fc (ga de: ctx): judgement;
+notation fc (ga de: ctx): judgement = ($focus$:3) ga ($at$:0) de;
+--| @congr
+axiom fc_congr (ga de si ta: ctx): $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ (focus ga at si) ⟚ (focus de at ta) $;
+
+--| @syntax role tree.unfocus
+axiom unfocus (ga de: ctx): $ focus (ga ; de) at de $ > $ closes (ga ; de) $;
+
+-- ## Closure: a branch with σ 𝕋 A and σ 𝔽 A on it, at one prefix.
+--| @syntax role tree.closure
+--| @syntax alias ×
+axiom tb_close (ga: ctx) (si: pfx) (ph: wff): $ focus ga at (si 𝕋 ph ; si 𝔽 ph) $;
+
+-- ## The propositional rules, each at its row's prefix
+--| @syntax alias ¬𝕋 ¬T ~T -T
+axiom tb_t_not (ga: ctx) (si: pfx) (ph: wff): $ closes ga ; si 𝔽 ph $ > $ focus ga at (si 𝕋 ¬ ph) $;
+--| @syntax alias ¬𝔽 ¬F ~F -F
+axiom tb_f_not (ga: ctx) (si: pfx) (ph: wff): $ closes ga ; si 𝕋 ph $ > $ focus ga at (si 𝔽 ¬ ph) $;
+--| @syntax alias ∧𝕋 ∧T &T ^T /\T
+axiom tb_t_and (ga: ctx) (si: pfx) (ph ps: wff): $ closes ga ; si 𝕋 ph ; si 𝕋 ps $ > $ focus ga at (si 𝕋 ph ∧ ps) $;
+axiom tb_f_and_l (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝔽 ph $ > $ closes ga ; si 𝔽 ps $ > $ focus ga at (si 𝔽 ph ∧ ps) $;
+--| @fallback tb_f_and_l
+--| @syntax alias ∧𝔽 ∧F &F ^F /\F
+axiom tb_f_and_r (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝔽 ps $ > $ closes ga ; si 𝔽 ph $ > $ focus ga at (si 𝔽 ph ∧ ps) $;
+axiom tb_t_or_l (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝕋 ph $ > $ closes ga ; si 𝕋 ps $ > $ focus ga at (si 𝕋 ph ∨ ps) $;
+--| @fallback tb_t_or_l
+--| @syntax alias ∨𝕋 ∨T \/T |T
+axiom tb_t_or_r (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝕋 ps $ > $ closes ga ; si 𝕋 ph $ > $ focus ga at (si 𝕋 ph ∨ ps) $;
+--| @syntax alias ∨𝔽 ∨F \/F |F
+axiom tb_f_or (ga: ctx) (si: pfx) (ph ps: wff): $ closes ga ; si 𝔽 ph ; si 𝔽 ps $ > $ focus ga at (si 𝔽 ph ∨ ps) $;
+axiom tb_t_imp_l (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝔽 ph $ > $ closes ga ; si 𝕋 ps $ > $ focus ga at (si 𝕋 ph → ps) $;
+--| @fallback tb_t_imp_l
+--| @syntax alias →𝕋 →T ->T =>T
+axiom tb_t_imp_r (ga: ctx) (si: pfx) (ph ps: wff):
+  $ closes ga ; si 𝕋 ps $ > $ closes ga ; si 𝔽 ph $ > $ focus ga at (si 𝕋 ph → ps) $;
+--| @syntax alias →𝔽 →F ->F =>F
+axiom tb_f_imp (ga: ctx) (si: pfx) (ph ps: wff): $ closes ga ; si 𝕋 ph ; si 𝔽 ps $ > $ focus ga at (si 𝔽 ph → ps) $;
+
+-- ## The modal rules (`rules-for-K`)
+--
+-- `□𝔽` and `◇𝕋` go to a prefix `σ.n` new to the branch: `n` is a binder,
+-- and the branch `ga` may not mention it. A complete branch has one such
+-- conclusion (`completeness`).
+--| @syntax role tree.development.once.n
+--| @syntax alias □𝔽 □F []F
+axiom tb_f_box (ga: ctx) (si: pfx) {n: idx} (ph: wff):
+  $ closes ga ; si . n 𝔽 ph $ > $ focus ga at (si 𝔽 □ ph) $;
+--| @syntax role tree.development.once.n
+--| @syntax alias ◇𝕋 ◇T <>T
+axiom tb_t_dia (ga: ctx) (si: pfx) {n: idx} (ph: wff):
+  $ closes ga ; si . n 𝕋 ph $ > $ focus ga at (si 𝕋 ◇ ph) $;
+-- `□𝕋` and `◇𝔽` go to a prefix `σ.n` used on the branch. The rule names a
+-- second row of the branch, at `σ.n`, beside the one the student cites: the
+-- witness that the prefix is used. Without it the book's counterexample would
+-- close, and `□A ⊢ ◇A` hold in K. The witness's sign is either, so each rule
+-- is two axioms, the second its `@fallback`. A complete branch has the
+-- conclusion at every prefix `σ.n` it uses, which is every way the witness
+-- matches: `general.n` counts those, not every step on the branch.
+axiom tb_t_box_t (ga: ctx) (si: pfx) (n: idx) (ph ps: wff):
+  $ closes ga ; si . n 𝕋 ps ; si . n 𝕋 ph $ > $ focus (ga ; si . n 𝕋 ps) at (si 𝕋 □ ph) $;
+--| @fallback tb_t_box_t
+--| @syntax role tree.development.general.n
+--| @syntax alias □𝕋 □T []T
+axiom tb_t_box_f (ga: ctx) (si: pfx) (n: idx) (ph ps: wff):
+  $ closes ga ; si . n 𝔽 ps ; si . n 𝕋 ph $ > $ focus (ga ; si . n 𝔽 ps) at (si 𝕋 □ ph) $;
+axiom tb_f_dia_t (ga: ctx) (si: pfx) (n: idx) (ph ps: wff):
+  $ closes ga ; si . n 𝕋 ps ; si . n 𝔽 ph $ > $ focus (ga ; si . n 𝕋 ps) at (si 𝔽 ◇ ph) $;
+--| @fallback tb_f_dia_t
+--| @syntax role tree.development.general.n
+--| @syntax alias ◇𝔽 ◇F <>F
+axiom tb_f_dia_f (ga: ctx) (si: pfx) (n: idx) (ph ps: wff):
+  $ closes ga ; si . n 𝔽 ps ; si . n 𝔽 ph $ > $ focus (ga ; si . n 𝔽 ps) at (si 𝔽 ◇ ph) $;

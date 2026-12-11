@@ -1,0 +1,381 @@
+-- Hardegree's L: its rules, the second of its two parts. Import it after
+-- `language.mm0`, or after a language of your own that declares what these
+-- rules mention. See `/theories/hardegree-l.mm0`, which is both.
+
+--| @syntax delimiter $ :|-: ⊢ $
+--| @syntax role turnstile
+term nd (ga: ctx) (X: line): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+--| @congr
+axiom nd_congr (ga de: ctx) (X Y: line):
+  $ ga ≜ de $ > $ X ≋ Y $ > $ (ga ⊢ X) ⟚ (de ⊢ Y) $;
+
+-- ## Assumptions, premises, reiteration
+
+--| @syntax role assumption
+--| @syntax alias AS As
+axiom as_ (ga: ctx) (X: line): $ ga , X ⊢ X $;
+--| @syntax role premise
+axiom PR (ga: ctx) (X: line): $ ga , X ⊢ X $;
+
+--| @syntax alias R Rep
+axiom REP (ga de: ctx) (X: line): $ ga ⊢ X $ > $ ga , de ⊢ X $;
+--| @syntax role montague.closes-box
+axiom DD (ga de: ctx) (X: line): $ ga ⊢ X $ > $ ga , de ⊢ X $;
+
+-- ## Sentential rules, at a world
+
+-- Conjunction. &D is &I closing a box on its last two lines.
+axiom and_i_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ ps / i $ > $ ga ⊢ ph / i $ > $ ga , de , si ⊢ (ph & ps) / i $;
+--| @fallback and_i_swap
+--| @syntax alias &I
+axiom and_i (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ ph / i $ > $ de ⊢ ps / i $ > $ ga , de , si ⊢ (ph & ps) / i $;
+
+axiom and_d_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ ps / i $ > $ ga ⊢ ph / i $ > $ ga , de , si ⊢ (ph & ps) / i $;
+--| @fallback and_d_swap
+--| @syntax alias &D
+--| @syntax role montague.closes-box
+axiom and_d (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ ph / i $ > $ de ⊢ ps / i $ > $ ga , de , si ⊢ (ph & ps) / i $;
+
+axiom and_o_right (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph & ps) / i $ > $ ga , de ⊢ ps / i $;
+--| @fallback and_o_right
+--| @syntax alias &O
+axiom and_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph & ps) / i $ > $ ga , de ⊢ ph / i $;
+
+--| @syntax alias ~&I
+axiom nand_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph → ~ ps) / i $ > $ ga , de ⊢ (~ (ph & ps)) / i $;
+
+--| @syntax alias ~&O
+axiom nand_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ (ph & ps)) / i $ > $ ga , de ⊢ (ph → ~ ps) / i $;
+
+-- Disjunction. ∨O denies either disjunct, the denial cited first or second.
+axiom or_i_left (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ ph / i $ > $ ga , de ⊢ (ps ∨ ph) / i $;
+--| @fallback or_i_left
+--| @syntax alias ∨I \/I vI
+axiom or_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ ph / i $ > $ ga , de ⊢ (ph ∨ ps) / i $;
+
+axiom or_o_right_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ (ps ∨ ph) / i $ > $ ga ⊢ (~ ph) / i $ > $ ga , de , si ⊢ ps / i $;
+--| @fallback or_o_right_swap
+axiom or_o_right (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ ph) / i $ > $ de ⊢ (ps ∨ ph) / i $ > $ ga , de , si ⊢ ps / i $;
+--| @fallback or_o_right
+axiom or_o_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ (ph ∨ ps) / i $ > $ ga ⊢ (~ ph) / i $ > $ ga , de , si ⊢ ps / i $;
+--| @fallback or_o_swap
+--| @syntax alias ∨O \/O vO
+axiom or_o (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ ph) / i $ > $ de ⊢ (ph ∨ ps) / i $ > $ ga , de , si ⊢ ps / i $;
+
+--| @syntax alias ~∨I ~\/I ~vI
+axiom nor_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ ph & ~ ps) / i $ > $ ga , de ⊢ (~ (ph ∨ ps)) / i $;
+
+--| @syntax alias ~∨O ~\/O ~vO
+axiom nor_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ (ph ∨ ps)) / i $ > $ ga , de ⊢ (~ ph & ~ ps) / i $;
+
+-- The conditional. →O is modus ponens or tollens, in either citation order.
+axiom if_i_neg (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ ph) / i $ > $ ga , de ⊢ (ph → ps) / i $;
+--| @fallback if_i_neg
+--| @syntax alias →I ->I
+axiom if_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ ps / i $ > $ ga , de ⊢ (ph → ps) / i $;
+
+axiom if_o_mt_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ (~ ps) / i $ > $ ga ⊢ (ph → ps) / i $ > $ ga , de , si ⊢ (~ ph) / i $;
+--| @fallback if_o_mt_swap
+axiom if_o_mt (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph → ps) / i $ > $ de ⊢ (~ ps) / i $ > $ ga , de , si ⊢ (~ ph) / i $;
+--| @fallback if_o_mt
+axiom if_o_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ ph / i $ > $ ga ⊢ (ph → ps) / i $ > $ ga , de , si ⊢ ps / i $;
+--| @fallback if_o_swap
+--| @syntax alias →O ->O
+axiom if_o (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph → ps) / i $ > $ de ⊢ ph / i $ > $ ga , de , si ⊢ ps / i $;
+
+--| @syntax alias ~→I ~->I
+axiom nif_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph & ~ ps) / i $ > $ ga , de ⊢ (~ (ph → ps)) / i $;
+
+--| @syntax alias ~→O ~->O
+axiom nif_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ (ph → ps)) / i $ > $ ga , de ⊢ (ph & ~ ps) / i $;
+
+-- Conditional derivation, on the Show line: the box's first line is the
+-- assumption, its last the consequent.
+axiom cd_vacuous (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ si , ph / i ⊢ ph / i $ > $ ga ⊢ ps / i $ >
+  $ ga , de ⊢ (ph → ps) / i $;
+--| @fallback cd_vacuous
+--| @syntax alias CD
+--| @syntax role montague.closes-box
+axiom cd (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ si , ph / i ⊢ ph / i $ > $ ga , ph / i ⊢ ps / i $ >
+  $ ga , de ⊢ (ph → ps) / i $;
+
+-- ~D denies what was assumed, ID affirms what was denied (and, as the book
+-- has it, also denies what was assumed), each from an assumption that led
+-- to ⨳.
+axiom neg_d_vacuous (ga de si: ctx) (i: idx) (ph: wff):
+  $ si , ph / i ⊢ ph / i $ > $ ga ⊢ ⨳ $ >
+  $ ga , de ⊢ (~ ph) / i $;
+--| @fallback neg_d_vacuous
+--| @syntax alias ~D
+--| @syntax role montague.closes-box
+axiom neg_d (ga de si: ctx) (i: idx) (ph: wff):
+  $ si , ph / i ⊢ ph / i $ > $ ga , ph / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (~ ph) / i $;
+
+--| @fallback neg_d
+axiom id_vacuous (ga de si: ctx) (i: idx) (ph: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ga ⊢ ⨳ $ >
+  $ ga , de ⊢ ph / i $;
+--| @fallback id_vacuous
+--| @syntax alias ID
+--| @syntax role montague.closes-box
+axiom id (ga de si: ctx) (i: idx) (ph: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ga , (~ ph) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ ph / i $;
+
+-- The biconditional. ↔D is ↔I closing a box on its last two lines.
+axiom iff_i_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ (ps → ph) / i $ > $ ga ⊢ (ph → ps) / i $ > $ ga , de , si ⊢ (ph ↔ ps) / i $;
+--| @fallback iff_i_swap
+--| @syntax alias ↔I <->I
+axiom iff_i (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph → ps) / i $ > $ de ⊢ (ps → ph) / i $ > $ ga , de , si ⊢ (ph ↔ ps) / i $;
+
+axiom iff_d_swap (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ de ⊢ (ps → ph) / i $ > $ ga ⊢ (ph → ps) / i $ > $ ga , de , si ⊢ (ph ↔ ps) / i $;
+--| @fallback iff_d_swap
+--| @syntax alias ↔D <->D
+--| @syntax role montague.closes-box
+axiom iff_d (ga de si: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph → ps) / i $ > $ de ⊢ (ps → ph) / i $ > $ ga , de , si ⊢ (ph ↔ ps) / i $;
+
+axiom iff_o_converse (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph ↔ ps) / i $ > $ ga , de ⊢ (ps → ph) / i $;
+--| @fallback iff_o_converse
+--| @syntax alias ↔O <->O
+axiom iff_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (ph ↔ ps) / i $ > $ ga , de ⊢ (ph → ps) / i $;
+
+--| @syntax alias ~↔I ~<->I
+axiom niff_i (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ ph ↔ ps) / i $ > $ ga , de ⊢ (~ (ph ↔ ps)) / i $;
+
+--| @syntax alias ~↔O ~<->O
+axiom niff_o (ga de: ctx) (i: idx) (ph ps: wff):
+  $ ga ⊢ (~ (ph ↔ ps)) / i $ > $ ga , de ⊢ (~ ph ↔ ps) / i $;
+
+-- ⨳, from a sentence and its negation at one world, and anything from it.
+axiom bot_i_swap (ga de si: ctx) (i: idx) (ph: wff):
+  $ de ⊢ ph / i $ > $ ga ⊢ (~ ph) / i $ > $ ga , de , si ⊢ ⨳ $;
+--| @fallback bot_i_swap
+--| @syntax alias ⨳I !?I
+axiom bot_i (ga de si: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (~ ph) / i $ > $ de ⊢ ph / i $ > $ ga , de , si ⊢ ⨳ $;
+
+--| @syntax alias ⨳O !?O
+axiom bot_o (ga de: ctx) (X: line):
+  $ ga ⊢ ⨳ $ > $ ga , de ⊢ X $;
+
+axiom dn_intro (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ ph / i $ > $ ga , de ⊢ (~ ~ ph) / i $;
+--| @fallback dn_intro
+--| @syntax alias DN
+axiom dn (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (~ ~ ph) / i $ > $ ga , de ⊢ ph / i $;
+
+-- Separation of cases, n from two to six, as in `hardegree-sl.mm0`: cases
+-- in disjunct order, each a case box (or a conditional) ending in the
+-- conclusion, which may be at any world, or ⨳.
+axiom sc2_cond (ga de si ta: ctx) (i: idx) (ph ps ch: wff):
+  $ ga ⊢ (ph → ch) / i $ > $ de ⊢ (ps → ch) / i $ > $ si ⊢ (ph ∨ ps) / i $ >
+  $ ga , de , si , ta ⊢ ch / i $;
+--| @fallback sc2_cond
+--| @syntax alias SC2
+--| @syntax role montague.closes-box
+axiom sc2 (ga de si ta: ctx) (i: idx) (ph ps: wff) (X: line):
+  $ ga , ph / i ⊢ X $ > $ de , ps / i ⊢ X $ > $ si ⊢ (ph ∨ ps) / i $ >
+  $ ga , de , si , ta ⊢ X $;
+--| @fallback sc2
+axiom sc3_cond (ga de si ta ze: ctx) (i: idx) (ph ps th ch: wff):
+  $ ga ⊢ (ph → ch) / i $ > $ de ⊢ (ps → ch) / i $ > $ ze ⊢ (th → ch) / i $ >
+  $ si ⊢ (ph ∨ ps ∨ th) / i $ > $ ga , de , ze , si , ta ⊢ ch / i $;
+--| @fallback sc3_cond
+--| @syntax alias SC3
+--| @syntax role montague.closes-box
+axiom sc3 (ga de si ta ze: ctx) (i: idx) (ph ps th: wff) (X: line):
+  $ ga , ph / i ⊢ X $ > $ de , ps / i ⊢ X $ > $ ze , th / i ⊢ X $ >
+  $ si ⊢ (ph ∨ ps ∨ th) / i $ > $ ga , de , ze , si , ta ⊢ X $;
+--| @fallback sc3
+axiom sc4_cond (ga de si ta ze ka: ctx) (i: idx) (ph ps th al ch: wff):
+  $ ga ⊢ (ph → ch) / i $ > $ de ⊢ (ps → ch) / i $ > $ ze ⊢ (th → ch) / i $ >
+  $ ka ⊢ (al → ch) / i $ > $ si ⊢ (ph ∨ ps ∨ th ∨ al) / i $ >
+  $ ga , de , ze , ka , si , ta ⊢ ch / i $;
+--| @fallback sc4_cond
+--| @syntax alias SC4
+--| @syntax role montague.closes-box
+axiom sc4 (ga de si ta ze ka: ctx) (i: idx) (ph ps th al: wff) (X: line):
+  $ ga , ph / i ⊢ X $ > $ de , ps / i ⊢ X $ > $ ze , th / i ⊢ X $ >
+  $ ka , al / i ⊢ X $ > $ si ⊢ (ph ∨ ps ∨ th ∨ al) / i $ >
+  $ ga , de , ze , ka , si , ta ⊢ X $;
+--| @fallback sc4
+axiom sc5_cond (ga de si ta ze ka la: ctx) (i: idx) (ph ps th al be ch: wff):
+  $ ga ⊢ (ph → ch) / i $ > $ de ⊢ (ps → ch) / i $ > $ ze ⊢ (th → ch) / i $ >
+  $ ka ⊢ (al → ch) / i $ > $ la ⊢ (be → ch) / i $ >
+  $ si ⊢ (ph ∨ ps ∨ th ∨ al ∨ be) / i $ >
+  $ ga , de , ze , ka , la , si , ta ⊢ ch / i $;
+--| @fallback sc5_cond
+--| @syntax alias SC5
+--| @syntax role montague.closes-box
+axiom sc5 (ga de si ta ze ka la: ctx) (i: idx) (ph ps th al be: wff) (X: line):
+  $ ga , ph / i ⊢ X $ > $ de , ps / i ⊢ X $ > $ ze , th / i ⊢ X $ >
+  $ ka , al / i ⊢ X $ > $ la , be / i ⊢ X $ >
+  $ si ⊢ (ph ∨ ps ∨ th ∨ al ∨ be) / i $ >
+  $ ga , de , ze , ka , la , si , ta ⊢ X $;
+--| @fallback sc5
+axiom sc6_cond (ga de si ta ze ka la mu: ctx) (i: idx) (ph ps th al be et ch: wff):
+  $ ga ⊢ (ph → ch) / i $ > $ de ⊢ (ps → ch) / i $ > $ ze ⊢ (th → ch) / i $ >
+  $ ka ⊢ (al → ch) / i $ > $ la ⊢ (be → ch) / i $ > $ mu ⊢ (et → ch) / i $ >
+  $ si ⊢ (ph ∨ ps ∨ th ∨ al ∨ be ∨ et) / i $ >
+  $ ga , de , ze , ka , la , mu , si , ta ⊢ ch / i $;
+--| @fallback sc6_cond
+--| @syntax alias SC6 SC
+--| @syntax role montague.closes-box
+axiom sc6 (ga de si ta ze ka la mu: ctx) (i: idx) (ph ps th al be et: wff) (X: line):
+  $ ga , ph / i ⊢ X $ > $ de , ps / i ⊢ X $ > $ ze , th / i ⊢ X $ >
+  $ ka , al / i ⊢ X $ > $ la , be / i ⊢ X $ > $ mu , et / i ⊢ X $ >
+  $ si ⊢ (ph ∨ ps ∨ th ∨ al ∨ be ∨ et) / i $ >
+  $ ga , de , ze , ka , la , mu , si , ta ⊢ X $;
+
+-- ∨D n: the box denies each disjunct in its first n lines and closes on ⨳.
+--| @syntax alias ∨D2 \/D2 vD2
+--| @syntax role montague.closes-box
+axiom or_d2 (ga de si ta: ctx) (i: idx) (ph ps: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
+  $ ga , (~ ph) / i , (~ ps) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (ph ∨ ps) / i $;
+--| @fallback or_d2
+--| @syntax alias ∨D3 \/D3 vD3
+--| @syntax role montague.closes-box
+axiom or_d3 (ga de si ta ze: ctx) (i: idx) (ph ps th: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
+  $ ze , (~ th) / i ⊢ (~ th) / i $ >
+  $ ga , (~ ph) / i , (~ ps) / i , (~ th) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (ph ∨ ps ∨ th) / i $;
+--| @fallback or_d3
+--| @syntax alias ∨D4 \/D4 vD4
+--| @syntax role montague.closes-box
+axiom or_d4 (ga de si ta ze la: ctx) (i: idx) (ph ps th al: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
+  $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
+  $ ga , (~ ph) / i , (~ ps) / i , (~ th) / i , (~ al) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (ph ∨ ps ∨ th ∨ al) / i $;
+--| @fallback or_d4
+--| @syntax alias ∨D5 \/D5 vD5
+--| @syntax role montague.closes-box
+axiom or_d5 (ga de si ta ze la mu: ctx) (i: idx) (ph ps th al be: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
+  $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
+  $ mu , (~ be) / i ⊢ (~ be) / i $ >
+  $ ga , (~ ph) / i , (~ ps) / i , (~ th) / i , (~ al) / i , (~ be) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (ph ∨ ps ∨ th ∨ al ∨ be) / i $;
+--| @fallback or_d5
+--| @syntax alias ∨D6 \/D6 vD6 ∨D \/D vD ∨ID \/ID vID
+--| @syntax role montague.closes-box
+axiom or_d6 (ga de si ta ze la mu nu: ctx) (i: idx) (ph ps th al be et: wff):
+  $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
+  $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
+  $ mu , (~ be) / i ⊢ (~ be) / i $ > $ nu , (~ et) / i ⊢ (~ et) / i $ >
+  $ ga , (~ ph) / i , (~ ps) / i , (~ th) / i , (~ al) / i , (~ be) / i , (~ et) / i ⊢ ⨳ $ >
+  $ ga , de ⊢ (ph ∨ ps ∨ th ∨ al ∨ be ∨ et) / i $;
+
+-- ## Modal rules
+
+-- □O and ◇I, between any two worlds: what is necessary holds at every world,
+-- and what holds at one is possible at every world.
+--| @syntax alias □O []O
+axiom box_o (ga de: ctx) (i j: idx) (ph: wff):
+  $ ga ⊢ (□ ph) / i $ > $ ga , de ⊢ ph / j $;
+
+--| @syntax alias ◇I <>I
+axiom dia_i (ga de: ctx) (i j: idx) (ph: wff):
+  $ ga ⊢ ph / j $ > $ ga , de ⊢ (◇ ph) / i $;
+
+-- ◇O opens an implicit box whose hypothesis is the Henkin witness
+-- , closed by dropping it where  occurs nowhere else.
+--| @syntax alias ◇O <>O
+--| @syntax role montague.implicit-box
+--| @syntax role montague.closed-by.dia_close
+--| @syntax role montague.new-instance
+axiom dia_o (ga de: ctx) (i j: idx) (ph: wff):
+  $ de ⊢ (◇ ph) / i $ > $ ga , de , ((◇ ph) / i ⇛ ph / j) ⊢ ph / j $;
+
+axiom dia_close {n: idx} (ga: ctx) (i: idx) (ph: wff) (X: line):
+  $ ga , ((◇ ph) / i ⇛ ph / n) ⊢ X $ > $ ga ⊢ X $;
+
+-- ND (□D): the box shows φ at a new world.
+--| @syntax alias ND □D []D
+--| @syntax role montague.closes-box
+--| @syntax role montague.arbitrary
+axiom nd_ {n: idx} (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ ph / n $ > $ ga , de ⊢ (□ ph) / i $;
+
+-- ◇D: the box assumes φ at a new world and shows something that does not
+-- mention it; the ◇ line, cited on the Show line, says some world holds φ.
+axiom dia_d_vacuous {n: idx} (ga de si ta: ctx) (i: idx) (ph: wff) (X: line):
+  $ si , ph / n ⊢ ph / n $ > $ ga ⊢ X $ > $ ta ⊢ (◇ ph) / i $ >
+  $ ga , ta , de ⊢ X $;
+--| @fallback dia_d_vacuous
+--| @syntax alias ◇D <>D DiaD
+--| @syntax role montague.closes-box
+axiom dia_d {n: idx} (ga de si ta: ctx) (i: idx) (ph: wff) (X: line):
+  $ si , ph / n ⊢ ph / n $ > $ ga , ph / n ⊢ X $ > $ ta ⊢ (◇ ph) / i $ >
+  $ ga , ta , de ⊢ X $;
+
+-- ## Modal negation (MN, each way) and the book's short cuts
+
+axiom mn_dia_nbox (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (◇ ~ ph) / i $ > $ ga , de ⊢ (~ □ ph) / i $;
+--| @fallback mn_dia_nbox
+axiom mn_nbox_dia (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (~ □ ph) / i $ > $ ga , de ⊢ (◇ ~ ph) / i $;
+--| @fallback mn_nbox_dia
+axiom mn_box_ndia (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (□ ~ ph) / i $ > $ ga , de ⊢ (~ ◇ ph) / i $;
+--| @fallback mn_box_ndia
+--| @syntax alias MN
+axiom mn_ndia_box (ga de: ctx) (i: idx) (ph: wff):
+  $ ga ⊢ (~ ◇ ph) / i $ > $ ga , de ⊢ (□ ~ ph) / i $;
+
+-- ~◇O = MN + □O: to any world.
+--| @syntax alias ~◇O ~<>O
+axiom ndia_o (ga de: ctx) (i j: idx) (ph: wff):
+  $ ga ⊢ (~ ◇ ph) / i $ > $ ga , de ⊢ (~ ph) / j $;
+
+-- ~□O = MN + ◇O: an implicit box, as ◇O.
+--| @syntax alias ~□O ~[]O
+--| @syntax role montague.implicit-box
+--| @syntax role montague.closed-by.nbox_close
+--| @syntax role montague.new-instance
+axiom nbox_o (ga de: ctx) (i j: idx) (ph: wff):
+  $ de ⊢ (~ □ ph) / i $ > $ ga , de , ((~ □ ph) / i ⇛ (~ ph) / j) ⊢ (~ ph) / j $;
+
+axiom nbox_close {n: idx} (ga: ctx) (i: idx) (ph: wff) (X: line):
+  $ ga , ((~ □ ph) / i ⇛ (~ ph) / n) ⊢ X $ > $ ga ⊢ X $;

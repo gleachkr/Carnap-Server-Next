@@ -1,0 +1,122 @@
+-- The Open Logic Project's tableaux: its rules, the second of its two parts.
+-- Import it after `language.mm0`, or after a language of your own that
+-- declares what these rules mention. See `/theories/open-logic-tableaux.mm0`,
+-- which is both.
+
+-- ## The tree judgements, read by role (see `forallx-ubc`)
+--
+-- An open branch is complete when each rule's conclusions are on it, however
+-- they got there, not when each row has been checked off: the rules write no
+-- check marks, so Carnap judges a branch by its contents.
+
+--| @syntax role tree.closes
+term cl (ga: ctx): judgement;
+prefix cl: $closes$ prec 3;
+--| @congr
+axiom cl_congr (ga de: ctx): $ ctx_eq ga de $ > $ (closes ga) ⟚ (closes de) $;
+--| @syntax role tree.focus
+term fc (ga de: ctx): judgement;
+notation fc (ga de: ctx): judgement = ($focus$:3) ga ($at$:0) de;
+--| @congr
+axiom fc_congr (ga de si ta: ctx): $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ (focus ga at si) ⟚ (focus de at ta) $;
+
+--| @syntax role tree.unfocus
+axiom unfocus (ga de: ctx): $ focus (ga ; de) at de $ > $ closes (ga ; de) $;
+
+-- ## Closure: a branch with 𝕋 A and 𝔽 A on it.
+--| @syntax role tree.closure
+--| @syntax alias ×
+axiom tb_close (ga: ctx) (ph: wff): $ focus ga at (𝕋 ph ; 𝔽 ph) $;
+
+-- ## The propositional rules (`propositional-rules`)
+--| @syntax alias ¬𝕋 ¬T ~T -T
+axiom tb_t_not (ga: ctx) (ph: wff): $ closes ga ; 𝔽 ph $ > $ focus ga at (𝕋 ¬ ph) $;
+--| @syntax alias ¬𝔽 ¬F ~F -F
+axiom tb_f_not (ga: ctx) (ph: wff): $ closes ga ; 𝕋 ph $ > $ focus ga at (𝔽 ¬ ph) $;
+--| @syntax alias ∧𝕋 ∧T &T ^T /\T
+axiom tb_t_and (ga: ctx) (ph ps: wff): $ closes ga ; 𝕋 ph ; 𝕋 ps $ > $ focus ga at (𝕋 ph ∧ ps) $;
+axiom tb_f_and_l (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝔽 ph $ > $ closes ga ; 𝔽 ps $ > $ focus ga at (𝔽 ph ∧ ps) $;
+--| @fallback tb_f_and_l
+--| @syntax alias ∧𝔽 ∧F &F ^F /\F
+axiom tb_f_and_r (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝔽 ps $ > $ closes ga ; 𝔽 ph $ > $ focus ga at (𝔽 ph ∧ ps) $;
+axiom tb_t_or_l (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝕋 ph $ > $ closes ga ; 𝕋 ps $ > $ focus ga at (𝕋 ph ∨ ps) $;
+--| @fallback tb_t_or_l
+--| @syntax alias ∨𝕋 ∨T \/T |T
+axiom tb_t_or_r (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝕋 ps $ > $ closes ga ; 𝕋 ph $ > $ focus ga at (𝕋 ph ∨ ps) $;
+--| @syntax alias ∨𝔽 ∨F \/F |F
+axiom tb_f_or (ga: ctx) (ph ps: wff): $ closes ga ; 𝔽 ph ; 𝔽 ps $ > $ focus ga at (𝔽 ph ∨ ps) $;
+axiom tb_t_imp_l (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝔽 ph $ > $ closes ga ; 𝕋 ps $ > $ focus ga at (𝕋 ph → ps) $;
+--| @fallback tb_t_imp_l
+--| @syntax alias →𝕋 →T ->T =>T
+axiom tb_t_imp_r (ga: ctx) (ph ps: wff):
+  $ closes ga ; 𝕋 ps $ > $ closes ga ; 𝔽 ph $ > $ focus ga at (𝕋 ph → ps) $;
+--| @syntax alias →𝔽 →F ->F =>F
+axiom tb_f_imp (ga: ctx) (ph ps: wff): $ closes ga ; 𝕋 ph ; 𝔽 ps $ > $ focus ga at (𝔽 ph → ps) $;
+
+-- ## The quantifier rules (`quantifier-rules`)
+--
+-- `∀𝕋` and `∃𝔽` take any closed term. `∀𝔽` and `∃𝕋` take a constant new to
+-- the branch (the eigenvariable condition), which is the binder list: `ga`,
+-- the whole branch, may not mention `a`. The book writes one instance per
+-- step.
+--| @view {x: var} (ga: ctx x) (te: tm) (ph: wff x) (ps: wff): $ closes ga ; 𝕋 ps $ > $ focus ga at (𝕋 ∀ x ph) $
+--| @recover te ps ph x
+--| @syntax role tree.development.general.te
+--| @syntax role tree.development.nonempty
+--| @syntax alias ∀𝕋 ∀T @T
+axiom tb_t_all {x: var} (ga: ctx x) (te: tm) (ph: wff x):
+  $ closes ga ; 𝕋 {x / te} ph $ > $ focus ga at (𝕋 ∀ x ph) $;
+--| @view {x: var} {a: name} (ga: ctx x) (ph: wff x) (ps: wff): $ closes ga ; 𝔽 ps $ > $ focus ga at (𝔽 ∀ x ph) $
+--| @recover a ps ph x
+--| @syntax role tree.development.once.a
+--| @syntax alias ∀𝔽 ∀F @F
+axiom tb_f_all {x: var} {a: name} (ga: ctx x) (ph: wff x):
+  $ closes ga ; 𝔽 {x / a} ph $ > $ focus ga at (𝔽 ∀ x ph) $;
+--| @view {x: var} {a: name} (ga: ctx x) (ph: wff x) (ps: wff): $ closes ga ; 𝕋 ps $ > $ focus ga at (𝕋 ∃ x ph) $
+--| @recover a ps ph x
+--| @syntax role tree.development.once.a
+--| @syntax alias ∃𝕋 ∃T 3T
+axiom tb_t_ex {x: var} {a: name} (ga: ctx x) (ph: wff x):
+  $ closes ga ; 𝕋 {x / a} ph $ > $ focus ga at (𝕋 ∃ x ph) $;
+--| @view {x: var} (ga: ctx x) (te: tm) (ph: wff x) (ps: wff): $ closes ga ; 𝔽 ps $ > $ focus ga at (𝔽 ∃ x ph) $
+--| @recover te ps ph x
+--| @syntax role tree.development.general.te
+--| @syntax role tree.development.nonempty
+--| @syntax alias ∃𝔽 ∃F 3F
+axiom tb_f_ex {x: var} (ga: ctx x) (te: tm) (ph: wff x):
+  $ closes ga ; 𝔽 {x / te} ph $ > $ focus ga at (𝔽 ∃ x ph) $;
+
+-- ## The cut rule (`propositional-rules`)
+--
+-- Cut cites no row: it splits any branch into `𝕋 A` and `𝔽 A`. Its focus is
+-- the empty branch `_`, the join's unit.
+axiom tb_cut_l (ga: ctx) (ph: wff): $ closes ga ; 𝕋 ph $ > $ closes ga ; 𝔽 ph $ > $ focus ga at _ $;
+--| @fallback tb_cut_l
+--| @syntax alias Cut cut
+axiom tb_cut_r (ga: ctx) (ph: wff): $ closes ga ; 𝔽 ph $ > $ closes ga ; 𝕋 ph $ > $ focus ga at _ $;
+
+-- ## Identity (`identity`)
+--
+-- `=` cites no row and writes `𝕋 t = t`, for any closed term. `=𝕋` and `=𝔽`
+-- cite two rows, `𝕋 t₁ = t₂` and one with `t₁` in it, and write that row
+-- with some of its `t₁` made `t₂`. One way only, as the book has it: the
+-- other way round is `=`, then `=𝕋`.
+--| @syntax alias =
+axiom tb_refl (ga: ctx) (te: tm): $ closes ga ; 𝕋 te = te $ > $ focus ga at _ $;
+--| @view (ga: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ closes ga ; 𝕋 ch $ > $ focus ga at (𝕋 te = ue ; 𝕋 ps) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @syntax alias =𝕋 =T
+axiom tb_t_eq (ga: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ closes ga ; 𝕋 {z / ue} ph $ > $ focus ga at (𝕋 te = ue ; 𝕋 {z / te} ph) $;
+--| @view (ga: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ closes ga ; 𝔽 ch $ > $ focus ga at (𝕋 te = ue ; 𝔽 ps) $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @syntax alias =𝔽 =F
+axiom tb_f_eq (ga: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ closes ga ; 𝔽 {z / ue} ph $ > $ focus ga at (𝕋 te = ue ; 𝔽 {z / te} ph) $;

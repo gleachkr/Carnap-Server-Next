@@ -1,0 +1,5 @@
+-- Hardegree's modal system S5: K, with T's rules, B's and 5's.
+import "/theories/hardegree-k.mm0";
+import "/theories/montague/hardegree-t.mm0";
+import "/theories/montague/hardegree-b.mm0";
+import "/theories/montague/hardegree-5.mm0";

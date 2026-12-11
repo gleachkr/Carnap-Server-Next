@@ -70,9 +70,8 @@
 -- spelled `PR`. These are forallx's primitive basic rules — the ones the
 -- textbook introduces as the proof system itself, not the derived rules (DS,
 -- MT, LEM, DeMorgan, …), which are provable from these. Those ship too, as
--- `forallx-calgary-plus`: this file with `derived/forallx-calgary.mm0`
--- appended, so a course picks which set a proof may cite by naming one or the
--- other.
+-- `forallx-calgary-plus`, which imports this file and adds them, so a course
+-- picks which set a proof may cite by naming one or the other.
 --
 -- A proof may cite a rule by the textbook's own name: each rule below carries
 -- an alias annotation in the `--|` channel naming its spellings (`∧I`, and the

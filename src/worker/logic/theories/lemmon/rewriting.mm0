@@ -1,6 +1,6 @@
 -- Rewriting inside a sentence: `sbw th h ph` is `ph` with `th` at each hole
 -- `h`, pushed through the connectives so that a line can be checked against
--- its rule. `derived/forallx-magnus.mm0` explains how a rule uses it. The hole
+-- its rule. `/theories/forallx-magnus-plus.mm0` explains how a rule uses it. The hole
 -- is drawn from the sentence sort's `@vars` pool.
 term sbw (th: wff) {h: wff} (ph: wff h): wff;
 --| @rewrite

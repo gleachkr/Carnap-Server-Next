@@ -1906,7 +1906,10 @@ imported file's own imports come along, and a file imported more than once is
 read once, where it is first reached. So two theories may import one
 language, and a block may import both.
 
-`forallx-calgary` is four files, which can be imported separately:
+Every built-in theory is a file of imports over parts, served at addresses in
+a folder named after it, and each part can be imported on its own. Opening a
+theory's address shows which parts it is made of. `forallx-calgary` is four
+files:
 
 | Address | What it holds |
 |---|---|
@@ -1941,6 +1944,24 @@ import "/theories/forallx-calgary/rules.mm0";
 The sorts come first because `@vars` has to stand on the sort's own
 declaration. A function or predicate needs the two axioms after it for
 rewriting and substitution to reach its arguments.
+
+`forallx-magnus` is split the same way, under `/theories/forallx-magnus/`,
+with names a–w and no function letters. Every other single-book theory is a
+language and its rules, `/theories/<id>/language.mm0` and
+`/theories/<id>/rules.mm0`: the language part declares the sorts, the
+connectives and what the engine needs to rewrite and substitute in them, and
+is a theory of its own, to take with rules of your own; the rules part
+needs a language that declares what it mentions. In the natural-deduction
+theories the turnstile is in the rules part, so a language can be given a
+calculus with a turnstile of its own; in the tableau theories the rules part
+starts at the tree judgements.
+
+Theories that share text are built from the same parts. The Lemmon-format
+systems share `/theories/lemmon/core.mm0`; the Montague-format ones share
+files under `/theories/montague/`; the Open Logic modal logics past K are K
+with each logic's rules from `/theories/open-logic-modal/`; Hardegree's modal
+systems are `hardegree-k` with theirs from `/theories/montague/`; and a
+`-plus` system imports its base and adds the book's derived rules.
 
 Calgary's contexts are sets: order and repetition make no difference, so a
 calculus with a contraction rule of its own cannot be built on

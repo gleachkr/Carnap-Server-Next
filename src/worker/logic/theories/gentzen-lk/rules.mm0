@@ -1,0 +1,62 @@
+-- Gentzen's LK: its rules, the second of its two parts. Import it after
+-- `language.mm0`, or after a language of your own that declares what these
+-- rules mention. See `/theories/gentzen-lk.mm0`, which is both.
+
+axiom ax (a: wff): $ a ==> a $;
+
+axiom weak_left (g d: ctx) (a: wff): $ g ==> d $ > $ g , a ==> d $;
+
+axiom weak_right (g d: ctx) (a: wff): $ g ==> d $ > $ g ==> d , a $;
+
+axiom cut (g h d e: ctx) (a: wff):
+  $ g ==> d , a $ > $ h , a ==> e $ > $ g , h ==> d , e $;
+
+axiom imp_left (g h d e: ctx) (a b: wff):
+  $ g ==> d , a $ > $ h , b ==> e $ > $ g , h , (a → b) ==> d , e $;
+
+axiom imp_right (g d: ctx) (a b: wff):
+  $ g , a ==> d , b $ > $ g ==> d , (a → b) $;
+
+axiom and_left (g d: ctx) (a b: wff):
+  $ g , a , b ==> d $ > $ g , (a ∧ b) ==> d $;
+
+axiom and_right (g d: ctx) (a b: wff):
+  $ g ==> d , a $ > $ g ==> d , b $ > $ g ==> d , (a ∧ b) $;
+
+axiom or_left (g h d e: ctx) (a b: wff):
+  $ g , a ==> d $ > $ h , b ==> e $ > $ g , h , (a ∨ b) ==> d , e $;
+
+axiom or_right (g d: ctx) (a b: wff):
+  $ g ==> d , a , b $ > $ g ==> d , (a ∨ b) $;
+
+axiom not_left (g d: ctx) (a: wff):
+  $ g ==> d , a $ > $ g , ¬ a ==> d $;
+
+axiom not_right (g d: ctx) (a: wff):
+  $ g , a ==> d $ > $ g ==> d , ¬ a $;
+
+-- all_left and ex_right are the witness-carrying rules. @view/@recover let
+-- the demo infer the witness term from normalized sequents.
+--| @view (g d: ctx) {x: obj} (t: obj x) (p: wff x) (q: wff): $ g , q ==> d $ > $ g , ∀ x p ==> d $
+--| @recover t q p x
+--| @freshen g x
+--| @freshen d x
+axiom all_left (g d: ctx) {x: obj} (t: obj x) (p: wff x):
+  $ g , sb t x p ==> d $ > $ g , ∀ x p ==> d $;
+
+--| @freshen g x
+--| @freshen d x
+axiom all_right (g d: ctx) {x: obj} (p: wff x):
+  $ g ==> d , p $ > $ g ==> d , ∀ x p $;
+
+--| @freshen g x
+--| @freshen d x
+axiom ex_left (g d: ctx) {x: obj} (p: wff x):
+  $ g , p ==> d $ > $ g , ∃ x p ==> d $;
+
+--| @view (g d: ctx) {x: obj} (t: obj x) (p: wff x) (q: wff): $ g ==> d , q $ > $ g ==> d , ∃ x p $
+--| @recover t q p x
+--| @freshen g x
+--| @freshen d x
+axiom ex_right (g d: ctx) {x: obj} (t: obj x) (p: wff x):
+  $ g ==> d , sb t x p $ > $ g ==> d , ∃ x p $;

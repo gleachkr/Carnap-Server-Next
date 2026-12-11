@@ -1,0 +1,6 @@
+-- Goldfarb's first-order system: its header, the text the Lemmon-style systems
+-- share, truth-functional consequence, and its rules.
+import "/theories/lemmon/goldfarb-head.mm0";
+import "/theories/lemmon/core.mm0";
+import "/theories/lemmon/truth-functional.mm0";
+import "/theories/lemmon/goldfarb-rules.mm0";

@@ -49,244 +49,353 @@
  * proofs against them through the real compiler and verifier.
  */
 
-import bonevacSl from "./bonevac-sl.mm0" with { type: "text" };
-import { CALGARY_FILES } from "./calgary";
-import carnapProp from "./carnap-prop.mm0" with { type: "text" };
-import forallxCalgaryDerived from "./derived/forallx-calgary.mm0" with {
+import bonevacSl_language from "./bonevac-sl/language.mm0" with {
   type: "text",
 };
-import forallxMagnusDerived from "./derived/forallx-magnus.mm0" with {
+import bonevacSl_rules from "./bonevac-sl/rules.mm0" with { type: "text" };
+import bonevacSl from "./bonevac-sl.mm0" with { type: "text" };
+import { CALGARY_FILES } from "./calgary";
+import carnapBookFol from "./carnap-book-fol.mm0" with { type: "text" };
+import carnapBookProp from "./carnap-book-prop.mm0" with { type: "text" };
+import carnapProp from "./carnap-prop.mm0" with { type: "text" };
+import forallxCalgaryPlus from "./forallx-calgary-plus.mm0" with {
+  type: "text",
+};
+import forallxMagnus_language from "./forallx-magnus/language.mm0" with {
+  type: "text",
+};
+import forallxMagnus_letters from "./forallx-magnus/letters.mm0" with {
+  type: "text",
+};
+import forallxMagnus_names from "./forallx-magnus/names.mm0" with {
+  type: "text",
+};
+import forallxMagnus_rules from "./forallx-magnus/rules.mm0" with {
   type: "text",
 };
 import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
+import forallxMagnusPlus from "./forallx-magnus-plus.mm0" with {
+  type: "text",
+};
+import forallxUbc_language from "./forallx-ubc/language.mm0" with {
+  type: "text",
+};
+import forallxUbc_rules from "./forallx-ubc/rules.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
+import gentzenLk_language from "./gentzen-lk/language.mm0" with {
+  type: "text",
+};
+import gentzenLk_rules from "./gentzen-lk/rules.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
+import goldfarb from "./goldfarb.mm0" with { type: "text" };
+import goldfarbPlus from "./goldfarb-plus.mm0" with { type: "text" };
+import goldfarbProp_language from "./goldfarb-prop/language.mm0" with {
+  type: "text",
+};
+import goldfarbProp_rules from "./goldfarb-prop/rules.mm0" with {
+  type: "text",
+};
 import goldfarbProp from "./goldfarb-prop.mm0" with { type: "text" };
+import hardegree4 from "./hardegree-4.mm0" with { type: "text" };
+import hardegree5 from "./hardegree-5.mm0" with { type: "text" };
+import hardegreeB from "./hardegree-b.mm0" with { type: "text" };
+import hardegreeD from "./hardegree-d.mm0" with { type: "text" };
+import hardegreeK_language from "./hardegree-k/language.mm0" with {
+  type: "text",
+};
+import hardegreeK_rules from "./hardegree-k/rules.mm0" with { type: "text" };
 import hardegreeK from "./hardegree-k.mm0" with { type: "text" };
+import hardegreeL_language from "./hardegree-l/language.mm0" with {
+  type: "text",
+};
+import hardegreeL_rules from "./hardegree-l/rules.mm0" with { type: "text" };
 import hardegreeL from "./hardegree-l.mm0" with { type: "text" };
+import hardegreeMpl_language from "./hardegree-mpl/language.mm0" with {
+  type: "text",
+};
+import hardegreeMpl_rules from "./hardegree-mpl/rules.mm0" with {
+  type: "text",
+};
 import hardegreeMpl from "./hardegree-mpl.mm0" with { type: "text" };
+import hardegreePl_language from "./hardegree-pl/language.mm0" with {
+  type: "text",
+};
+import hardegreePl_rules from "./hardegree-pl/rules.mm0" with {
+  type: "text",
+};
 import hardegreePl from "./hardegree-pl.mm0" with { type: "text" };
+import hardegreeS4 from "./hardegree-s4.mm0" with { type: "text" };
+import hardegreeS5 from "./hardegree-s5.mm0" with { type: "text" };
+import hardegreeSl_language from "./hardegree-sl/language.mm0" with {
+  type: "text",
+};
+import hardegreeSl_rules from "./hardegree-sl/rules.mm0" with {
+  type: "text",
+};
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
+import hardegreeT from "./hardegree-t.mm0" with { type: "text" };
+import hardegreeWtl_language from "./hardegree-wtl/language.mm0" with {
+  type: "text",
+};
+import hardegreeWtl_rules from "./hardegree-wtl/rules.mm0" with {
+  type: "text",
+};
 import hardegreeWtl from "./hardegree-wtl.mm0" with { type: "text" };
 import { type JoinedTheory, joinTheory } from "./join";
-import lemmonCore from "./lemmon/core.mm0" with { type: "text" };
-import goldfarbHead from "./lemmon/goldfarb-head.mm0" with { type: "text" };
-import goldfarbPlus from "./lemmon/goldfarb-plus.mm0" with { type: "text" };
-import goldfarbRules from "./lemmon/goldfarb-rules.mm0" with { type: "text" };
-import lemmonIdentity from "./lemmon/identity.mm0" with { type: "text" };
-import landeHead from "./lemmon/lande-head.mm0" with { type: "text" };
-import landeRules from "./lemmon/lande-rules.mm0" with { type: "text" };
-import lemmonHead from "./lemmon/lemmon-head.mm0" with { type: "text" };
-import lemmonRules from "./lemmon/lemmon-rules.mm0" with { type: "text" };
-import lemmonLettersAe from "./lemmon/letters-ae.mm0" with { type: "text" };
-import lemmonRewriting from "./lemmon/rewriting.mm0" with { type: "text" };
-import lemmonRewritingQuantifiers from "./lemmon/rewriting-quantifiers.mm0" with {
+import kalishMontagueQc from "./kalish-montague-qc.mm0" with { type: "text" };
+import kalishMontagueSc from "./kalish-montague-sc.mm0" with { type: "text" };
+import lande from "./lande.mm0" with { type: "text" };
+import lemmon_core from "./lemmon/core.mm0" with { type: "text" };
+import lemmon_goldfarbHead from "./lemmon/goldfarb-head.mm0" with {
   type: "text",
 };
-import tomassiHead from "./lemmon/tomassi-head.mm0" with { type: "text" };
-import tomassiRules from "./lemmon/tomassi-rules.mm0" with { type: "text" };
-import truthFunctional from "./lemmon/truth-functional.mm0" with {
+import lemmon_goldfarbPlus from "./lemmon/goldfarb-plus.mm0" with {
   type: "text",
 };
-import modal4 from "./modal/4.mm0" with { type: "text" };
-import modal4r from "./modal/4r.mm0" with { type: "text" };
-import modalB from "./modal/b.mm0" with { type: "text" };
-import modalD from "./modal/d.mm0" with { type: "text" };
-import modalT from "./modal/t.mm0" with { type: "text" };
-import carnapBookFolHead from "./montague/carnap-book-fol-head.mm0" with {
+import lemmon_goldfarbRules from "./lemmon/goldfarb-rules.mm0" with {
   type: "text",
 };
-import montaguePropCore from "./montague/carnap-prop-core.mm0" with {
+import lemmon_identity from "./lemmon/identity.mm0" with { type: "text" };
+import lemmon_landeHead from "./lemmon/lande-head.mm0" with { type: "text" };
+import lemmon_landeRules from "./lemmon/lande-rules.mm0" with {
   type: "text",
 };
-import folBook from "./montague/fol-book.mm0" with { type: "text" };
-import folCore from "./montague/fol-core.mm0" with { type: "text" };
-import folKm from "./montague/fol-km.mm0" with { type: "text" };
-import hardegree4 from "./montague/hardegree-4.mm0" with { type: "text" };
-import hardegree5 from "./montague/hardegree-5.mm0" with { type: "text" };
-import hardegreeB from "./montague/hardegree-b.mm0" with { type: "text" };
-import hardegreeD from "./montague/hardegree-d.mm0" with { type: "text" };
-import hardegreeT from "./montague/hardegree-t.mm0" with { type: "text" };
-import kalishMontagueQcHead from "./montague/kalish-montague-qc-head.mm0" with {
+import lemmon_lemmonHead from "./lemmon/lemmon-head.mm0" with {
   type: "text",
 };
-import propBook from "./montague/prop-book.mm0" with { type: "text" };
-import propKm from "./montague/prop-km.mm0" with { type: "text" };
+import lemmon_lemmonRules from "./lemmon/lemmon-rules.mm0" with {
+  type: "text",
+};
+import lemmon_lettersAe from "./lemmon/letters-ae.mm0" with { type: "text" };
+import lemmon_rewriting from "./lemmon/rewriting.mm0" with { type: "text" };
+import lemmon_rewritingQuantifiers from "./lemmon/rewriting-quantifiers.mm0" with {
+  type: "text",
+};
+import lemmon_tomassiHead from "./lemmon/tomassi-head.mm0" with {
+  type: "text",
+};
+import lemmon_tomassiRules from "./lemmon/tomassi-rules.mm0" with {
+  type: "text",
+};
+import lemmon_truthFunctional from "./lemmon/truth-functional.mm0" with {
+  type: "text",
+};
+import lemmon from "./lemmon.mm0" with { type: "text" };
+import montague_carnapBookFolHead from "./montague/carnap-book-fol-head.mm0" with {
+  type: "text",
+};
+import montague_carnapPropCore from "./montague/carnap-prop-core.mm0" with {
+  type: "text",
+};
+import montague_folBook from "./montague/fol-book.mm0" with { type: "text" };
+import montague_folCore from "./montague/fol-core.mm0" with { type: "text" };
+import montague_folKm from "./montague/fol-km.mm0" with { type: "text" };
+import montague_hardegree4 from "./montague/hardegree-4.mm0" with {
+  type: "text",
+};
+import montague_hardegree5 from "./montague/hardegree-5.mm0" with {
+  type: "text",
+};
+import montague_hardegreeB from "./montague/hardegree-b.mm0" with {
+  type: "text",
+};
+import montague_hardegreeD from "./montague/hardegree-d.mm0" with {
+  type: "text",
+};
+import montague_hardegreeT from "./montague/hardegree-t.mm0" with {
+  type: "text",
+};
+import montague_kalishMontagueQcHead from "./montague/kalish-montague-qc-head.mm0" with {
+  type: "text",
+};
+import montague_propBook from "./montague/prop-book.mm0" with {
+  type: "text",
+};
+import montague_propKm from "./montague/prop-km.mm0" with { type: "text" };
+import openLogicIntuitionistic_language from "./open-logic-intuitionistic/language.mm0" with {
+  type: "text",
+};
+import openLogicIntuitionistic_rules from "./open-logic-intuitionistic/rules.mm0" with {
+  type: "text",
+};
 import openLogicIntuitionistic from "./open-logic-intuitionistic.mm0" with {
   type: "text",
 };
+import openLogicModal_4 from "./open-logic-modal/4.mm0" with { type: "text" };
+import openLogicModal_4r from "./open-logic-modal/4r.mm0" with {
+  type: "text",
+};
+import openLogicModal_b from "./open-logic-modal/b.mm0" with { type: "text" };
+import openLogicModal_d from "./open-logic-modal/d.mm0" with { type: "text" };
+import openLogicModal_t from "./open-logic-modal/t.mm0" with { type: "text" };
+import openLogicModalB from "./open-logic-modal-b.mm0" with { type: "text" };
+import openLogicModalD from "./open-logic-modal-d.mm0" with { type: "text" };
+import openLogicModalK_language from "./open-logic-modal-k/language.mm0" with {
+  type: "text",
+};
+import openLogicModalK_rules from "./open-logic-modal-k/rules.mm0" with {
+  type: "text",
+};
 import openLogicModalK from "./open-logic-modal-k.mm0" with { type: "text" };
+import openLogicModalK4 from "./open-logic-modal-k4.mm0" with {
+  type: "text",
+};
+import openLogicModalS4 from "./open-logic-modal-s4.mm0" with {
+  type: "text",
+};
+import openLogicModalS5 from "./open-logic-modal-s5.mm0" with {
+  type: "text",
+};
+import openLogicModalT from "./open-logic-modal-t.mm0" with { type: "text" };
+import openLogicSimpleS5_language from "./open-logic-simple-s5/language.mm0" with {
+  type: "text",
+};
+import openLogicSimpleS5_rules from "./open-logic-simple-s5/rules.mm0" with {
+  type: "text",
+};
 import openLogicSimpleS5 from "./open-logic-simple-s5.mm0" with {
+  type: "text",
+};
+import openLogicTableaux_language from "./open-logic-tableaux/language.mm0" with {
+  type: "text",
+};
+import openLogicTableaux_rules from "./open-logic-tableaux/rules.mm0" with {
   type: "text",
 };
 import openLogicTableaux from "./open-logic-tableaux.mm0" with {
   type: "text",
 };
+import tomassi from "./tomassi.mm0" with { type: "text" };
 
 /** Every built-in artifact's URL begins here, which is what the route matches on. */
 export const THEORY_ROUTE_PREFIX = "/theories/";
 
 /**
- * A `-plus` system: a book's basic system with its derived rules after it.
- *
- * Both forallx editions ship twice, because a course wants both — the basic
- * rules alone while those are what is being taught, the book's derived rules
- * once it is past that chapter — and every derived rule is a theorem of the
- * basic set, so the second is the first with axioms appended. The appended
- * text lives in `derived/`, one fragment per base file, and is not a theory on
- * its own: it names sorts and terms the base declares, so `derived/` is not
- * registered and the route does not serve it. The composition is exactly how
- * an `:::aufbau-mm0` block with a `src=` and a body composes, so what an author
- * reads at the `-plus` address is one file, the base header first.
- *
- * Old Carnap draws the same line, as `…FOL2019` against `…FOLPlus2019`.
- */
-function withDerivedRules(base: string, derived: string): string {
-  return `${base}\n${derived}`;
-}
-
-/**
- * The normal modal logics past K: the Open Logic Project's K tableaux with
- * the rules for each one's accessibility relation after them (`more-rules`,
- * its table of logics), by file name, one fragment per rule pair from
- * `modal/`. As with `derived/`, a fragment names what the K file declares and
- * is not served alone; a logic is one file at its address, K's header first.
- * Each is its own system so that K, and every logic short of S5, still
- * refuses the rules it lacks.
- */
-export const MODAL_LOGICS: Readonly<Record<string, readonly string[]>> = {
-  "open-logic-modal-b.mm0": [modalT, modalB],
-  "open-logic-modal-d.mm0": [modalD],
-  "open-logic-modal-k4.mm0": [modal4],
-  "open-logic-modal-s4.mm0": [modalT, modal4],
-  "open-logic-modal-s5.mm0": [modalT, modal4, modal4r],
-  "open-logic-modal-t.mm0": [modalT],
-};
-
-/**
- * The systems the Montague proof format ships with, each composed from
- * `montague/` the way a modal logic is from `modal/`: the Carnap book's `Prop`
- * and Kalish and Montague's `SC` share their language and every rule but ID
- * and repetition, so they share one file, and each ends it with its own
- * (`prop-book.mm0`, `prop-km.mm0`): the head of the ID chain (see the shared
- * file's header for why the head cannot be added from outside), and for
- * Kalish and Montague the R the old Carnap left out.
- * The first-order pair, the book's `FirstOrder` and Kalish and Montague's
- * `QC`, share `fol-core.mm0` between a header of their own (the sentence
- * sort differs: `QC`'s carries the implicit-box hypothesis) and an ending of
- * their own (ID, the quantifier rules, and Kalish and Montague's R). Hardegree's modal systems past K are `hardegree-k.mm0` with each one's
- * rules after it, as the old Carnap composes them: B includes T's rules, S4
- * is T and 4, S5 is T, B and 5.
- */
-export const MONTAGUE_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
-  "carnap-book-fol.mm0": [carnapBookFolHead, folCore, folBook],
-  "carnap-book-prop.mm0": [montaguePropCore, propBook],
-  "hardegree-4.mm0": [hardegreeK, hardegree4],
-  "hardegree-5.mm0": [hardegreeK, hardegree5],
-  "hardegree-b.mm0": [hardegreeK, hardegreeT, hardegreeB],
-  "hardegree-d.mm0": [hardegreeK, hardegreeD],
-  "hardegree-s4.mm0": [hardegreeK, hardegreeT, hardegree4],
-  "hardegree-s5.mm0": [hardegreeK, hardegreeT, hardegreeB, hardegree5],
-  "hardegree-t.mm0": [hardegreeK, hardegreeT],
-  "kalish-montague-qc.mm0": [kalishMontagueQcHead, folCore, folKm],
-  "kalish-montague-sc.mm0": [montaguePropCore, propKm],
-};
-
-/**
- * The systems the Lemmon proof format ships with, composed from `lemmon/` the
- * way the Montague ones are from `montague/`. Each is a header of its own
- * (its language), the first-order text they share, and its rules; between
- * them, identity, the predicate letters `A` and `E` where those are not its
- * quantifiers, and rewriting inside a sentence or truth-functional
- * consequence where its rules need it. Goldfarb's propositional system has a
- * language of its own, and a file of its own.
- */
-export const LEMMON_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
-  "goldfarb.mm0": [goldfarbHead, lemmonCore, truthFunctional, goldfarbRules],
-  "goldfarb-plus.mm0": [
-    goldfarbHead,
-    lemmonCore,
-    truthFunctional,
-    goldfarbRules,
-    goldfarbPlus,
-  ],
-  "lande.mm0": [
-    landeHead,
-    lemmonCore,
-    lemmonLettersAe,
-    lemmonIdentity,
-    lemmonRewriting,
-    lemmonRewritingQuantifiers,
-    landeRules,
-  ],
-  "lemmon.mm0": [
-    lemmonHead,
-    lemmonCore,
-    lemmonLettersAe,
-    lemmonIdentity,
-    lemmonRewriting,
-    lemmonRewritingQuantifiers,
-    lemmonRules,
-  ],
-  "tomassi.mm0": [tomassiHead, lemmonCore, lemmonIdentity, tomassiRules],
-};
-
-/**
  * Every file that ships, as it is written and served, by what its URL ends
  * with. Keyed with the extension because that is what both the route parameter
  * and the tail of an authored `src=` hand back — one string to compare, no
- * stem to reconstruct. One with a directory in its name is a part, for a
- * theory to import, and no theory by itself.
+ * stem to reconstruct.
+ *
+ * A file at the top is a theory a course can name; one in a folder is a part,
+ * for a theory to import, and no theory by itself. A theory made of parts is a
+ * file of `import` lines, so what an author reads at its address says how it
+ * is put together: forallx's two editions in four parts each, the Lemmon and
+ * Montague formats' systems from their shared texts, the modal logics as K
+ * with each one's rules after it, and a `-plus` system as its base with the
+ * book's derived rules after that.
  */
 export const THEORY_FILES: Readonly<Record<string, string>> = {
-  "bonevac-sl.mm0": bonevacSl,
-  "carnap-prop.mm0": carnapProp,
   ...Object.fromEntries(
     Object.entries(CALGARY_FILES).map(([src, text]) => [
       src.slice(THEORY_ROUTE_PREFIX.length),
       text,
     ]),
   ),
-  "forallx-calgary-plus.mm0": withDerivedRules(
-    'import "/theories/forallx-calgary.mm0";',
-    forallxCalgaryDerived,
-  ),
+  "bonevac-sl.mm0": bonevacSl,
+  "bonevac-sl/language.mm0": bonevacSl_language,
+  "bonevac-sl/rules.mm0": bonevacSl_rules,
+  "carnap-book-fol.mm0": carnapBookFol,
+  "carnap-book-prop.mm0": carnapBookProp,
+  "carnap-prop.mm0": carnapProp,
+  "forallx-calgary-plus.mm0": forallxCalgaryPlus,
+  "forallx-magnus-plus.mm0": forallxMagnusPlus,
   "forallx-magnus.mm0": forallxMagnus,
-  "forallx-magnus-plus.mm0": withDerivedRules(
-    forallxMagnus,
-    forallxMagnusDerived,
-  ),
+  "forallx-magnus/language.mm0": forallxMagnus_language,
+  "forallx-magnus/letters.mm0": forallxMagnus_letters,
+  "forallx-magnus/names.mm0": forallxMagnus_names,
+  "forallx-magnus/rules.mm0": forallxMagnus_rules,
   "forallx-ubc.mm0": forallxUbc,
+  "forallx-ubc/language.mm0": forallxUbc_language,
+  "forallx-ubc/rules.mm0": forallxUbc_rules,
   "gentzen-lk.mm0": gentzenLk,
+  "gentzen-lk/language.mm0": gentzenLk_language,
+  "gentzen-lk/rules.mm0": gentzenLk_rules,
+  "goldfarb-plus.mm0": goldfarbPlus,
   "goldfarb-prop.mm0": goldfarbProp,
+  "goldfarb-prop/language.mm0": goldfarbProp_language,
+  "goldfarb-prop/rules.mm0": goldfarbProp_rules,
+  "goldfarb.mm0": goldfarb,
+  "hardegree-4.mm0": hardegree4,
+  "hardegree-5.mm0": hardegree5,
+  "hardegree-b.mm0": hardegreeB,
+  "hardegree-d.mm0": hardegreeD,
   "hardegree-k.mm0": hardegreeK,
+  "hardegree-k/language.mm0": hardegreeK_language,
+  "hardegree-k/rules.mm0": hardegreeK_rules,
   "hardegree-l.mm0": hardegreeL,
+  "hardegree-l/language.mm0": hardegreeL_language,
+  "hardegree-l/rules.mm0": hardegreeL_rules,
   "hardegree-mpl.mm0": hardegreeMpl,
+  "hardegree-mpl/language.mm0": hardegreeMpl_language,
+  "hardegree-mpl/rules.mm0": hardegreeMpl_rules,
   "hardegree-pl.mm0": hardegreePl,
-  "hardegree-wtl.mm0": hardegreeWtl,
+  "hardegree-pl/language.mm0": hardegreePl_language,
+  "hardegree-pl/rules.mm0": hardegreePl_rules,
+  "hardegree-s4.mm0": hardegreeS4,
+  "hardegree-s5.mm0": hardegreeS5,
   "hardegree-sl.mm0": hardegreeSl,
+  "hardegree-sl/language.mm0": hardegreeSl_language,
+  "hardegree-sl/rules.mm0": hardegreeSl_rules,
+  "hardegree-t.mm0": hardegreeT,
+  "hardegree-wtl.mm0": hardegreeWtl,
+  "hardegree-wtl/language.mm0": hardegreeWtl_language,
+  "hardegree-wtl/rules.mm0": hardegreeWtl_rules,
+  "kalish-montague-qc.mm0": kalishMontagueQc,
+  "kalish-montague-sc.mm0": kalishMontagueSc,
+  "lande.mm0": lande,
+  "lemmon.mm0": lemmon,
+  "lemmon/core.mm0": lemmon_core,
+  "lemmon/goldfarb-head.mm0": lemmon_goldfarbHead,
+  "lemmon/goldfarb-plus.mm0": lemmon_goldfarbPlus,
+  "lemmon/goldfarb-rules.mm0": lemmon_goldfarbRules,
+  "lemmon/identity.mm0": lemmon_identity,
+  "lemmon/lande-head.mm0": lemmon_landeHead,
+  "lemmon/lande-rules.mm0": lemmon_landeRules,
+  "lemmon/lemmon-head.mm0": lemmon_lemmonHead,
+  "lemmon/lemmon-rules.mm0": lemmon_lemmonRules,
+  "lemmon/letters-ae.mm0": lemmon_lettersAe,
+  "lemmon/rewriting-quantifiers.mm0": lemmon_rewritingQuantifiers,
+  "lemmon/rewriting.mm0": lemmon_rewriting,
+  "lemmon/tomassi-head.mm0": lemmon_tomassiHead,
+  "lemmon/tomassi-rules.mm0": lemmon_tomassiRules,
+  "lemmon/truth-functional.mm0": lemmon_truthFunctional,
+  "montague/carnap-book-fol-head.mm0": montague_carnapBookFolHead,
+  "montague/carnap-prop-core.mm0": montague_carnapPropCore,
+  "montague/fol-book.mm0": montague_folBook,
+  "montague/fol-core.mm0": montague_folCore,
+  "montague/fol-km.mm0": montague_folKm,
+  "montague/hardegree-4.mm0": montague_hardegree4,
+  "montague/hardegree-5.mm0": montague_hardegree5,
+  "montague/hardegree-b.mm0": montague_hardegreeB,
+  "montague/hardegree-d.mm0": montague_hardegreeD,
+  "montague/hardegree-t.mm0": montague_hardegreeT,
+  "montague/kalish-montague-qc-head.mm0": montague_kalishMontagueQcHead,
+  "montague/prop-book.mm0": montague_propBook,
+  "montague/prop-km.mm0": montague_propKm,
   "open-logic-intuitionistic.mm0": openLogicIntuitionistic,
+  "open-logic-intuitionistic/language.mm0": openLogicIntuitionistic_language,
+  "open-logic-intuitionistic/rules.mm0": openLogicIntuitionistic_rules,
+  "open-logic-modal-b.mm0": openLogicModalB,
+  "open-logic-modal-d.mm0": openLogicModalD,
   "open-logic-modal-k.mm0": openLogicModalK,
-  ...Object.fromEntries(
-    Object.entries(MODAL_LOGICS).map(([name, fragments]) => [
-      name,
-      [openLogicModalK, ...fragments].join("\n"),
-    ]),
-  ),
-  ...Object.fromEntries(
-    Object.entries(MONTAGUE_SYSTEMS).map(([name, parts]) => [
-      name,
-      parts.join("\n"),
-    ]),
-  ),
-  ...Object.fromEntries(
-    Object.entries(LEMMON_SYSTEMS).map(([name, parts]) => [
-      name,
-      parts.join("\n"),
-    ]),
-  ),
+  "open-logic-modal-k/language.mm0": openLogicModalK_language,
+  "open-logic-modal-k/rules.mm0": openLogicModalK_rules,
+  "open-logic-modal-k4.mm0": openLogicModalK4,
+  "open-logic-modal-s4.mm0": openLogicModalS4,
+  "open-logic-modal-s5.mm0": openLogicModalS5,
+  "open-logic-modal-t.mm0": openLogicModalT,
+  "open-logic-modal/4.mm0": openLogicModal_4,
+  "open-logic-modal/4r.mm0": openLogicModal_4r,
+  "open-logic-modal/b.mm0": openLogicModal_b,
+  "open-logic-modal/d.mm0": openLogicModal_d,
+  "open-logic-modal/t.mm0": openLogicModal_t,
   "open-logic-simple-s5.mm0": openLogicSimpleS5,
+  "open-logic-simple-s5/language.mm0": openLogicSimpleS5_language,
+  "open-logic-simple-s5/rules.mm0": openLogicSimpleS5_rules,
   "open-logic-tableaux.mm0": openLogicTableaux,
+  "open-logic-tableaux/language.mm0": openLogicTableaux_language,
+  "open-logic-tableaux/rules.mm0": openLogicTableaux_rules,
+  "tomassi.mm0": tomassi,
 };
 
 /** A shipped file with everything it imports, which is all shipped too. */

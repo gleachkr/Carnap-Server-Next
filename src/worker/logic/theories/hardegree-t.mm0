@@ -1,0 +1,3 @@
+-- Hardegree's modal system T: K, with T's rules.
+import "/theories/hardegree-k.mm0";
+import "/theories/montague/hardegree-t.mm0";

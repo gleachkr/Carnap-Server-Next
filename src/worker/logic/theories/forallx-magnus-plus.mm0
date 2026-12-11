@@ -1,6 +1,6 @@
 -- ## The derived and replacement rules: `forallx-magnus-plus`
 --
--- Everything above this line is `forallx-magnus.mm0`, verbatim. This
+-- It imports `forallx-magnus.mm0`, all of it. This
 -- artifact — served at `/theories/forallx-magnus-plus.mm0`, named by
 -- `system="forallx-magnus-plus"` — is that file with the rules the book's
 -- chapter on derived rules adds: dilemma, modus tollens and hypothetical
@@ -51,6 +51,8 @@
 -- as `&E` does above: a line citing `DeM` gets whichever form fits, and the
 -- certificate names the one that held. `Comm` needs no second direction: its
 -- two sides are each other's instances.
+
+import "/theories/forallx-magnus.mm0";
 
 -- Dilemma: proof by cases with the cases already conditionalized.
 --| @syntax alias DIL

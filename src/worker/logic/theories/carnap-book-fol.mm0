@@ -1,0 +1,5 @@
+-- The Carnap book's `FirstOrder`: its header, the first-order text it shares
+-- with Kalish and Montague's `QC`, and its own ending.
+import "/theories/montague/carnap-book-fol-head.mm0";
+import "/theories/montague/fol-core.mm0";
+import "/theories/montague/fol-book.mm0";

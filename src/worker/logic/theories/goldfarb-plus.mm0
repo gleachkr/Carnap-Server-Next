@@ -1,0 +1,4 @@
+-- Goldfarb's first-order system with its derived rules: the basic system,
+-- and the rules the book derives from it.
+import "/theories/goldfarb.mm0";
+import "/theories/lemmon/goldfarb-plus.mm0";

@@ -1,0 +1,5 @@
+-- The Open Logic Project's tableaux for B: K's, with the rules for a reflexive
+-- and symmetric accessibility relation.
+import "/theories/open-logic-modal-k.mm0";
+import "/theories/open-logic-modal/t.mm0";
+import "/theories/open-logic-modal/b.mm0";

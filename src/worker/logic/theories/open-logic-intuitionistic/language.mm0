@@ -1,0 +1,234 @@
+-- The Open Logic Project's intuitionistic tableaux: its language, the first of
+-- its two parts, with what the engine needs to rewrite and substitute in it.
+-- See `/theories/open-logic-intuitionistic.mm0`, which is both.
+
+--| @syntax delimiter $ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z $
+--| @syntax delimiter $ p q r s $
+--| @syntax delimiter $ ( ) $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => → $
+--| @syntax delimiter $ !? _|_ ⊥ $
+--| @syntax delimiter $ T: F: 𝕋 𝔽 $
+--| @syntax delimiter $ 1 . $
+-- The prefix table. First each step's digit becomes a step token (`. 1` is
+-- `. na`), so that a `1` left raw is the root and no other: a step's `1`
+-- always follows a `.`, the root's never does. Then one rule per step,
+-- shallowest first: input reads `1.1.2` (`1 . na . nb` by then) a step at a
+-- time from the left, and printing, which runs the rules backwards, undoes
+-- the deepest step first and the step tokens last. A prefix deeper than the
+-- table keeps a step token, which reads as nothing.
+--| @syntax elab $ . 1 $ => $ . na $
+--| @syntax elab $ . 2 $ => $ . nb $
+--| @syntax elab $ . 3 $ => $ . nc $
+--| @syntax elab $ . 4 $ => $ . nd $
+--| @syntax elab $ 1 . na $ => $ 1 . wa $
+--| @syntax elab $ 1 . nb $ => $ 1 . wb $
+--| @syntax elab $ 1 . nc $ => $ 1 . wc $
+--| @syntax elab $ 1 . nd $ => $ 1 . wd $
+--| @syntax elab $ wa . na $ => $ wa . waa $
+--| @syntax elab $ wa . nb $ => $ wa . wab $
+--| @syntax elab $ wa . nc $ => $ wa . wac $
+--| @syntax elab $ wa . nd $ => $ wa . wad $
+--| @syntax elab $ wb . na $ => $ wb . wba $
+--| @syntax elab $ wb . nb $ => $ wb . wbb $
+--| @syntax elab $ wb . nc $ => $ wb . wbc $
+--| @syntax elab $ wb . nd $ => $ wb . wbd $
+--| @syntax elab $ wc . na $ => $ wc . wca $
+--| @syntax elab $ wc . nb $ => $ wc . wcb $
+--| @syntax elab $ wc . nc $ => $ wc . wcc $
+--| @syntax elab $ wc . nd $ => $ wc . wcd $
+--| @syntax elab $ wd . na $ => $ wd . wda $
+--| @syntax elab $ wd . nb $ => $ wd . wdb $
+--| @syntax elab $ wd . nc $ => $ wd . wdc $
+--| @syntax elab $ wd . nd $ => $ wd . wdd $
+--| @syntax elab $ waa . na $ => $ waa . waaa $
+--| @syntax elab $ waa . nb $ => $ waa . waab $
+--| @syntax elab $ waa . nc $ => $ waa . waac $
+--| @syntax elab $ waa . nd $ => $ waa . waad $
+--| @syntax elab $ wab . na $ => $ wab . waba $
+--| @syntax elab $ wab . nb $ => $ wab . wabb $
+--| @syntax elab $ wab . nc $ => $ wab . wabc $
+--| @syntax elab $ wab . nd $ => $ wab . wabd $
+--| @syntax elab $ wac . na $ => $ wac . waca $
+--| @syntax elab $ wac . nb $ => $ wac . wacb $
+--| @syntax elab $ wac . nc $ => $ wac . wacc $
+--| @syntax elab $ wac . nd $ => $ wac . wacd $
+--| @syntax elab $ wad . na $ => $ wad . wada $
+--| @syntax elab $ wad . nb $ => $ wad . wadb $
+--| @syntax elab $ wad . nc $ => $ wad . wadc $
+--| @syntax elab $ wad . nd $ => $ wad . wadd $
+--| @syntax elab $ wba . na $ => $ wba . wbaa $
+--| @syntax elab $ wba . nb $ => $ wba . wbab $
+--| @syntax elab $ wba . nc $ => $ wba . wbac $
+--| @syntax elab $ wba . nd $ => $ wba . wbad $
+--| @syntax elab $ wbb . na $ => $ wbb . wbba $
+--| @syntax elab $ wbb . nb $ => $ wbb . wbbb $
+--| @syntax elab $ wbb . nc $ => $ wbb . wbbc $
+--| @syntax elab $ wbb . nd $ => $ wbb . wbbd $
+--| @syntax elab $ wbc . na $ => $ wbc . wbca $
+--| @syntax elab $ wbc . nb $ => $ wbc . wbcb $
+--| @syntax elab $ wbc . nc $ => $ wbc . wbcc $
+--| @syntax elab $ wbc . nd $ => $ wbc . wbcd $
+--| @syntax elab $ wbd . na $ => $ wbd . wbda $
+--| @syntax elab $ wbd . nb $ => $ wbd . wbdb $
+--| @syntax elab $ wbd . nc $ => $ wbd . wbdc $
+--| @syntax elab $ wbd . nd $ => $ wbd . wbdd $
+--| @syntax elab $ wca . na $ => $ wca . wcaa $
+--| @syntax elab $ wca . nb $ => $ wca . wcab $
+--| @syntax elab $ wca . nc $ => $ wca . wcac $
+--| @syntax elab $ wca . nd $ => $ wca . wcad $
+--| @syntax elab $ wcb . na $ => $ wcb . wcba $
+--| @syntax elab $ wcb . nb $ => $ wcb . wcbb $
+--| @syntax elab $ wcb . nc $ => $ wcb . wcbc $
+--| @syntax elab $ wcb . nd $ => $ wcb . wcbd $
+--| @syntax elab $ wcc . na $ => $ wcc . wcca $
+--| @syntax elab $ wcc . nb $ => $ wcc . wccb $
+--| @syntax elab $ wcc . nc $ => $ wcc . wccc $
+--| @syntax elab $ wcc . nd $ => $ wcc . wccd $
+--| @syntax elab $ wcd . na $ => $ wcd . wcda $
+--| @syntax elab $ wcd . nb $ => $ wcd . wcdb $
+--| @syntax elab $ wcd . nc $ => $ wcd . wcdc $
+--| @syntax elab $ wcd . nd $ => $ wcd . wcdd $
+--| @syntax elab $ wda . na $ => $ wda . wdaa $
+--| @syntax elab $ wda . nb $ => $ wda . wdab $
+--| @syntax elab $ wda . nc $ => $ wda . wdac $
+--| @syntax elab $ wda . nd $ => $ wda . wdad $
+--| @syntax elab $ wdb . na $ => $ wdb . wdba $
+--| @syntax elab $ wdb . nb $ => $ wdb . wdbb $
+--| @syntax elab $ wdb . nc $ => $ wdb . wdbc $
+--| @syntax elab $ wdb . nd $ => $ wdb . wdbd $
+--| @syntax elab $ wdc . na $ => $ wdc . wdca $
+--| @syntax elab $ wdc . nb $ => $ wdc . wdcb $
+--| @syntax elab $ wdc . nc $ => $ wdc . wdcc $
+--| @syntax elab $ wdc . nd $ => $ wdc . wdcd $
+--| @syntax elab $ wdd . na $ => $ wdd . wdda $
+--| @syntax elab $ wdd . nb $ => $ wdd . wddb $
+--| @syntax elab $ wdd . nc $ => $ wdd . wddc $
+--| @syntax elab $ wdd . nd $ => $ wdd . wddd $
+--| @syntax brackets ( )
+--| @syntax lint parenthesize-binary-only
+--| @syntax display drop-outer-parens
+-- The context join is a right delimiter only: a chunk breaks before it, not
+-- after, which is MM0's reading and also the display printer's layout,
+-- `1 𝕋 A; 1 𝔽 B`.
+delimiter $ ( ) $ $ ( ) ; $;
+
+--| @syntax role sentence
+provable sort wff;
+
+-- The sentence letters.
+term A: wff; term B: wff; term C: wff; term D: wff; term E: wff;
+term F: wff; term G: wff; term H: wff; term I: wff; term J: wff;
+term K: wff; term L: wff; term M: wff; term N: wff; term O: wff;
+term P: wff; term Q: wff; term R: wff; term S: wff; term T: wff;
+term U: wff; term V: wff; term W: wff; term X: wff; term Y: wff;
+term Z: wff;
+term p: wff; term q: wff; term r: wff; term s: wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+--| @syntax forbid chain mix nest
+term and (ph ps: wff): wff;
+infixr and: $/\$ prec 30;
+infixr and: $^$ prec 30;
+infixr and: $&$ prec 30;
+infixr and: $∧$ prec 30;
+
+--| @syntax role disjunction
+--| @syntax forbid chain mix nest
+term or (ph ps: wff): wff;
+infixr or: $\/$ prec 30;
+infixr or: $|$ prec 30;
+infixr or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix nest
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role falsum
+term bot: wff;
+notation bot: wff = ($!?$:max);
+notation bot: wff = ($_|_$:max);
+notation bot: wff = ($⊥$:max);
+
+-- ## Prefixes
+--
+-- A prefix is a list: `1`, the root's world, then a step for each world seen
+-- from the last, `1 . wa . waa` for `1.1.1`. Each step is a variable named
+-- for its whole path, so a prefix is new to a branch exactly when its last
+-- step is. `.` is associative with the empty list `nil` as its unit
+-- (`@acui`, neither commutative nor idempotent), so `σ . ρ`, with `ρ` a list
+-- that may be empty, is `σ` or any prefix that extends it: the book's `σ.*`.
+-- The surface spells a prefix whole, through the table above.
+--| @vars wa wb wc wd waa wab wac wad wba wbb wbc wbd wca wcb wcc wcd wda wdb wdc wdd waaa waab waac waad waba wabb wabc wabd waca wacb wacc wacd wada wadb wadc wadd wbaa wbab wbac wbad wbba wbbb wbbc wbbd wbca wbcb wbcc wbcd wbda wbdb wbdc wbdd wcaa wcab wcac wcad wcba wcbb wcbc wcbd wcca wccb wccc wccd wcda wcdb wcdc wcdd wdaa wdab wdac wdad wdba wdbb wdbc wdbd wdca wdcb wdcc wdcd wdda wddb wddc wddd
+sort pfx;
+term one: pfx;
+notation one: pfx = ($1$:max);
+term nil: pfx;
+--| @acui ext_assoc _ nil _
+term ext (si ta: pfx): pfx;
+infixl ext: $.$ prec 90;
+
+-- ## Prefixed signed formulas
+--
+-- The sign sits between the prefix and the formula, binding looser than every
+-- connective, so `1 𝕋 A ∧ B` signs the conjunction, and tighter than the
+-- branch join `;`.
+--| @syntax role tree.row
+sort pfm;
+--| @syntax role tree.assert
+term ptt (si: pfx) (ph: wff): pfm;
+infixl ptt: $T:$ prec 6;
+infixl ptt: $𝕋$ prec 6;
+term pff (si: pfx) (ph: wff): pfm;
+infixl pff: $F:$ prec 6;
+infixl pff: $𝔽$ prec 6;
+
+-- ===== The tree system =====
+--
+-- As in `forallx-ubc`, which explains it: a tree is a derivation of
+-- `closes Γ` from the bottom up, a branch is an ACU context of rows, and a
+-- step is `focus Γ at Δ` (the branch Γ closes by a step on its rows Δ) and
+-- `unfocus`. The rules keep the row they develop.
+
+provable sort judgement;
+--| @syntax role tree.branch
+sort ctx;
+
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp _
+term join (ga de: ctx): ctx;
+infixl join: $;$ prec 5;
+term hyp (ph: pfm): ctx;
+coercion hyp: pfm > ctx;
+
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ctx_eq ga ga $;
+axiom ctx_trans (ga de si: ctx): $ ctx_eq ga de $ > $ ctx_eq de si $ > $ ctx_eq ga si $;
+axiom ctx_sym (ga de: ctx): $ ctx_eq ga de $ > $ ctx_eq de ga $;
+axiom ctx_assoc (ga de si: ctx): $ ctx_eq ((ga ; de) ; si) (ga ; (de ; si)) $;
+axiom ctx_comm (ga de: ctx): $ ctx_eq (ga ; de) (de ; ga) $;
+axiom ctx_unit (ga: ctx): $ ctx_eq (_ ; ga) ga $;
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx): $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ ctx_eq (ga ; si) (de ; ta) $;

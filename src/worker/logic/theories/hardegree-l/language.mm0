@@ -1,0 +1,187 @@
+-- Hardegree's L: its language, the first of its two parts, with what the
+-- engine needs to rewrite and substitute in it. See
+-- `/theories/hardegree-l.mm0`, which is both.
+
+--| @syntax delimiter $ ( ) , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => > ⊃ → <-> <=> ≡ ↔ $
+--| @syntax delimiter $ [] □ <> ◇ $
+--| @syntax delimiter $ !? _|_ ⊥ ⨳ $
+--| @syntax delimiter $ / ⇛ $
+--| @syntax elab $ 1 $ => $ w1 $
+--| @syntax elab $ 2 $ => $ w2 $
+--| @syntax elab $ 3 $ => $ w3 $
+--| @syntax elab $ 4 $ => $ w4 $
+--| @syntax elab $ 5 $ => $ w5 $
+--| @syntax elab $ 6 $ => $ w6 $
+--| @syntax elab $ 7 $ => $ w7 $
+--| @syntax elab $ 8 $ => $ w8 $
+--| @syntax elab $ 9 $ => $ w9 $
+--| @syntax elab $ 10 $ => $ w10 $
+--| @syntax elab $ 11 $ => $ w11 $
+--| @syntax elab $ 12 $ => $ w12 $
+--| @syntax elab $ 13 $ => $ w13 $
+--| @syntax elab $ 14 $ => $ w14 $
+--| @syntax elab $ 15 $ => $ w15 $
+--| @syntax elab $ 16 $ => $ w16 $
+--| @syntax elab $ 17 $ => $ w17 $
+--| @syntax elab $ 18 $ => $ w18 $
+--| @syntax elab $ 19 $ => $ w19 $
+--| @syntax elab $ 20 $ => $ w20 $
+--| @syntax display drop-outer-parens
+delimiter $ ( ) $ $ ( ) , $;
+
+sort wff;
+-- A world: `0`, the actual one, or a numeral, which is a variable to the
+-- engine (`2` is `w2`), so a world is new exactly when its variable is.
+--| @vars w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20
+sort idx;
+-- A line is what the student writes and what a context holds. An implicit
+-- box's hypothesis is a named unknown of this sort (`?h3`).
+--| @syntax role sentence
+--| @unknown ?
+--| @syntax role montague.implicit-hypothesis
+sort line;
+sort ctx;
+--| @syntax role montague.rule-on-show
+--| @syntax role montague.case-boxes
+--| @syntax role montague.any-rule-closes
+--| @syntax role montague.old-unless-boxed-or-cancelled
+provable sort judgement;
+
+term A: wff;
+term B: wff;
+term C: wff;
+term D: wff;
+term E: wff;
+term F: wff;
+term G: wff;
+term H: wff;
+term I: wff;
+term J: wff;
+term K: wff;
+term L: wff;
+term M: wff;
+term N: wff;
+term O: wff;
+term P: wff;
+term Q: wff;
+term R: wff;
+term S: wff;
+term T: wff;
+term U: wff;
+term V: wff;
+term W: wff;
+term X: wff;
+term Y: wff;
+term Z: wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $¬$ prec 40;
+prefix not: $~$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $∧$ prec 30;
+infixl and: $&$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $→$ prec 20;
+
+-- Not `<>`, which is ◇ here.
+--| @syntax role biconditional
+--| @syntax forbid chain mix
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+--| @syntax role necessity
+term box (ph: wff): wff;
+prefix box: $[]$ prec 40;
+prefix box: $□$ prec 40;
+
+--| @syntax role possibility
+term dia (ph: wff): wff;
+prefix dia: $<>$ prec 40;
+prefix dia: $◇$ prec 40;
+
+term o: idx;
+notation o: idx = ($0$:max);
+
+term at (ph: wff) (i: idx): line;
+infixl at: $/$ prec 10;
+
+--| @syntax role falsum
+term bot: line;
+notation bot: line = ($!?$:max);
+notation bot: line = ($_|_$:max);
+notation bot: line = ($⊥$:max);
+notation bot: line = ($⨳$:max);
+
+-- The Henkin hypothesis of a ◇O (or ~□O) line: if the ◇ holds, the witness
+-- world does.
+-- Only the format writes it, as a named unknown.
+term hen (X Y: line): line;
+infixr hen: $⇛$ prec 6;
+
+-- The judgement layer. Nothing below is student-writable: `⊢` lands in
+-- `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $,$ prec 5;
+term hyp (X: line): ctx;
+coercion hyp: line > ctx;
+
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term leq (X Y: line): judgement;
+infixl leq: $≋$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ga ≜ ga $;
+axiom ctx_trans (ga de si: ctx): $ ga ≜ de $ > $ de ≜ si $ > $ ga ≜ si $;
+axiom ctx_sym (ga de: ctx): $ ga ≜ de $ > $ de ≜ ga $;
+axiom ctx_assoc (ga de si: ctx): $ ((ga , de) , si) ≜ (ga , (de , si)) $;
+axiom ctx_comm (ga de: ctx): $ (ga , de) ≜ (de , ga) $;
+axiom ctx_idem (ga: ctx): $ (ga , ga) ≜ ga $;
+axiom ctx_unit (ga: ctx): $ (_ , ga) ≜ ga $;
+
+--| @relation line leq leq_refl leq_trans leq_sym _
+axiom leq_refl (X: line): $ X ≋ X $;
+axiom leq_trans (X Y Z: line): $ X ≋ Y $ > $ Y ≋ Z $ > $ X ≋ Z $;
+axiom leq_sym (X Y: line): $ X ≋ Y $ > $ Y ≋ X $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ga ≜ de $ > $ si ≜ ta $ > $ (ga , si) ≜ (de , ta) $;
+--| @congr
+axiom hyp_congr (X Y: line): $ X ≋ Y $ > $ (hyp X) ≜ (hyp Y) $;

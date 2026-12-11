@@ -1,0 +1,619 @@
+-- forallx: UBC's tree system: its language, the first of its two parts, with
+-- what the engine needs to rewrite and substitute in it. See
+-- `/theories/forallx-ubc.mm0`, which is both.
+
+-- The surface delimiter set, as in Magnus: the letters are listed because
+-- juxtaposition leaves no punctuation in `Rab` to break on.
+--| @syntax delimiter $ A B C D E F G H I J K L M N O P Q R S T U V W X Y Z $
+--| @syntax delimiter $ a b c d e f g h i j k l m n o p q r s t u v w x y z $
+--| @syntax delimiter $ ( ) [ ] $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = ≠ $
+-- The engine's spare variables (see above), whole, as the subscripted names
+-- are below.
+--| @syntax delimiter $ x1 y1 z1 $
+-- BEGIN generated subscripts (scripts/forallx-ubc-lexicon.ts)
+--| @syntax delimiter $ a1 a2 a3 a4 a5 a6 a7 a8 a9 b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 c9 d1 d2 d3 d4 d5 d6 d7 d8 d9 e1 e2 e3 e4 e5 e6 e7 e8 e9 f1 f2 f3 f4 f5 f6 f7 f8 f9 g1 g2 g3 g4 g5 g6 g7 g8 g9 h1 h2 h3 h4 h5 h6 h7 h8 h9 i1 i2 i3 i4 i5 i6 i7 i8 i9 j1 j2 j3 j4 j5 j6 j7 j8 j9 k1 k2 k3 k4 k5 k6 k7 k8 k9 l1 l2 l3 l4 l5 l6 l7 l8 l9 m1 m2 m3 m4 m5 m6 m7 m8 m9 n1 n2 n3 n4 n5 n6 n7 n8 n9 o1 o2 o3 o4 o5 o6 o7 o8 o9 p1 p2 p3 p4 p5 p6 p7 p8 p9 q1 q2 q3 q4 q5 q6 q7 q8 q9 r1 r2 r3 r4 r5 r6 r7 r8 r9 s1 s2 s3 s4 s5 s6 s7 s8 s9 t1 t2 t3 t4 t5 t6 t7 t8 t9 u1 u2 u3 u4 u5 u6 u7 u8 u9 v1 v2 v3 v4 v5 v6 v7 v8 v9 w1 w2 w3 w4 w5 w6 w7 w8 w9 $
+--| @syntax elab $ a ₁ $ => $ a1 $
+--| @syntax elab $ a ₂ $ => $ a2 $
+--| @syntax elab $ a ₃ $ => $ a3 $
+--| @syntax elab $ a ₄ $ => $ a4 $
+--| @syntax elab $ a ₅ $ => $ a5 $
+--| @syntax elab $ a ₆ $ => $ a6 $
+--| @syntax elab $ a ₇ $ => $ a7 $
+--| @syntax elab $ a ₈ $ => $ a8 $
+--| @syntax elab $ a ₉ $ => $ a9 $
+--| @syntax elab $ b ₁ $ => $ b1 $
+--| @syntax elab $ b ₂ $ => $ b2 $
+--| @syntax elab $ b ₃ $ => $ b3 $
+--| @syntax elab $ b ₄ $ => $ b4 $
+--| @syntax elab $ b ₅ $ => $ b5 $
+--| @syntax elab $ b ₆ $ => $ b6 $
+--| @syntax elab $ b ₇ $ => $ b7 $
+--| @syntax elab $ b ₈ $ => $ b8 $
+--| @syntax elab $ b ₉ $ => $ b9 $
+--| @syntax elab $ c ₁ $ => $ c1 $
+--| @syntax elab $ c ₂ $ => $ c2 $
+--| @syntax elab $ c ₃ $ => $ c3 $
+--| @syntax elab $ c ₄ $ => $ c4 $
+--| @syntax elab $ c ₅ $ => $ c5 $
+--| @syntax elab $ c ₆ $ => $ c6 $
+--| @syntax elab $ c ₇ $ => $ c7 $
+--| @syntax elab $ c ₈ $ => $ c8 $
+--| @syntax elab $ c ₉ $ => $ c9 $
+--| @syntax elab $ d ₁ $ => $ d1 $
+--| @syntax elab $ d ₂ $ => $ d2 $
+--| @syntax elab $ d ₃ $ => $ d3 $
+--| @syntax elab $ d ₄ $ => $ d4 $
+--| @syntax elab $ d ₅ $ => $ d5 $
+--| @syntax elab $ d ₆ $ => $ d6 $
+--| @syntax elab $ d ₇ $ => $ d7 $
+--| @syntax elab $ d ₈ $ => $ d8 $
+--| @syntax elab $ d ₉ $ => $ d9 $
+--| @syntax elab $ e ₁ $ => $ e1 $
+--| @syntax elab $ e ₂ $ => $ e2 $
+--| @syntax elab $ e ₃ $ => $ e3 $
+--| @syntax elab $ e ₄ $ => $ e4 $
+--| @syntax elab $ e ₅ $ => $ e5 $
+--| @syntax elab $ e ₆ $ => $ e6 $
+--| @syntax elab $ e ₇ $ => $ e7 $
+--| @syntax elab $ e ₈ $ => $ e8 $
+--| @syntax elab $ e ₉ $ => $ e9 $
+--| @syntax elab $ f ₁ $ => $ f1 $
+--| @syntax elab $ f ₂ $ => $ f2 $
+--| @syntax elab $ f ₃ $ => $ f3 $
+--| @syntax elab $ f ₄ $ => $ f4 $
+--| @syntax elab $ f ₅ $ => $ f5 $
+--| @syntax elab $ f ₆ $ => $ f6 $
+--| @syntax elab $ f ₇ $ => $ f7 $
+--| @syntax elab $ f ₈ $ => $ f8 $
+--| @syntax elab $ f ₉ $ => $ f9 $
+--| @syntax elab $ g ₁ $ => $ g1 $
+--| @syntax elab $ g ₂ $ => $ g2 $
+--| @syntax elab $ g ₃ $ => $ g3 $
+--| @syntax elab $ g ₄ $ => $ g4 $
+--| @syntax elab $ g ₅ $ => $ g5 $
+--| @syntax elab $ g ₆ $ => $ g6 $
+--| @syntax elab $ g ₇ $ => $ g7 $
+--| @syntax elab $ g ₈ $ => $ g8 $
+--| @syntax elab $ g ₉ $ => $ g9 $
+--| @syntax elab $ h ₁ $ => $ h1 $
+--| @syntax elab $ h ₂ $ => $ h2 $
+--| @syntax elab $ h ₃ $ => $ h3 $
+--| @syntax elab $ h ₄ $ => $ h4 $
+--| @syntax elab $ h ₅ $ => $ h5 $
+--| @syntax elab $ h ₆ $ => $ h6 $
+--| @syntax elab $ h ₇ $ => $ h7 $
+--| @syntax elab $ h ₈ $ => $ h8 $
+--| @syntax elab $ h ₉ $ => $ h9 $
+--| @syntax elab $ i ₁ $ => $ i1 $
+--| @syntax elab $ i ₂ $ => $ i2 $
+--| @syntax elab $ i ₃ $ => $ i3 $
+--| @syntax elab $ i ₄ $ => $ i4 $
+--| @syntax elab $ i ₅ $ => $ i5 $
+--| @syntax elab $ i ₆ $ => $ i6 $
+--| @syntax elab $ i ₇ $ => $ i7 $
+--| @syntax elab $ i ₈ $ => $ i8 $
+--| @syntax elab $ i ₉ $ => $ i9 $
+--| @syntax elab $ j ₁ $ => $ j1 $
+--| @syntax elab $ j ₂ $ => $ j2 $
+--| @syntax elab $ j ₃ $ => $ j3 $
+--| @syntax elab $ j ₄ $ => $ j4 $
+--| @syntax elab $ j ₅ $ => $ j5 $
+--| @syntax elab $ j ₆ $ => $ j6 $
+--| @syntax elab $ j ₇ $ => $ j7 $
+--| @syntax elab $ j ₈ $ => $ j8 $
+--| @syntax elab $ j ₉ $ => $ j9 $
+--| @syntax elab $ k ₁ $ => $ k1 $
+--| @syntax elab $ k ₂ $ => $ k2 $
+--| @syntax elab $ k ₃ $ => $ k3 $
+--| @syntax elab $ k ₄ $ => $ k4 $
+--| @syntax elab $ k ₅ $ => $ k5 $
+--| @syntax elab $ k ₆ $ => $ k6 $
+--| @syntax elab $ k ₇ $ => $ k7 $
+--| @syntax elab $ k ₈ $ => $ k8 $
+--| @syntax elab $ k ₉ $ => $ k9 $
+--| @syntax elab $ l ₁ $ => $ l1 $
+--| @syntax elab $ l ₂ $ => $ l2 $
+--| @syntax elab $ l ₃ $ => $ l3 $
+--| @syntax elab $ l ₄ $ => $ l4 $
+--| @syntax elab $ l ₅ $ => $ l5 $
+--| @syntax elab $ l ₆ $ => $ l6 $
+--| @syntax elab $ l ₇ $ => $ l7 $
+--| @syntax elab $ l ₈ $ => $ l8 $
+--| @syntax elab $ l ₉ $ => $ l9 $
+--| @syntax elab $ m ₁ $ => $ m1 $
+--| @syntax elab $ m ₂ $ => $ m2 $
+--| @syntax elab $ m ₃ $ => $ m3 $
+--| @syntax elab $ m ₄ $ => $ m4 $
+--| @syntax elab $ m ₅ $ => $ m5 $
+--| @syntax elab $ m ₆ $ => $ m6 $
+--| @syntax elab $ m ₇ $ => $ m7 $
+--| @syntax elab $ m ₈ $ => $ m8 $
+--| @syntax elab $ m ₉ $ => $ m9 $
+--| @syntax elab $ n ₁ $ => $ n1 $
+--| @syntax elab $ n ₂ $ => $ n2 $
+--| @syntax elab $ n ₃ $ => $ n3 $
+--| @syntax elab $ n ₄ $ => $ n4 $
+--| @syntax elab $ n ₅ $ => $ n5 $
+--| @syntax elab $ n ₆ $ => $ n6 $
+--| @syntax elab $ n ₇ $ => $ n7 $
+--| @syntax elab $ n ₈ $ => $ n8 $
+--| @syntax elab $ n ₉ $ => $ n9 $
+--| @syntax elab $ o ₁ $ => $ o1 $
+--| @syntax elab $ o ₂ $ => $ o2 $
+--| @syntax elab $ o ₃ $ => $ o3 $
+--| @syntax elab $ o ₄ $ => $ o4 $
+--| @syntax elab $ o ₅ $ => $ o5 $
+--| @syntax elab $ o ₆ $ => $ o6 $
+--| @syntax elab $ o ₇ $ => $ o7 $
+--| @syntax elab $ o ₈ $ => $ o8 $
+--| @syntax elab $ o ₉ $ => $ o9 $
+--| @syntax elab $ p ₁ $ => $ p1 $
+--| @syntax elab $ p ₂ $ => $ p2 $
+--| @syntax elab $ p ₃ $ => $ p3 $
+--| @syntax elab $ p ₄ $ => $ p4 $
+--| @syntax elab $ p ₅ $ => $ p5 $
+--| @syntax elab $ p ₆ $ => $ p6 $
+--| @syntax elab $ p ₇ $ => $ p7 $
+--| @syntax elab $ p ₈ $ => $ p8 $
+--| @syntax elab $ p ₉ $ => $ p9 $
+--| @syntax elab $ q ₁ $ => $ q1 $
+--| @syntax elab $ q ₂ $ => $ q2 $
+--| @syntax elab $ q ₃ $ => $ q3 $
+--| @syntax elab $ q ₄ $ => $ q4 $
+--| @syntax elab $ q ₅ $ => $ q5 $
+--| @syntax elab $ q ₆ $ => $ q6 $
+--| @syntax elab $ q ₇ $ => $ q7 $
+--| @syntax elab $ q ₈ $ => $ q8 $
+--| @syntax elab $ q ₉ $ => $ q9 $
+--| @syntax elab $ r ₁ $ => $ r1 $
+--| @syntax elab $ r ₂ $ => $ r2 $
+--| @syntax elab $ r ₃ $ => $ r3 $
+--| @syntax elab $ r ₄ $ => $ r4 $
+--| @syntax elab $ r ₅ $ => $ r5 $
+--| @syntax elab $ r ₆ $ => $ r6 $
+--| @syntax elab $ r ₇ $ => $ r7 $
+--| @syntax elab $ r ₈ $ => $ r8 $
+--| @syntax elab $ r ₉ $ => $ r9 $
+--| @syntax elab $ s ₁ $ => $ s1 $
+--| @syntax elab $ s ₂ $ => $ s2 $
+--| @syntax elab $ s ₃ $ => $ s3 $
+--| @syntax elab $ s ₄ $ => $ s4 $
+--| @syntax elab $ s ₅ $ => $ s5 $
+--| @syntax elab $ s ₆ $ => $ s6 $
+--| @syntax elab $ s ₇ $ => $ s7 $
+--| @syntax elab $ s ₈ $ => $ s8 $
+--| @syntax elab $ s ₉ $ => $ s9 $
+--| @syntax elab $ t ₁ $ => $ t1 $
+--| @syntax elab $ t ₂ $ => $ t2 $
+--| @syntax elab $ t ₃ $ => $ t3 $
+--| @syntax elab $ t ₄ $ => $ t4 $
+--| @syntax elab $ t ₅ $ => $ t5 $
+--| @syntax elab $ t ₆ $ => $ t6 $
+--| @syntax elab $ t ₇ $ => $ t7 $
+--| @syntax elab $ t ₈ $ => $ t8 $
+--| @syntax elab $ t ₉ $ => $ t9 $
+--| @syntax elab $ u ₁ $ => $ u1 $
+--| @syntax elab $ u ₂ $ => $ u2 $
+--| @syntax elab $ u ₃ $ => $ u3 $
+--| @syntax elab $ u ₄ $ => $ u4 $
+--| @syntax elab $ u ₅ $ => $ u5 $
+--| @syntax elab $ u ₆ $ => $ u6 $
+--| @syntax elab $ u ₇ $ => $ u7 $
+--| @syntax elab $ u ₈ $ => $ u8 $
+--| @syntax elab $ u ₉ $ => $ u9 $
+--| @syntax elab $ v ₁ $ => $ v1 $
+--| @syntax elab $ v ₂ $ => $ v2 $
+--| @syntax elab $ v ₃ $ => $ v3 $
+--| @syntax elab $ v ₄ $ => $ v4 $
+--| @syntax elab $ v ₅ $ => $ v5 $
+--| @syntax elab $ v ₆ $ => $ v6 $
+--| @syntax elab $ v ₇ $ => $ v7 $
+--| @syntax elab $ v ₈ $ => $ v8 $
+--| @syntax elab $ v ₉ $ => $ v9 $
+--| @syntax elab $ w ₁ $ => $ w1 $
+--| @syntax elab $ w ₂ $ => $ w2 $
+--| @syntax elab $ w ₃ $ => $ w3 $
+--| @syntax elab $ w ₄ $ => $ w4 $
+--| @syntax elab $ w ₅ $ => $ w5 $
+--| @syntax elab $ w ₆ $ => $ w6 $
+--| @syntax elab $ w ₇ $ => $ w7 $
+--| @syntax elab $ w ₈ $ => $ w8 $
+--| @syntax elab $ w ₉ $ => $ w9 $
+-- END generated subscripts
+--| @syntax brackets ( ) [ ]
+--| @syntax lint closed-sentences
+--| @syntax lint parenthesize-binary-only
+--| @syntax lint distinct-binders
+--| @syntax display drop-outer-parens
+-- The comma and the context join are right delimiters only: a chunk breaks
+-- before one, not after, which is MM0's reading and also the display
+-- printer's layout, `R(a, b)` and `A; B ⊢ C`. Every name is a delimiter, so
+-- `R(a,b)` still reads.
+delimiter $ ( ) [ ] { } $ $ ( ) [ ] { } , ; $;
+
+--| @syntax role sentence
+--| @syntax role tree.row
+provable sort wff;
+
+--| @vars x y z x1 y1 z1
+sort var;
+--| @vars a b c d e f g h i j k l m n o p q r s t u v w a1 a2 a3 a4 a5 a6 a7 a8 a9 b1 b2 b3 b4 b5 b6 b7 b8 b9 c1 c2 c3 c4 c5 c6 c7 c8 c9 d1 d2 d3 d4 d5 d6 d7 d8 d9 e1 e2 e3 e4 e5 e6 e7 e8 e9 f1 f2 f3 f4 f5 f6 f7 f8 f9 g1 g2 g3 g4 g5 g6 g7 g8 g9 h1 h2 h3 h4 h5 h6 h7 h8 h9 i1 i2 i3 i4 i5 i6 i7 i8 i9 j1 j2 j3 j4 j5 j6 j7 j8 j9 k1 k2 k3 k4 k5 k6 k7 k8 k9 l1 l2 l3 l4 l5 l6 l7 l8 l9 m1 m2 m3 m4 m5 m6 m7 m8 m9 n1 n2 n3 n4 n5 n6 n7 n8 n9 o1 o2 o3 o4 o5 o6 o7 o8 o9 p1 p2 p3 p4 p5 p6 p7 p8 p9 q1 q2 q3 q4 q5 q6 q7 q8 q9 r1 r2 r3 r4 r5 r6 r7 r8 r9 s1 s2 s3 s4 s5 s6 s7 s8 s9 t1 t2 t3 t4 t5 t6 t7 t8 t9 u1 u2 u3 u4 u5 u6 u7 u8 u9 v1 v2 v3 v4 v5 v6 v7 v8 v9 w1 w2 w3 w4 w5 w6 w7 w8 w9
+sort name;
+--| @syntax role individual
+sort tm;
+--| @syntax role argument-list
+sort seq;
+
+term v2t (x: var): tm;
+coercion v2t: var > tm;
+term n2t (a: name): tm;
+coercion n2t: name > tm;
+term t2s (te: tm): seq;
+coercion t2s: tm > seq;
+
+--| @syntax elided
+term snil: seq;
+--| @syntax juxtaposed
+term scomma (sq tq: seq): seq;
+infixl scomma: $,$ prec 10;
+
+term A (sq: seq): wff;
+term B (sq: seq): wff;
+term C (sq: seq): wff;
+term D (sq: seq): wff;
+term E (sq: seq): wff;
+term F (sq: seq): wff;
+term G (sq: seq): wff;
+term H (sq: seq): wff;
+term I (sq: seq): wff;
+term J (sq: seq): wff;
+term K (sq: seq): wff;
+term L (sq: seq): wff;
+term M (sq: seq): wff;
+term N (sq: seq): wff;
+term O (sq: seq): wff;
+term P (sq: seq): wff;
+term Q (sq: seq): wff;
+term R (sq: seq): wff;
+term S (sq: seq): wff;
+term T (sq: seq): wff;
+term U (sq: seq): wff;
+term V (sq: seq): wff;
+term W (sq: seq): wff;
+term X (sq: seq): wff;
+term Y (sq: seq): wff;
+term Z (sq: seq): wff;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+--| @syntax forbid mix
+term and (ph ps: wff): wff;
+infixr and: $/\$ prec 30;
+infixr and: $^$ prec 30;
+infixr and: $∧$ prec 30;
+infixr and: $&$ prec 30;
+
+--| @syntax role disjunction
+--| @syntax forbid mix
+term or (ph ps: wff): wff;
+infixr or: $\/$ prec 30;
+infixr or: $|$ prec 30;
+infixr or: $∨$ prec 30;
+
+--| @syntax role conditional
+--| @syntax forbid chain mix nest
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+infixr imp: $⊃$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix nest
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $↔$ prec 20;
+infixr iff: $≡$ prec 20;
+
+-- `Ax.` and `Ex.` for the ASCII typist, as in Magnus: `A` and `E` are
+-- predicate letters, and only the dot tells `Ax.Axx` apart from one.
+--| @syntax elab $ A ?x:var . $ => $ ∀ ?x $ input-only
+--| @syntax elab $ E ?x:var . $ => $ ∃ ?x $ input-only
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $∃$ prec 40;
+
+--| @syntax role identity
+term ideq (te ue: tm): wff;
+infixl ideq: $=$ prec 50;
+
+--| @syntax role inequality
+def neq (te ue: tm): wff = $ ¬ (te = ue) $;
+infixl neq: $≠$ prec 50;
+
+-- ===== The tree system (gh #46) =====
+--
+-- A tree is a derivation of `closes Γ`, "the branch whose rows are Γ
+-- closes", from the bottom up: a closed leaf is an axiom, a step derives its
+-- branch from its children's, and an open leaf is a hypothesis of the theorem
+-- the tree proves. The truth-tree exercise writes the derivation
+-- (`exercises/truth-tree/aufbau/emit.ts`); the engine checks it.
+--
+-- A branch is a context: unordered, but not idempotent, so a row written
+-- twice is on the branch twice. That keeps a step exact: the rows it writes
+-- are the rows its rule writes, and one already on the branch cannot stand in
+-- for one missing, or hide one extra. A step is two lines, after Rudolf
+-- (Carnap's old tree widget, which checked trees as sequents):
+--
+--   focus Γ at Δ — the branch Γ closes, by a step on its rows Δ
+--   closes Γ     — by `unfocus`, which also checks that Δ is on Γ
+--
+-- `focus` names the cited rows apart from the rest, so a rule develops the
+-- rows the student cited and no others. Δ is itself a branch, so two cited
+-- rows match a rule's two in either order. The rules keep the developed row:
+-- the premise is `Γ ; rows written`, and Γ still holds it, so a branch may
+-- close on a row it has developed, as the book allows.
+--
+-- Rule names are the book's margin labels, through `@syntax alias`. A rule
+-- that splits comes as two axioms, one per order of its branches, the alias
+-- on the second with a `@fallback` onto the first, so the student may write
+-- the branches either way round.
+
+provable sort judgement;
+--| @syntax role tree.branch
+sort ctx;
+
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp _
+term join (ga de: ctx): ctx;
+infixl join: $;$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+
+-- Substitution, pushed through the syntax so an instance computes.
+term sb_t {x: var} (te: tm x) (ue: tm x): tm;
+notation sb_t {x: var} (te: tm x) (ue: tm x): tm =
+  ($tsub$:41) x ($/$:0) te ue;
+term sb_s {x: var} (te: tm x) (sq: seq x): seq;
+notation sb_s {x: var} (te: tm x) (sq: seq x): seq =
+  ($subst$:41) x ($/$:0) te sq;
+term sb_f {x: var} (te: tm x) (ph: wff x): wff;
+notation sb_f {x: var} (te: tm x) (ph: wff x): wff =
+  (${$:41) x ($/$:0) te ($}$:0) ph;
+
+-- The equational layer: everything lands in `judgement`.
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term teq (te ue: tm): judgement;
+infixl teq: $≐$ prec 1;
+term sqeq (sq tq: seq): judgement;
+infixl sqeq: $≗$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+--| @relation tm teq teq_refl teq_trans teq_sym _
+axiom teq_refl (te: tm): $ te ≐ te $;
+axiom teq_trans (te ue ve: tm): $ te ≐ ue $ > $ ue ≐ ve $ > $ te ≐ ve $;
+axiom teq_sym (te ue: tm): $ te ≐ ue $ > $ ue ≐ te $;
+--| @relation seq sqeq sqeq_refl sqeq_trans sqeq_sym _
+axiom sqeq_refl (sq: seq): $ sq ≗ sq $;
+axiom sqeq_trans (sq tq uq: seq): $ sq ≗ tq $ > $ tq ≗ uq $ > $ sq ≗ uq $;
+axiom sqeq_sym (sq tq: seq): $ sq ≗ tq $ > $ tq ≗ sq $;
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ctx_eq ga ga $;
+axiom ctx_trans (ga de si: ctx): $ ctx_eq ga de $ > $ ctx_eq de si $ > $ ctx_eq ga si $;
+axiom ctx_sym (ga de: ctx): $ ctx_eq ga de $ > $ ctx_eq de ga $;
+axiom ctx_assoc (ga de si: ctx): $ ctx_eq ((ga ; de) ; si) (ga ; (de ; si)) $;
+axiom ctx_comm (ga de: ctx): $ ctx_eq (ga ; de) (de ; ga) $;
+axiom ctx_unit (ga: ctx): $ ctx_eq (_ ; ga) ga $;
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx): $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ ctx_eq (ga ; si) (de ; ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ ctx_eq (hyp ph) (hyp ps) $;
+--| @congr
+axiom scomma_congr (sq tq uq vq: seq): $ sq ≗ tq $ > $ uq ≗ vq $ > $ (sq , uq) ≗ (tq , vq) $;
+--| @congr
+axiom t2s_congr (te ue: tm): $ te ≐ ue $ > $ (t2s te) ≗ (t2s ue) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ¬ ph ⟺ ¬ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff): $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∧ ch) ⟺ (ps ∧ th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff): $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff): $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff): $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+--| @congr
+axiom ideq_congr (te ue ve we: tm): $ te ≐ ue $ > $ ve ≐ we $ > $ (te = ve) ⟺ (ue = we) $;
+--| @congr
+axiom neq_congr (te ue ve we: tm): $ te ≐ ue $ > $ ve ≐ we $ > $ (te ≠ ve) ⟺ (ue ≠ we) $;
+--| @congr
+axiom all_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∀ x ph ⟺ ∀ x ps $;
+--| @congr
+axiom ex_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∃ x ph ⟺ ∃ x ps $;
+--| @congr
+axiom A_congr (sq tq: seq): $ sq ≗ tq $ > $ A sq ⟺ A tq $;
+--| @congr
+axiom B_congr (sq tq: seq): $ sq ≗ tq $ > $ B sq ⟺ B tq $;
+--| @congr
+axiom C_congr (sq tq: seq): $ sq ≗ tq $ > $ C sq ⟺ C tq $;
+--| @congr
+axiom D_congr (sq tq: seq): $ sq ≗ tq $ > $ D sq ⟺ D tq $;
+--| @congr
+axiom E_congr (sq tq: seq): $ sq ≗ tq $ > $ E sq ⟺ E tq $;
+--| @congr
+axiom F_congr (sq tq: seq): $ sq ≗ tq $ > $ F sq ⟺ F tq $;
+--| @congr
+axiom G_congr (sq tq: seq): $ sq ≗ tq $ > $ G sq ⟺ G tq $;
+--| @congr
+axiom H_congr (sq tq: seq): $ sq ≗ tq $ > $ H sq ⟺ H tq $;
+--| @congr
+axiom I_congr (sq tq: seq): $ sq ≗ tq $ > $ I sq ⟺ I tq $;
+--| @congr
+axiom J_congr (sq tq: seq): $ sq ≗ tq $ > $ J sq ⟺ J tq $;
+--| @congr
+axiom K_congr (sq tq: seq): $ sq ≗ tq $ > $ K sq ⟺ K tq $;
+--| @congr
+axiom L_congr (sq tq: seq): $ sq ≗ tq $ > $ L sq ⟺ L tq $;
+--| @congr
+axiom M_congr (sq tq: seq): $ sq ≗ tq $ > $ M sq ⟺ M tq $;
+--| @congr
+axiom N_congr (sq tq: seq): $ sq ≗ tq $ > $ N sq ⟺ N tq $;
+--| @congr
+axiom O_congr (sq tq: seq): $ sq ≗ tq $ > $ O sq ⟺ O tq $;
+--| @congr
+axiom P_congr (sq tq: seq): $ sq ≗ tq $ > $ P sq ⟺ P tq $;
+--| @congr
+axiom Q_congr (sq tq: seq): $ sq ≗ tq $ > $ Q sq ⟺ Q tq $;
+--| @congr
+axiom R_congr (sq tq: seq): $ sq ≗ tq $ > $ R sq ⟺ R tq $;
+--| @congr
+axiom S_congr (sq tq: seq): $ sq ≗ tq $ > $ S sq ⟺ S tq $;
+--| @congr
+axiom T_congr (sq tq: seq): $ sq ≗ tq $ > $ T sq ⟺ T tq $;
+--| @congr
+axiom U_congr (sq tq: seq): $ sq ≗ tq $ > $ U sq ⟺ U tq $;
+--| @congr
+axiom V_congr (sq tq: seq): $ sq ≗ tq $ > $ V sq ⟺ V tq $;
+--| @congr
+axiom W_congr (sq tq: seq): $ sq ≗ tq $ > $ W sq ⟺ W tq $;
+--| @congr
+axiom X_congr (sq tq: seq): $ sq ≗ tq $ > $ X sq ⟺ X tq $;
+--| @congr
+axiom Y_congr (sq tq: seq): $ sq ≗ tq $ > $ Y sq ⟺ Y tq $;
+--| @congr
+axiom Z_congr (sq tq: seq): $ sq ≗ tq $ > $ Z sq ⟺ Z tq $;
+-- The substitutions need congruences too: normalizing one substitution nested
+-- inside another rewrites inside the outer one.
+--| @congr
+axiom sb_t_congr {x: var} (te ue: tm x) (se ve: tm x):
+  $ te ≐ ue $ > $ se ≐ ve $ > $ (tsub x / te se) ≐ (tsub x / ue ve) $;
+--| @congr
+axiom sb_s_congr {x: var} (te ue: tm x) (sq tq: seq x):
+  $ te ≐ ue $ > $ sq ≗ tq $ > $ (subst x / te sq) ≗ (subst x / ue tq) $;
+--| @congr
+axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
+  $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
+
+--| @alpha x y
+axiom all_alpha {x y: var} (ph: wff x): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
+--| @alpha x y
+axiom ex_alpha {x y: var} (ph: wff x): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
+
+--| @rewrite
+axiom sb_f_not {x: var} (te: tm x) (ph: wff x): $ {x / te} (¬ ph) ⟺ ¬ ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_and {x: var} (te: tm x) (ph ps: wff x): $ {x / te} (ph ∧ ps) ⟺ ({x / te} ph ∧ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_or {x: var} (te: tm x) (ph ps: wff x): $ {x / te} (ph ∨ ps) ⟺ ({x / te} ph ∨ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_imp {x: var} (te: tm x) (ph ps: wff x): $ {x / te} (ph → ps) ⟺ ({x / te} ph → {x / te} ps) $;
+--| @rewrite
+axiom sb_f_iff {x: var} (te: tm x) (ph ps: wff x): $ {x / te} (ph ↔ ps) ⟺ ({x / te} ph ↔ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_ideq {x: var} (te: tm x) (ue ve: tm x): $ {x / te} (ue = ve) ⟺ ((tsub x / te ue) = (tsub x / te ve)) $;
+-- `≠` is a def, which matching sees through but normalization does not: it
+-- keys on the head constructor, and a def is one, so `≠` needs its own
+-- substitution and congruence rules (`neq_congr`). Both hold by unfolding.
+--| @rewrite
+axiom sb_f_neq {x: var} (te: tm x) (ue ve: tm x): $ {x / te} (ue ≠ ve) ⟺ ((tsub x / te ue) ≠ (tsub x / te ve)) $;
+--| @rewrite
+axiom sb_f_all {x y: var} (te: tm x) (ph: wff x y): $ {x / te} (∀ y ph) ⟺ ∀ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_ex {x y: var} (te: tm x) (ph: wff x y): $ {x / te} (∃ y ph) ⟺ ∃ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_id {x: var} (ph: wff x): $ {x / x} ph ⟺ ph $;
+--| @rewrite
+axiom sb_f_irrel {x: var} (te: tm x) (ph: wff): $ {x / te} ph ⟺ ph $;
+--| @rewrite
+axiom sb_f_A {x: var} (te: tm x) (sq: seq x): $ {x / te} (A sq) ⟺ A (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_B {x: var} (te: tm x) (sq: seq x): $ {x / te} (B sq) ⟺ B (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_C {x: var} (te: tm x) (sq: seq x): $ {x / te} (C sq) ⟺ C (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_D {x: var} (te: tm x) (sq: seq x): $ {x / te} (D sq) ⟺ D (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_E {x: var} (te: tm x) (sq: seq x): $ {x / te} (E sq) ⟺ E (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_F {x: var} (te: tm x) (sq: seq x): $ {x / te} (F sq) ⟺ F (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_G {x: var} (te: tm x) (sq: seq x): $ {x / te} (G sq) ⟺ G (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_H {x: var} (te: tm x) (sq: seq x): $ {x / te} (H sq) ⟺ H (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_I {x: var} (te: tm x) (sq: seq x): $ {x / te} (I sq) ⟺ I (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_J {x: var} (te: tm x) (sq: seq x): $ {x / te} (J sq) ⟺ J (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_K {x: var} (te: tm x) (sq: seq x): $ {x / te} (K sq) ⟺ K (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_L {x: var} (te: tm x) (sq: seq x): $ {x / te} (L sq) ⟺ L (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_M {x: var} (te: tm x) (sq: seq x): $ {x / te} (M sq) ⟺ M (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_N {x: var} (te: tm x) (sq: seq x): $ {x / te} (N sq) ⟺ N (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_O {x: var} (te: tm x) (sq: seq x): $ {x / te} (O sq) ⟺ O (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_P {x: var} (te: tm x) (sq: seq x): $ {x / te} (P sq) ⟺ P (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_Q {x: var} (te: tm x) (sq: seq x): $ {x / te} (Q sq) ⟺ Q (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_R {x: var} (te: tm x) (sq: seq x): $ {x / te} (R sq) ⟺ R (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_S {x: var} (te: tm x) (sq: seq x): $ {x / te} (S sq) ⟺ S (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_T {x: var} (te: tm x) (sq: seq x): $ {x / te} (T sq) ⟺ T (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_U {x: var} (te: tm x) (sq: seq x): $ {x / te} (U sq) ⟺ U (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_V {x: var} (te: tm x) (sq: seq x): $ {x / te} (V sq) ⟺ V (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_W {x: var} (te: tm x) (sq: seq x): $ {x / te} (W sq) ⟺ W (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_X {x: var} (te: tm x) (sq: seq x): $ {x / te} (X sq) ⟺ X (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_Y {x: var} (te: tm x) (sq: seq x): $ {x / te} (Y sq) ⟺ Y (subst x / te sq) $;
+--| @rewrite
+axiom sb_f_Z {x: var} (te: tm x) (sq: seq x): $ {x / te} (Z sq) ⟺ Z (subst x / te sq) $;
+--| @rewrite
+axiom sb_s_comma {x: var} (te: tm x) (sq tq: seq x): $ (subst x / te (sq , tq)) ≗ ((subst x / te sq) , (subst x / te tq)) $;
+--| @rewrite
+axiom sb_s_t2s {x: var} (te: tm x) (ue: tm x): $ (subst x / te (t2s ue)) ≗ (t2s (tsub x / te ue)) $;
+--| @rewrite
+axiom sb_t_var {x: var} (te: tm x): $ (tsub x / te x) ≐ te $;
+--| @rewrite
+axiom sb_t_irrel {x: var} (te: tm x) (ue: tm): $ (tsub x / te ue) ≐ ue $;

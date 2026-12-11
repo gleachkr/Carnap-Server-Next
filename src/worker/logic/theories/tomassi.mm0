@@ -1,0 +1,6 @@
+-- Tomassi's system: its header, the text the Lemmon-style systems share,
+-- identity, and its rules.
+import "/theories/lemmon/tomassi-head.mm0";
+import "/theories/lemmon/core.mm0";
+import "/theories/lemmon/identity.mm0";
+import "/theories/lemmon/tomassi-rules.mm0";

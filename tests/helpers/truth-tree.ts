@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import type { LoadedCompiler } from "@aufbau/compiler";
 import { readCompileResult } from "../../src/client/proof-compiler";
 import { compileCarnapMarkdown } from "../../src/worker/application/content/compiler";
+import { mm0Meaning } from "../../src/worker/application/content/mm0-text";
 import type { ExerciseManifestItem } from "../../src/worker/domain/content";
 import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
 import { withSystemText } from "../../src/worker/exercise-kit/systems/join";
@@ -112,9 +113,10 @@ export function problems(report: TreeReport): string[] {
 }
 
 /**
- * The text of a built-in theory file from `start` up to `end`, both of which
- * it must have: for the theories whose headers say they share a part with
- * another word for word.
+ * What a built-in theory says from `start` up to `end`, both of which it must
+ * have: for the theories whose headers say they share a part with another word
+ * for word. Its meaning, comments aside, since a theory in parts has each
+ * part's own header inside the stretch.
  */
 export function section(file: string, start: string, end: string): string {
   const text = theorySourceByFileName(file) ?? "";
@@ -124,7 +126,7 @@ export function section(file: string, start: string, end: string): string {
   expect(from).toBeGreaterThanOrEqual(0);
   expect(to).toBeGreaterThan(from);
 
-  return text.slice(from, to);
+  return mm0Meaning(text.slice(from, to));
 }
 
 /**

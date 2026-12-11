@@ -1,5 +1,5 @@
 /**
- * Write the subscripted names of `forallx-ubc.mm0`, `a1`…`w9`, with the
+ * Write the subscripted names of `forallx-ubc/language.mm0`, `a1`…`w9`, with the
  * delimiters and the elab rules that read and print them as `a₁`…`w₉`.
  *
  * The book lets any letter take a numeric subscript. An MM0 signature is a
@@ -18,7 +18,7 @@
  */
 
 const FILE = new URL(
-  "../src/worker/logic/theories/forallx-ubc.mm0",
+  "../src/worker/logic/theories/forallx-ubc/language.mm0",
   import.meta.url,
 );
 
@@ -56,7 +56,9 @@ function regenerate(source: string): string {
   const end = source.indexOf(END);
 
   if (start < 0 || end < start) {
-    throw new Error("forallx-ubc.mm0 has no generated-subscripts block");
+    throw new Error(
+      "forallx-ubc/language.mm0 has no generated-subscripts block",
+    );
   }
 
   return (
@@ -72,11 +74,11 @@ const next = regenerate(source);
 if (process.argv.includes("--check")) {
   if (next !== source) {
     console.error(
-      "forallx-ubc.mm0 is stale: run bun scripts/forallx-ubc-lexicon.ts",
+      "forallx-ubc/language.mm0 is stale: run bun scripts/forallx-ubc-lexicon.ts",
     );
     process.exit(1);
   }
 } else if (next !== source) {
   await Bun.write(FILE, next);
-  console.log("forallx-ubc.mm0: subscripted lexicon rewritten");
+  console.log("forallx-ubc/language.mm0: subscripted lexicon rewritten");
 }

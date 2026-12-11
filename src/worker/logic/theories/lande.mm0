@@ -1,0 +1,10 @@
+-- Lande's system: its header, the text the Lemmon-style systems share, the
+-- predicate letters A and E, identity, rewriting inside a sentence, and its
+-- rules.
+import "/theories/lemmon/lande-head.mm0";
+import "/theories/lemmon/core.mm0";
+import "/theories/lemmon/letters-ae.mm0";
+import "/theories/lemmon/identity.mm0";
+import "/theories/lemmon/rewriting.mm0";
+import "/theories/lemmon/rewriting-quantifiers.mm0";
+import "/theories/lemmon/lande-rules.mm0";

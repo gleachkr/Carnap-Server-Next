@@ -1,0 +1,4 @@
+-- The Open Logic Project's tableaux for T: K's, with the rules for a reflexive
+-- accessibility relation.
+import "/theories/open-logic-modal-k.mm0";
+import "/theories/open-logic-modal/t.mm0";
