@@ -1158,6 +1158,11 @@ table.sticky-lead > tbody > tr > td:first-child .small {
    travel with its cell. */
 .table-scroll:has(> table.sticky-lead) {
   margin-inline: calc(-1 * var(--sticky-overhang));
+  /* A link or a bar that takes the keyboard's focus scrolls into view, but
+     one under the columns that stay put counts as in view already. So the
+     edge it is scrolled to is past them: the first's width, and room for the
+     second, which is as wide as what it holds. */
+  scroll-padding-inline-start: calc(var(--sticky-lead-width) + 7rem);
 }
 
 table.sticky-lead {
