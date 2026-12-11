@@ -129,7 +129,8 @@ omits them, their values depend on the assignment:
 correct, and exercises that check themselves in the browser keep Submit
 unavailable until their correctness mark shows a check (see
 [Submit follows the correctness mark](./exercise-runtime-api.md#submit-follows-the-correctness-mark)).
-Free responses are always recorded because they await manual grading.
+Free responses are always recorded because they await manual grading, unless
+they give credit on submission.
 Readings and previews record nothing regardless of these attributes.
 
 `feedback` controls the displayed verdict and detail. An explicit value always

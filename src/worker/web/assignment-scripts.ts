@@ -241,8 +241,8 @@ ${readStringsPrelude(EXERCISE_UI_STRINGS_ATTRIBUTE)}
     if (encodedAnswer.length > 0) {
       answerData = JSON.parse(encodedAnswer);
     } else if (data.has("text")) {
-      // Free-response and short-answer have no enhancing element yet, so their
-      // native text field is read directly until they produce answerData too.
+      // The text types have no enhancing element, so their native field is
+      // read directly.
       answerData = { text: String(data.get("text") || "") };
     } else {
       throw new Error(

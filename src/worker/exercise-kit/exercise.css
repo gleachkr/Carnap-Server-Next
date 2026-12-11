@@ -2,7 +2,7 @@
  * The kit's stylesheet: the chrome every exercise shares on the page — the
  * prompt, the status and rubric lines, the action bar `exercise-kit/actions.ts`
  * emits, the correctness mark `exercise-kit/correctness-mark.ts` defines, the
- * two text kinds' native fields, and the load-failure notice. Served inside
+ * text kinds' native fields, and the load-failure notice. Served inside
  * the content layer by `web/styles.ts`, after the exercise-group block: this
  * file restyles `.exercise-prompt`, which that block declares.
  *
@@ -247,7 +247,7 @@
   margin-top: 0.6rem;
 }
 
-/* The two text kinds answer in a native field in the light DOM. It takes the
+/* The text kinds answer in a native field in the light DOM. It takes the
    page's `input`/`textarea` rule for its shape and reads the exercise tokens
    for its colours, so a field in a free-response exercise and a field inside
    the model widget's shadow root answer to the same declaration. */

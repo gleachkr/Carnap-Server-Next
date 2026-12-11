@@ -183,6 +183,19 @@ restriction, and give an argument that would be provable without it but is not
 valid.
 :::
 
+With \`give-credit="onSubmission"\`, any answer that is not blank earns full
+points without waiting for a grader, who can still change the score.
+
+\`\`\`md
+:::free-response{id="fr_hardest" title="What was hardest" give-credit="onSubmission"}
+Which rule on this page did you find hardest to get used to?
+:::
+\`\`\`
+
+:::free-response{id="fr_hardest" title="What was hardest" give-credit="onSubmission"}
+Which rule on this page did you find hardest to get used to?
+:::
+
 ## 5. Truth tables
 
 Formulas are list items; one bullet may hold several comma-separated formulas,
@@ -1007,6 +1020,24 @@ Symbolize, with \`L(x,y)\` for *x* likes *y*: someone is liked by everyone.
 - EyAxL(x,y)
 ::::
 :::::
+
+## 26. Numerical answers
+
+A \`numerical\` question compares numbers rather than text, so \`0.25\`,
+\`1/4\` and \`2/8\` are one answer. The optional \`tolerance\` says how far off
+an answer may be, for a number that does not come out even.
+
+\`\`\`md
+:::numerical{id="nm_third" title="What are the odds" answer="1/3" tolerance="0.01"}
+A row of the truth table of \`P → Q\` on which it is true is picked at random.
+What is the probability that \`Q\` is false on it?
+:::
+\`\`\`
+
+:::numerical{id="nm_third" title="What are the odds" answer="1/3" tolerance="0.01"}
+A row of the truth table of \`P → Q\` on which it is true is picked at random.
+What is the probability that \`Q\` is false on it?
+:::
 
 ## What else the format does
 

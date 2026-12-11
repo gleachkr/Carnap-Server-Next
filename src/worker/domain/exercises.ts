@@ -221,9 +221,9 @@ export interface ComponentRegistryMetadata {
   /**
    * Whether a client bundle exists at `/assets/components/<assetId>.js`. False
    * for the types whose answering UI is an ordinary server-rendered form field
-   * (short answer, free response): they need no element to become usable, and
-   * asking the loader for a bundle that was never built only earns a 404 in the
-   * console. The asset id still identifies the server renderer.
+   * (short answer, free response, numerical): they need no element to become
+   * usable, and asking the loader for a bundle that was never built only earns a
+   * 404 in the console. The asset id still identifies the server renderer.
    *
    * A type's metadata constant doubles as its {@link ExerciseRenderSpec}, so this
    * flag rides along into compiled artifacts. The registry is the authority:

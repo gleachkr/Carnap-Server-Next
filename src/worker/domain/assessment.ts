@@ -236,7 +236,7 @@ export function storedPointsDrift(
  * full marks, so a full-credit automatic score drops off the review queue; a
  * manual evaluation means an instructor has already signed off. Everything
  * else wants a human's eye: partial or zero autograded credit, and
- * manually graded kinds (free response) that have no evaluation yet.
+ * manually graded work (a free response) that has no evaluation yet.
  */
 export function submissionNeedsReview(
   evaluation: Pick<

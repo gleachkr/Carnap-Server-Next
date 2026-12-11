@@ -783,9 +783,9 @@ function exerciseHydration(
 /**
  * The action bar for one exercise, resolved for the viewer.
  *
- * `slotted` is what projects the bar into an element's shadow card. The two text
+ * `slotted` is what projects the bar into an element's shadow card. The text
  * kinds have no card to project into, so theirs sits in the light DOM beside the
- * fields — the same row, in the same place, either way.
+ * field — the same row, in the same place, either way.
  */
 function exerciseActions(
   submission: InlineSubmissionContext,
@@ -863,7 +863,7 @@ const ExerciseFormShell: FC<{
  * `tests/exercise-contract.test.ts` checks that every type puts the bar it is
  * given inside what it renders.
  *
- * The two text types have no element: they render a native field the runtime
+ * The text types have no element: they render a native field the runtime
  * reads directly, and their bar sits beside it in the light DOM, unslotted —
  * there is no shadow card to project into. Which is `slotted` below: the one
  * thing the form knows about a type's shape, and the same thing the type's own

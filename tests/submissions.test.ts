@@ -951,6 +951,69 @@ Explain the proof.
     });
   });
 
+  test("a free response that gives credit on submission needs no review", async () => {
+    await withStorage(async (_storage, env) => {
+      const instructor = await login(env, "credit-teacher@example.test");
+      const student = await login(env, "credit-student@example.test");
+      const courseId = await createCourse(env, instructor);
+      const revisionId = await createRevision(
+        env,
+        instructor,
+        `::::free-response{#essay_1 points="5" give-credit="onSubmission"}
+What was hardest?
+::::`,
+      );
+
+      await enrollStudent(env, instructor, student, courseId);
+
+      const assignment = await createPublishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+      );
+      const attemptId = await beginAttempt(
+        env,
+        student,
+        courseId,
+        assignment.id,
+      );
+      const submit = async (text: string) =>
+        submitAnswer(
+          env,
+          student,
+          courseId,
+          assignment.id,
+          attemptId,
+          freeResponseAnswer(text),
+        );
+      const blank = await submit("  ");
+
+      expect(await blank.json()).toMatchObject({ recorded: false });
+
+      const response = await submit("The quantifiers.");
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({
+        evaluation: { maxScore: 5, score: 5 },
+        recorded: true,
+      });
+
+      const queue = (await (
+        await appRequest(
+          createTestApp(),
+          `/courses/${courseId}/instructor/assignments/${assignment.id}/submissions`,
+          { headers: { Cookie: instructor.cookieHeader } },
+          env,
+        )
+      ).json()) as InstructorReviewSubmissionsResponse;
+
+      expect(queue.submissions.map((entry) => entry.needsReview)).toEqual([
+        false,
+      ]);
+    });
+  });
+
   test("idempotency keys prevent duplicate submissions", async () => {
     await withStorage(async ({ db }, env) => {
       const instructor = await login(env, "idem-teacher@example.test");

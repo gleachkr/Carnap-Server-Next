@@ -1158,8 +1158,7 @@ msgstr "An MM0 file must declare something."
 msgid "Another Carnap account already uses that address."
 msgstr "Another Carnap account already uses that address."
 
-#: src/worker/exercises/free-response/read-only-view.ts
-#: src/worker/exercises/short-answer/read-only-view.ts
+#: src/worker/exercise-kit/text-exercise.ts
 #: src/worker/exercises/translation/assessment.ts
 msgid "Answer"
 msgstr "Answer"
@@ -4354,6 +4353,10 @@ msgstr "Nothing to preview yet"
 msgid "now worth {points}"
 msgstr "now worth {points}"
 
+#: src/worker/exercises/numerical/types.ts
+msgid "Numerical question"
+msgstr "Numerical question"
+
 #: src/worker/web/admin-lti.tsx
 msgid "OAuth2 audience"
 msgstr "OAuth2 audience"
@@ -5966,6 +5969,10 @@ msgstr "The address had been changed shortly before this as well. The link to un
 msgid "The answer is invalid."
 msgstr "The answer is invalid."
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The answer must be a number, such as 3, 0.5 or 2/3."
+msgstr "The answer must be a number, such as 3, 0.5 or 2/3."
+
 #: src/worker/application/lti.ts
 msgid "The assignment was not found in this course."
 msgstr "The assignment was not found in this course."
@@ -6140,6 +6147,10 @@ msgstr "The form could not be read. Reload the page and try again."
 #: src/worker/exercises/world/strings.ts
 msgid "The game"
 msgstr "The game"
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The give-credit attribute must be onSubmission."
+msgstr "The give-credit attribute must be onSubmission."
 
 #. Said of a Fitch or Prawitz proof exercise. {turnstile} is the symbol the author types, such as ⊢.
 #: src/worker/application/content/diagnostic-strings.ts
@@ -6579,6 +6590,10 @@ msgstr "The system has no @relation on the sort “{sort}”, which Carnap needs
 #: src/worker/exercises/world/strings.ts
 msgid "The table lists every block and can do everything the board does."
 msgstr "The table lists every block and can do everything the board does."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The tolerance must be a number that is not negative, such as 0.01."
+msgstr "The tolerance must be a number that is not negative, such as 0.01."
 
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "The tree is complete."
@@ -7299,6 +7314,10 @@ msgstr "Two objects stand on column {col}, row {row}."
 #: src/worker/web/student-course.tsx
 msgid "Type"
 msgstr "Type"
+
+#: src/worker/exercises/numerical/types.ts
+msgid "Type a number, such as 3, 0.5 or 2/3."
+msgstr "Type a number, such as 3, 0.5 or 2/3."
 
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Type row numbers, such as 3."

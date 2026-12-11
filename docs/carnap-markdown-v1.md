@@ -13,8 +13,9 @@ This reference follows the compiler in
 - [Random blocks](#random-blocks)
 - [Recording and feedback](#recording-and-feedback)
 - [Multiple choice](#multiple-choice-directive),
-  [free response](#free-response-directive), and
-  [short answer](#short-answer-directive)
+  [free response](#free-response-directive),
+  [short answer](#short-answer-directive), and
+  [numerical](#numerical-directive) questions
 - [Truth tables](#truth-table-directive), [models](#model-directive),
   [translation](#translation-directive), [worlds](#world-directive),
   [truth trees](#truth-tree-directive), and
@@ -264,6 +265,7 @@ The exercise directives are:
 - `multiple-choice`
 - `free-response`
 - `short-answer`
+- `numerical`
 - `truth-table`
 - `model`
 - `translation`
@@ -421,8 +423,10 @@ compiles to `full` when it says nothing (see
 answers. `exam="false"` records automatically evaluated work only when fully
 correct; other answers are checked and the student is asked to try again.
 
-Free response always records because it has no automatic evaluator. Readings
-and previews never record answers, regardless of the attribute.
+Free response always records because it has no automatic evaluator, unless it
+[gives credit on submission](#credit-on-submission), when a blank answer is
+not recorded. Readings and previews never record answers, regardless of the
+attribute.
 
 Leaving `exam` out is not equivalent to explicitly setting it to `false`:
 on a graded assignment with unreleased grades, omission means `true`.
@@ -537,6 +541,22 @@ without an automatic evaluation. An instructor can grade them later.
 `exam` has no effect on recording for this type. Numeric results still
 require grade release and a feedback setting other than `none`.
 
+### Credit on submission
+
+`give-credit="onSubmission"` gives full points for any answer that is not
+blank:
+
+```md
+::::free-response{id="reflect" points="2" give-credit="onSubmission"}
+What did you find hardest this week?
+::::
+```
+
+Such answers are graded automatically, so they do not wait for review and
+`exam` applies to them: outside an exam a blank answer is not recorded. An
+instructor can still change an answer's score. `onSubmission` is the only
+value, and the spelling is the original Carnap's.
+
 ## Short-answer directive
 
 Use short answer for automatically matched text:
@@ -560,6 +580,34 @@ Matching trims the submitted text and is case-insensitive by default.
 manifest data, not part of the student document.
 
 The resolved `exam` setting controls whether incorrect answers are recorded.
+
+## Numerical directive
+
+Use a numerical question when the answer is a number:
+
+```md
+::::numerical{id="odds" answer="1/3" tolerance="0.01" points="2"}
+What is the probability of drawing a red marble?
+::::
+```
+
+Students can type a whole number, a decimal, or a fraction of whole numbers,
+and it is the number that is compared, not the text: `0.5`, `.50`, `1/2` and
+`2/4` are all the same answer. `answer` is written the same way.
+
+`tolerance` is how far from `answer` a student's number may be and still be
+correct, the limit included. Without it only the exact number is correct, so
+where `answer="1/3"` a student who types `0.33` is wrong. A question whose
+answer does not come out even should give a tolerance, or ask for a fraction.
+
+A student whose pages are in a language that writes decimals with a comma,
+such as German, can type `0,5` as well as `0.5`. In English only the point is
+accepted. `answer` and `tolerance` always take a point.
+
+Text that is not a number cannot be submitted: the student is told to type
+one. The answer and tolerance are private manifest data, not part of the
+student document. The resolved `exam` setting controls whether incorrect
+answers are recorded.
 
 ## Truth-table directive
 

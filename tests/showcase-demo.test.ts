@@ -50,6 +50,7 @@ describe("showcase demo lesson", () => {
       "mc_which",
       "sa_exelim",
       "fr_eigen",
+      "fr_hardest",
       "tt_demorgan",
       "tt_affirming",
       "tt_row",
@@ -79,6 +80,7 @@ describe("showcase demo lesson", () => {
       "pf_goldfarb",
       "rnd_everyone",
       "rnd_someone",
+      "nm_third",
     ]);
 
     // "Every" is the registry's every, so that a type registered after this
@@ -113,7 +115,7 @@ describe("showcase demo lesson", () => {
     const exercises = compiled.artifact.document.nodes.filter(
       (node) => node.kind === "exercise",
     );
-    expect(exercises).toHaveLength(33);
+    expect(exercises).toHaveLength(35);
   });
 
   test("the closing Fitch exercise is left for the student to finish", async () => {

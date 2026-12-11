@@ -156,6 +156,20 @@ export function buildDiagnosticStrings(i18n: Translator) {
       "A short-answer exercise requires answer or answers.",
     ),
 
+    // Free response.
+    "The give-credit attribute must be onSubmission.": i18n.t(
+      "The give-credit attribute must be onSubmission.",
+    ),
+
+    // Numerical.
+    "The answer must be a number, such as 3, 0.5 or 2/3.": i18n.t(
+      "The answer must be a number, such as 3, 0.5 or 2/3.",
+    ),
+    "The tolerance must be a number that is not negative, such as 0.01.":
+      i18n.t(
+        "The tolerance must be a number that is not negative, such as 0.01.",
+      ),
+
     // Truth tables, including the formula parser they share with grading.
     "A given cell must be T, F, or '.'.": i18n.t(
       "A given cell must be T, F, or '.'.",

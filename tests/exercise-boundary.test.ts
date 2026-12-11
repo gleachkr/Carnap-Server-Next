@@ -159,7 +159,7 @@ describe("the exercise import boundary", () => {
         edge.target !== `${EXERCISES}/${typeFolder(edge.target)}`,
     );
 
-    expect(glue.length).toBe(16);
+    expect(glue.length).toBe(17);
     expect(
       describeEdges(reaching),
       "the root is reading past a type's index.ts — whatever it wants belongs on that type's ExerciseType object",

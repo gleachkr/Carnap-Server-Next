@@ -10,15 +10,14 @@ import type {
 } from "../../domain/content";
 import type { JsonValue } from "../../domain/json";
 import {
-  diagnostic,
   isObject,
   isStringArray,
-  isTextAnswerData,
-  normalizeText,
+  normalizeTextAnswer,
+  recordedText,
   textAnswerReview,
 } from "../../exercise-kit/assessment";
 import type { ExerciseAssessment } from "../../exercise-kit/type";
-import type { ShortAnswerAnswerData, ShortAnswerPrivateData } from "./types";
+import type { ShortAnswerPrivateData } from "./types";
 import {
   SHORT_ANSWER_ANSWER_KIND,
   SHORT_ANSWER_SCHEMA_VERSION,
@@ -39,68 +38,16 @@ function isShortAnswerPrivateData(
   );
 }
 
-function shortAnswerAnswerData(
-  answer: NormalizedAnswer,
-): ShortAnswerAnswerData {
-  return answer.data as unknown as ShortAnswerAnswerData;
-}
-
 export const SHORT_ANSWER_ASSESSMENT = {
   normalizeAnswer(envelope: AnswerEnvelope): AnswerNormalizationResult {
-    if (envelope.kind !== SHORT_ANSWER_ANSWER_KIND) {
-      return {
-        diagnostics: [
-          diagnostic(
-            "wrong_answer_kind",
-            `Expected answer kind ${SHORT_ANSWER_ANSWER_KIND}.`,
-            ["kind"],
-          ),
-        ],
-        ok: false,
-        reason: "wrong-kind",
-      };
-    }
-
-    if (envelope.schemaVersion !== SHORT_ANSWER_SCHEMA_VERSION) {
-      return {
-        diagnostics: [
-          diagnostic(
-            "unsupported_answer_schema_version",
-            "The answer schema version is not supported.",
-            ["schemaVersion"],
-          ),
-        ],
-        ok: false,
-        reason: "schema-invalid",
-      };
-    }
-
-    if (!isTextAnswerData(envelope.data)) {
-      return {
-        diagnostics: [
-          diagnostic(
-            "invalid_answer_text",
-            "A short-answer text value is required.",
-            ["data", "text"],
-          ),
-        ],
-        ok: false,
-        reason: "schema-invalid",
-      };
-    }
-
-    const data: ShortAnswerAnswerData = {
-      text: normalizeText(envelope.data.text).trim(),
-    };
-
-    return {
-      answer: {
-        data: data as unknown as JsonValue,
+    return normalizeTextAnswer(
+      envelope,
+      {
         kind: SHORT_ANSWER_ANSWER_KIND,
         schemaVersion: SHORT_ANSWER_SCHEMA_VERSION,
       },
-      ok: true,
-    };
+      (text) => text.trim(),
+    );
   },
 
   async evaluate(
@@ -127,15 +74,13 @@ export const SHORT_ANSWER_ASSESSMENT = {
     }
 
     const privateData = declaration.privateData;
-    const data = shortAnswerAnswerData(answer);
+    const text = recordedText(answer.data);
     // Locale-invariant on purpose: `toLocaleLowerCase` folds by the *runtime's*
     // locale, so the same answer could be graded differently depending on where
     // the evaluator ran (Turkish folds "I" to "ı", not "i"). A grade must not
     // depend on that, and the author's accepted answers are compared against
     // the student's text under one fixed rule.
-    const value = privateData.caseSensitive
-      ? data.text
-      : data.text.toLowerCase();
+    const value = privateData.caseSensitive ? text : text.toLowerCase();
     const accepted = privateData.acceptedAnswers.map((item) =>
       privateData.caseSensitive ? item : item.toLowerCase(),
     );
@@ -145,7 +90,7 @@ export const SHORT_ANSWER_ASSESSMENT = {
       awardedScore: correct ? declaration.nominalPoints : 0,
       declarationHash: declaration.declarationHash,
       evaluatorVersion: SHORT_ANSWER_EVALUATOR_VERSION,
-      feedback: { text: data.text },
+      feedback: { text },
       kind: "automatic",
       nominalMaxScore: declaration.nominalPoints,
       status: correct ? "correct" : "incorrect",

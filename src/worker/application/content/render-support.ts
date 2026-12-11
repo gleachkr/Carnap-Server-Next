@@ -64,7 +64,7 @@ export interface ExerciseElementMeta {
 
 /**
  * The attributes that make an element *the exercise*, opening tag onward — for
- * a `<section>` in the two text kinds and a `<carnap-…>` custom element in the
+ * a `<section>` in the text kinds and a `<carnap-…>` custom element in the
  * other eight.
  *
  * One function rather than the same five attributes written out per type,

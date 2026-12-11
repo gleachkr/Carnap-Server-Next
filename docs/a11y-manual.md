@@ -57,7 +57,7 @@ Use Tab, Shift-Tab, arrows, Enter, Space, and Escape.
   - [ ] Model: reach and edit the domain, predicates, constants, and function
         values, then Check and Submit.
   - [ ] Translation: edit the formula, check with Enter, and reach Submit.
-  - [ ] Free response and short answer: edit the text and reach Submit.
+  - [ ] Free response, short answer and numerical: edit the text and reach Submit.
   - [ ] Markdown source: editable and read-only views are each one tab stop,
         and arrows move the cursor in both. Ctrl+Shift+[ and Ctrl+Shift+]
         fold and unfold the current block with an announcement. The folded

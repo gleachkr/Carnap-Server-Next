@@ -16,8 +16,9 @@ import {
   validateAttributes,
   validateExerciseId,
 } from "../../exercise-kit/authoring";
+import type { TextExercisePublicData } from "../../exercise-kit/text-exercise";
 import type { ExerciseCompileContext } from "../../exercise-kit/type";
-import type { ShortAnswerPrivateData, ShortAnswerPublicData } from "./types";
+import type { ShortAnswerPrivateData } from "./types";
 import {
   SHORT_ANSWER_ANSWER_KIND,
   SHORT_ANSWER_CAPABILITIES,
@@ -96,7 +97,7 @@ export async function compileShortAnswer(
 
   validateExerciseId(block, id, diagnostics);
 
-  const publicData: ShortAnswerPublicData = {
+  const publicData: TextExercisePublicData = {
     promptHtml: await renderMarkdownChildren(block.children, renderOptions),
   };
   const privateData: ShortAnswerPrivateData = {

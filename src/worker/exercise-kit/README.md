@@ -44,6 +44,7 @@ lookups over it, and nothing else enumerates them.
   parsers, the manifest assembly) the ten per-type `authoring.ts` files are
   built from, the assessment helpers
   (`assessment.ts`) the ten per-type `assessment.ts` objects share, the
+  view of those answered in an ordinary form field (`text-exercise.ts`), the
   page stylesheet for that chrome (`exercise.css`, served by
   `web/styles.ts`), and the exercise tokens (`tokens.css`, `tokens.ts`) —
   the `--exercise-*` custom properties that are the only colours and faces a

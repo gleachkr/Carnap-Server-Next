@@ -53,10 +53,10 @@ internal markup and the full hydration payload:
 
 `.exercise-submission` identifies the form. `.exercise` belongs to the
 exercise's own outer box, which also exists outside submission forms.
-The runtime prefers `answerData`; free response and short answer use native
-text fields instead. With no element to hydrate, those two render the
-viewer's recorded answer into the field on the server (the render context's
-`priorAnswer`), so a reload shows what was submitted.
+The runtime prefers `answerData`; free response, short answer and numerical
+questions use native text fields instead. With no element to hydrate, they
+render the viewer's recorded answer into the field on the server (the render
+context's `priorAnswer`), so a reload shows what was submitted.
 
 Every exercise has an action bar containing Submit, a polite live status
 region (`data-exercise-status`), and a correctness mark. Widgets may add Help,
@@ -369,8 +369,8 @@ pruned when draft storage is read.
 Draft storage is best-effort: unavailable storage, quota failures, or invalid
 restored data must not prevent the widget from loading. `authoredAnswer()`
 also determines what is stored, so derived certificates are excluded. This
-mechanism applies to custom elements, not the native free-response and
-short-answer fields. A local draft is not a server submission or a backup.
+mechanism applies to custom elements, not native text fields. A local draft
+is not a server submission or a backup.
 
 The revision editor has a separate form-snapshot guard in
 `src/client/unsaved-changes.ts`.

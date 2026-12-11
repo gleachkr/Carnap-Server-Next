@@ -1158,8 +1158,7 @@ msgstr ""
 msgid "Another Carnap account already uses that address."
 msgstr ""
 
-#: src/worker/exercises/free-response/read-only-view.ts
-#: src/worker/exercises/short-answer/read-only-view.ts
+#: src/worker/exercise-kit/text-exercise.ts
 #: src/worker/exercises/translation/assessment.ts
 msgid "Answer"
 msgstr ""
@@ -4354,6 +4353,10 @@ msgstr ""
 msgid "now worth {points}"
 msgstr ""
 
+#: src/worker/exercises/numerical/types.ts
+msgid "Numerical question"
+msgstr ""
+
 #: src/worker/web/admin-lti.tsx
 msgid "OAuth2 audience"
 msgstr ""
@@ -5966,6 +5969,10 @@ msgstr ""
 msgid "The answer is invalid."
 msgstr ""
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The answer must be a number, such as 3, 0.5 or 2/3."
+msgstr ""
+
 #: src/worker/application/lti.ts
 msgid "The assignment was not found in this course."
 msgstr ""
@@ -6139,6 +6146,10 @@ msgstr ""
 
 #: src/worker/exercises/world/strings.ts
 msgid "The game"
+msgstr ""
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The give-credit attribute must be onSubmission."
 msgstr ""
 
 #. Said of a Fitch or Prawitz proof exercise. {turnstile} is the symbol the author types, such as ⊢.
@@ -6578,6 +6589,10 @@ msgstr ""
 
 #: src/worker/exercises/world/strings.ts
 msgid "The table lists every block and can do everything the board does."
+msgstr ""
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "The tolerance must be a number that is not negative, such as 0.01."
 msgstr ""
 
 #: src/worker/exercises/syntax-tree/strings.ts
@@ -7298,6 +7313,10 @@ msgstr ""
 #: src/worker/web/assignments.tsx
 #: src/worker/web/student-course.tsx
 msgid "Type"
+msgstr ""
+
+#: src/worker/exercises/numerical/types.ts
+msgid "Type a number, such as 3, 0.5 or 2/3."
 msgstr ""
 
 #: src/worker/exercises/truth-tree/strings.ts

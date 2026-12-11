@@ -760,6 +760,64 @@ Explain the proof.
     ).not.toHaveProperty("rubricHtml");
   });
 
+  test("a free response that gives credit on submission grades anything but a blank", async () => {
+    const compiled =
+      await compileCarnapMarkdown(`::::free-response{#essay_1 points="5" give-credit="onSubmission"}
+What was hardest?
+::::`);
+    const registry = createDefaultExerciseRegistry();
+
+    if (!compiled.ok) {
+      throw new Error("Expected successful compilation.");
+    }
+
+    const item = findExercise(compiled.artifact, "essay_1");
+
+    expect(item.capabilities).toEqual({
+      supportsAutomaticEvaluation: true,
+      supportsManualReview: true,
+    });
+
+    const statusOf = async (text: string) => {
+      const normalized = registry.normalizeAnswer(item, {
+        data: { text },
+        kind: FREE_RESPONSE_ANSWER_KIND,
+        schemaVersion: 1,
+      });
+
+      if (!normalized.ok) {
+        throw new Error("Unexpected normalization result.");
+      }
+
+      return registry.evaluateAutomatic(item, normalized.answer, {
+        now: "2026-01-01T00:00:00.000Z",
+      });
+    };
+
+    expect(await statusOf("The quantifiers.")).toMatchObject({
+      awardedScore: 5,
+      status: "correct",
+    });
+    expect(await statusOf(" \n ")).toMatchObject({
+      awardedScore: 0,
+      status: "incorrect",
+    });
+  });
+
+  test("give-credit takes only the old Carnap's value", async () => {
+    for (const value of ["true", "onsubmission", ""]) {
+      const compiled =
+        await compileCarnapMarkdown(`::::free-response{#essay_1 give-credit="${value}"}
+What was hardest?
+::::`);
+
+      expect(compiled.ok).toBe(false);
+      expect(compiled.diagnostics.map((entry) => entry.code)).toEqual([
+        "invalid_give_credit",
+      ]);
+    }
+  });
+
   test("exercise IDs stay stable when prose is reordered", async () => {
     const first = await compileCarnapMarkdown(sampleSource("stable_id"));
     const second = await compileCarnapMarkdown(
@@ -979,7 +1037,7 @@ Question?
     const registry = createDefaultExerciseRegistry();
     const names = registry.directiveNames();
 
-    expect(names.length).toBe(15);
+    expect(names.length).toBe(16);
 
     // The bodies are nonsense, so every one of these compiles to a pile of
     // diagnostics — which is fine, because the attribute check runs before any

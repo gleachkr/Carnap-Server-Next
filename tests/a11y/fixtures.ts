@@ -84,6 +84,10 @@ Choose yes.
 Name the rule used in this inference.
 ::::
 
+::::numerical{#nm answer="1/2" points="1"}
+How likely is a fair coin to land heads?
+::::
+
 ::::free-response{#fr points="1"}
 Explain why the argument is valid.
 ::::

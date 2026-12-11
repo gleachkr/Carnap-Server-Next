@@ -1,4 +1,6 @@
 import type {
+  AnswerEnvelope,
+  AnswerNormalizationResult,
   ExerciseAnswerReview,
   ExerciseDiagnostic,
   NormalizedAnswer,
@@ -93,6 +95,66 @@ export function recordedText(answer: JsonValue | null | undefined): string {
 
 export function normalizeText(value: string): string {
   return value.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+
+/**
+ * Read a text type's answer, its line endings made one kind and then `clean`ed
+ * however the type likes before it is stored.
+ */
+export function normalizeTextAnswer(
+  envelope: AnswerEnvelope,
+  expected: { readonly kind: string; readonly schemaVersion: number },
+  clean: (text: string) => string = (text) => text,
+): AnswerNormalizationResult {
+  if (envelope.kind !== expected.kind) {
+    return {
+      diagnostics: [
+        diagnostic(
+          "wrong_answer_kind",
+          `Expected answer kind ${expected.kind}.`,
+          ["kind"],
+        ),
+      ],
+      ok: false,
+      reason: "wrong-kind",
+    };
+  }
+
+  if (envelope.schemaVersion !== expected.schemaVersion) {
+    return {
+      diagnostics: [
+        diagnostic(
+          "unsupported_answer_schema_version",
+          "The answer schema version is not supported.",
+          ["schemaVersion"],
+        ),
+      ],
+      ok: false,
+      reason: "schema-invalid",
+    };
+  }
+
+  if (!isTextAnswerData(envelope.data)) {
+    return {
+      diagnostics: [
+        diagnostic("invalid_answer_text", "A text answer is required.", [
+          "data",
+          "text",
+        ]),
+      ],
+      ok: false,
+      reason: "schema-invalid",
+    };
+  }
+
+  return {
+    answer: {
+      data: { text: clean(normalizeText(envelope.data.text)) },
+      kind: expected.kind,
+      schemaVersion: expected.schemaVersion,
+    },
+    ok: true,
+  };
 }
 
 export function textAnswerReview(

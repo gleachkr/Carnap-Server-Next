@@ -177,7 +177,7 @@
  * The exercise tokens, mapped onto the palette. This is the whole of what the
  * exercise widgets — the shadow roots of the eight interactive kinds and the
  * three review widgets, and the kit's own chrome in the light DOM (the action
- * bar, the correctness mark, the legend, the two text kinds' fields) — take
+ * bar, the correctness mark, the legend, the text kinds' fields) — take
  * from the page: each `--exercise-*` token names a role in an exercise, the
  * kit declares its default (`exercise-kit/tokens.css`), and this block says
  * which palette colour plays that role here. The names are the styling
@@ -610,7 +610,7 @@ mrow.math-enclose-strike-down {
 
 /* One exercise's box in the reading flow, and exactly one per exercise on every
    path: a `<carnap-…>` element for the eight widget kinds, a `<section>` for the
-   two text kinds (see `exerciseRootAttributes`). A graded attempt wraps that box
+   text kinds (see `exerciseRootAttributes`). A graded attempt wraps that box
    in `form.exercise-submission`, which is the posting envelope and not the
    exercise — so a rule written here, by us or by an author, applies once whether
    a lesson is being read, previewed, or worked through.

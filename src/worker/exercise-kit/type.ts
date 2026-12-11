@@ -96,18 +96,22 @@ export interface ExerciseType extends ExerciseAssessment {
   /**
    * The widget's own interface text in the viewer's language, for the
    * hydration payload. Absent for a type whose element shows no text of its
-   * own (free response, short answer, multiple choice).
+   * own (the text types, multiple choice).
    */
   strings?(i18n: Translator): Readonly<Record<string, string>>;
 }
 
 /** The grading half of a type: what `SubmissionService` asks of it. */
 export interface ExerciseAssessment {
+  /**
+   * Grade an answer, or `null` where only a person can. Absent for a type no
+   * answer of which is graded automatically.
+   */
   evaluate?(
     answer: NormalizedAnswer,
     declaration: ExerciseManifestItem,
     context: EvaluationContext,
-  ): Promise<AutomaticEvaluation>;
+  ): Promise<AutomaticEvaluation | null>;
   normalizeAnswer(
     envelope: AnswerEnvelope,
     declaration: ExerciseManifestItem,

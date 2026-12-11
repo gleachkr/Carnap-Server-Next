@@ -760,6 +760,7 @@ describe("the interactive submission path", () => {
     expect(textKinds.map((type) => type.directiveName)).toEqual([
       "free-response",
       "short-answer",
+      "numerical",
     ]);
 
     for (const type of textKinds) {

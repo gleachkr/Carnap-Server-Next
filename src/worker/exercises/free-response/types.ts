@@ -1,28 +1,18 @@
 import type { ExerciseCapabilities } from "../../domain/exercises";
-import type { JsonValue } from "../../domain/json";
-import { isObject } from "../../exercise-kit/assessment";
 import type { Translator } from "../../i18n/translator";
 
-export interface FreeResponsePublicData {
-  readonly promptHtml: string;
-}
-
 export interface FreeResponsePrivateData {
+  /** Present when any answer but a blank one earns full credit by itself. */
+  readonly giveCredit?: typeof GIVE_CREDIT_ON_SUBMISSION;
   readonly rubricHtml?: string;
 }
 
-export interface FreeResponseAnswerData {
-  readonly text: string;
-}
+/** The one value `give-credit=` takes, spelled as the old Carnap spells it. */
+export const GIVE_CREDIT_ON_SUBMISSION = "onSubmission";
 
 export const FREE_RESPONSE_KIND = "free-response@1";
 export const FREE_RESPONSE_SCHEMA_VERSION = 1;
 export const FREE_RESPONSE_ANSWER_KIND = "free-response-answer@1";
-// No client bundle: a free response is a plain textarea the server renders into
-// the submission form, which the exercise runtime reads as it would an
-// element's answer. Not a no-JS path — answers are posted as JSON by the
-// runtime alone (`submitAnswer` in `routes/assignments.ts`); there is simply
-// nothing here for a bundle to enhance.
 export const FREE_RESPONSE_COMPONENT_METADATA = {
   assetId: "carnap-free-response-v1",
   clientModule: false,
@@ -30,7 +20,10 @@ export const FREE_RESPONSE_COMPONENT_METADATA = {
   componentVersion: "1",
 } as const;
 
-/** What grading can do for this type; declared once, copied onto each manifest item. */
+/**
+ * What grading can do for this type. An exercise that gives credit on
+ * submission is graded automatically as well; its manifest item says so.
+ */
 export const FREE_RESPONSE_CAPABILITIES: ExerciseCapabilities = {
   supportsAutomaticEvaluation: false,
   supportsManualReview: true,
@@ -46,10 +39,4 @@ export function freeResponseInstructions(
   i18n: Translator,
 ): Readonly<Record<"answer", string>> {
   return { answer: i18n.t("Write your answer.") };
-}
-
-export function isFreeResponsePublicData(
-  value: JsonValue,
-): value is JsonValue & FreeResponsePublicData {
-  return isObject(value) && typeof value.promptHtml === "string";
 }
