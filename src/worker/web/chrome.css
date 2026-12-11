@@ -2299,12 +2299,8 @@ form > .bar-field {
   margin: 0;
 }
 
-/* One sheet per exercise: its title and a line of plain facts in the header,
-   the prompt and rubric behind disclosures, then a row per student. */
-.review-group .sheet-header .small {
-  color: var(--ink-muted);
-}
-
+/* One sheet per exercise: its title in the header, the prompt and rubric
+   behind disclosures, then a row per student. */
 .review-rows {
   list-style: none;
   margin: 0;

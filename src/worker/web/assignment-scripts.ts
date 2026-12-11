@@ -665,13 +665,6 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     const ownId = ownLabel === null ? null : ownLabel.dataset.submissionId;
     const own = tries.find((entry) => entry.submissionId === ownId);
     const footer = card.querySelector(".submission-review-footer");
-    const ownSheet = card.closest(".review-group");
-    const sheets = new Set([ownSheet]);
-    const labels = new Map();
-
-    for (const label of document.querySelectorAll(".review-state-label")) {
-      labels.set(label.dataset.submissionId, label);
-    }
 
     if (footer !== null) {
       const key = footer.dataset.tryGroup;
@@ -686,35 +679,6 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
 
       adjust(activeCount, after.counting - before.counting);
       adjust(needsCount, after.needs - before.needs);
-
-      // Each sheet's own count: what changed on another sheet is that sheet's,
-      // and the rest, tries off the page included, is this one's.
-      let rest = after.needs - before.needs;
-
-      for (const entry of tries) {
-        const label = labels.get(entry.submissionId);
-        const sheet =
-          label === undefined ? ownSheet : label.closest(".review-group");
-
-        if (sheet === null || sheet === ownSheet) {
-          continue;
-        }
-
-        const change =
-          Number(entry.state === NEEDS_REVIEW) -
-          Number(label.dataset.reviewState === NEEDS_REVIEW);
-
-        adjust(sheet.querySelector(".review-group-needs"), change);
-        rest -= change;
-        sheets.add(sheet);
-      }
-
-      adjust(
-        ownSheet === null
-          ? null
-          : ownSheet.querySelector(".review-group-needs"),
-        rest,
-      );
       groups.set(key, after);
     }
 
@@ -769,6 +733,13 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       form.reset();
     }
 
+    const labels = new Map();
+
+    for (const label of document.querySelectorAll(".review-state-label")) {
+      labels.set(label.dataset.submissionId, label);
+    }
+
+    const sheets = new Set([card.closest(".review-group")]);
     let unseen = false;
 
     for (const entry of tries) {
@@ -780,6 +751,8 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       }
 
       const other = label.closest(".review-row");
+
+      sheets.add(other.closest(".review-group"));
 
       if (!shows(entry.state)) {
         removeRow(other);

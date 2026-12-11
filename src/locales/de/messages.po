@@ -200,10 +200,6 @@ msgstr "{count, plural, one {# Versuch} other {# Versuche}}"
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr "{count, plural, one {# studierende Person hat einen Versuch zu dieser Aufgabe.} other {# Studierende haben Versuche zu dieser Aufgabe.}} Wenn Sie die Veröffentlichung zurücknehmen, werden alle zurückgesetzt: Die Arbeit der Studierenden bleibt gespeichert, zählt aber nicht mehr für eine Note."
 
-#: src/worker/web/assignment-detail.tsx
-msgid "{count} unreviewed"
-msgstr "{count} ungeprüft"
-
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
 msgstr "{date}: {details}"
@@ -384,10 +380,6 @@ msgstr "{penalty} Arbeiten, die bis zu {minutes} Minuten nach dem Fälligkeitsze
 #: src/worker/web/profile.tsx
 msgid "{platform} has a different address for you: {address}"
 msgstr "{platform} hat eine andere Adresse für Sie: {address}"
-
-#: src/worker/web/assignment-detail.tsx
-msgid "{points, plural, one {# point} other {# points}}"
-msgstr "{points, plural, one {# Punkt} other {# Punkte}}"
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "{rule} also needs a line you do not cite, and none in reach fits yet. Fix any error above this line, or finish the box it is in."

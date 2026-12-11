@@ -2777,7 +2777,8 @@ function groupByExercise(
  * One exercise and every answer to it on this tab. Grading is comparing
  * answers to one question down a class, so the question is said once, in the
  * sheet's header and its first section, and the answers follow as rows. The
- * header holds words only; what can be done is on the rows.
+ * header holds the exercise's name only: what it is worth and which answers
+ * wait for a grade are on the rows, with what can be done.
  */
 const ReviewExerciseGroup: FC<{
   readonly assignmentId: string;
@@ -2787,8 +2788,6 @@ const ReviewExerciseGroup: FC<{
   readonly exercise: QueueExercise | undefined;
   readonly group: ReviewGroup;
   readonly names: ReadonlyMap<string, string>;
-  /** How many of this exercise's tries wait for a grade, on any tab. */
-  readonly needsReview: number;
   readonly sharedNames: ReadonlySet<string>;
   readonly tries: ReadonlyMap<
     InstructorSubmissionReviewEntry,
@@ -2802,7 +2801,6 @@ const ReviewExerciseGroup: FC<{
   exercise,
   group,
   names,
-  needsReview,
   sharedNames,
   tries,
   viewQuery,
@@ -2819,7 +2817,6 @@ const ReviewExerciseGroup: FC<{
     group.entries.find(
       (entry) => entry.answerReview?.rubricHtml !== undefined,
     )?.answerReview?.rubricHtml ?? null;
-  const points = first?.nominalPoints ?? null;
   // By its title where the author gave one, as the narrowing form and the
   // student's results page name it (#358); the id where not.
   const title =
@@ -2829,30 +2826,10 @@ const ReviewExerciseGroup: FC<{
         (group.exerciseId === null
           ? i18n.t("Exercise not recorded")
           : i18n.t("Exercise {id}", { id: group.exerciseId })));
-  // A live element the review script rewrites, so the label is split around
-  // it rather than assembled.
-  const [needsBefore, needsAfter] = splitAtValue(
-    i18n.t("{count} unreviewed", { count: VALUE }),
-  );
 
   return (
     <Sheet
       className="review-group"
-      description={
-        <>
-          {points === null ? null : (
-            <>
-              {i18n.t("{points, plural, one {# point} other {# points}}", {
-                points,
-              })}
-              {" · "}
-            </>
-          )}
-          {needsBefore}
-          <span class="review-group-needs">{needsReview}</span>
-          {needsAfter}
-        </>
-      }
       sections={[
         <ol class="review-rows">
           {group.entries.map((entry) => {
@@ -3424,11 +3401,6 @@ const SubmissionsReview: FC<{
               }
               group={group}
               names={names}
-              needsReview={
-                needsReview.filter(
-                  (entry) => entry.submission.exerciseId === group.exerciseId,
-                ).length
-              }
               sharedNames={shared}
               tries={tries}
               viewQuery={viewQuery}

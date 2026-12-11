@@ -200,10 +200,6 @@ msgstr ""
 msgid "{count, plural, one {# student has an attempt on this assignment.} other {# students have attempts on this assignment.}} Unpublishing resets them all: their work stays on file but no longer counts toward a grade."
 msgstr ""
 
-#: src/worker/web/assignment-detail.tsx
-msgid "{count} unreviewed"
-msgstr ""
-
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
 msgstr ""
@@ -383,10 +379,6 @@ msgstr ""
 
 #: src/worker/web/profile.tsx
 msgid "{platform} has a different address for you: {address}"
-msgstr ""
-
-#: src/worker/web/assignment-detail.tsx
-msgid "{points, plural, one {# point} other {# points}}"
 msgstr ""
 
 #: src/worker/exercises/aufbau-proof-montague/strings.ts

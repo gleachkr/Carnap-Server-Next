@@ -3374,7 +3374,7 @@ describe("grading in place on the review queue", () => {
     };
   }
 
-  test("a grade on one of a random block's exercises moves the others' sheets", async () => {
+  test("a grade on one of a random block's exercises moves the others' rows", async () => {
     await withStorage(async (storage, env) => {
       const instructor = await login(env, "blocks-teacher@example.test");
       const student = await login(env, "blocks-student@example.test");
@@ -3452,10 +3452,7 @@ describe("grading in place on the review queue", () => {
               ?.textContent?.includes("First")
               ? "first"
               : "second",
-            [
-              sheet.querySelector(".review-group-needs")?.textContent,
-              sheet.querySelector(".review-state-label")?.textContent,
-            ],
+            sheet.querySelector(".review-state-label")?.textContent,
           ]),
         ),
       });
@@ -3464,17 +3461,14 @@ describe("grading in place on the review queue", () => {
       expect(read()).toEqual({
         active: "1",
         needs: "1",
-        sheets: {
-          first: ["0", "Does not count"],
-          second: ["1", "Unreviewed"],
-        },
+        sheets: { first: "Does not count", second: "Unreviewed" },
       });
 
       await page.grade("Second try.", 2);
       expect(read()).toEqual({
         active: "1",
         needs: "0",
-        sheets: { first: ["0", "Does not count"], second: ["0", "Reviewed"] },
+        sheets: { first: "Does not count", second: "Reviewed" },
       });
 
       // A better grade on the block's other exercise takes the count away.
@@ -3482,7 +3476,7 @@ describe("grading in place on the review queue", () => {
       expect(read()).toEqual({
         active: "1",
         needs: "0",
-        sheets: { first: ["0", "Reviewed"], second: ["0", "Does not count"] },
+        sheets: { first: "Reviewed", second: "Does not count" },
       });
     });
   });
@@ -3817,25 +3811,18 @@ Choose yes again.
       const document = page.window.document;
       const groups = () =>
         [...document.querySelectorAll(".review-group")].map((group) => ({
-          needs: group.querySelector(".review-group-needs")?.textContent,
           rows: group.querySelectorAll(".review-row").length,
           title: group.querySelector(".sheet-header h2")?.textContent,
         }));
 
-      // One sheet per exercise, its header words only: the title and a line
-      // of facts, with no control in it.
+      // One sheet per exercise, its header the title and nothing else.
       expect(groups()).toEqual([
-        { needs: "2", rows: 2, title: "First" },
-        { needs: "1", rows: 1, title: "Second" },
+        { rows: 2, title: "First" },
+        { rows: 1, title: "Second" },
       ]);
       expect(
         document.querySelector(".review-group .sheet-header")?.textContent,
-      ).toBe("First2 points · 2 unreviewed");
-      expect(
-        document.querySelector(
-          ".review-group .sheet-header :is(button, a, input, form)",
-        ),
-      ).toBeNull();
+      ).toBe("First");
 
       // The script puts the bulk approval at the foot of the sheet that has
       // two scores to approve, and not of the one with one.
@@ -3876,7 +3863,7 @@ Choose yes again.
       }
 
       // Both approved: they leave Unreviewed and their sheet goes with them.
-      expect(groups()).toEqual([{ needs: "1", rows: 1, title: "Second" }]);
+      expect(groups()).toEqual([{ rows: 1, title: "Second" }]);
       expect(document.querySelector(".review-count-needs")?.textContent).toBe(
         "1",
       );
