@@ -25,7 +25,7 @@ import type {
   ContentRevisionSummary,
   ContentSourceFormat,
 } from "../domain/content";
-import { CONTENT_TITLE_MAX_LENGTH } from "../domain/content";
+import { CONTENT_TITLE_MAX_LENGTH, isMm0Format } from "../domain/content";
 import type { AppId } from "../domain/ids";
 import { type AppBindings, requireAuthenticated } from "../http";
 import { deferred } from "../i18n/deferred";
@@ -333,7 +333,8 @@ async function createContentFromForm(
 
 /**
  * An item made from an uploaded file, in old Carnap's manner: a `.mm0` file
- * makes a theory and anything else a lesson, and the title is the file's
+ * makes a theory, or a fragment where what it leaves undeclared is all that
+ * keeps it from being one, and anything else a lesson; the title is the file's
  * name without its extension unless the form gives one.
  *
  * Two writes, not one: the item is made, then the file saved as its revision.
@@ -355,7 +356,9 @@ async function createContentFromFile(
 
   try {
     item = await service.createItem(actor, {
-      sourceFormat: /\.mm0$/iu.test(file.name) ? "mm0" : "markdown",
+      sourceFormat: /\.mm0$/iu.test(file.name)
+        ? await service.theoryFormat(actor, sourceText)
+        : "markdown",
       title: title === "" ? titleFromFileName(file.name) : title,
     });
   } catch (error) {
@@ -450,7 +453,7 @@ async function renderItemPage(
     item,
     notices: collectNotices(itemNotices(i18n), url),
     outdatedTheories:
-      latest === undefined
+      latest === undefined || isMm0Format(latest.sourceFormat)
         ? []
         : await service.outdatedTheories(actor, latest.systemOrigins),
     revisions,
@@ -614,8 +617,13 @@ async function renderEditor(
       : { error: failure.error, status: failure.status }),
   };
 
-  if (item.sourceFormat === "mm0") {
-    const compiled = compileTheorySource(sourceText);
+  if (isMm0Format(item.sourceFormat)) {
+    const compiled = await compileTheorySource(sourceText, {
+      fragment: item.sourceFormat === "mm0-fragment",
+      resolveTheory: contentService(context).theoryResolver(
+        requireAuthenticated(context),
+      ),
+    });
 
     return renderRevisionEditor(context, {
       ...shared,
@@ -781,6 +789,7 @@ async function revisionPage(
     itemId: item.id,
     itemTitle: item.title,
     revisionId: revision.id,
+    sourceFormat: revision.sourceFormat,
     // Whether the item page the crumb would lead to is theirs to open. A
     // colleague reading a shared revision has no page there, so the crumb
     // names the lesson without linking it rather than offering a 404.
@@ -792,7 +801,7 @@ async function revisionPage(
       : null,
     // A lesson's compiled form is a document the page frames; a theory's is a
     // summary, and it is read here rather than rendered anywhere else.
-    ...(revision.sourceFormat === "mm0"
+    ...(isMm0Format(revision.sourceFormat)
       ? { theory: theoryArtifactFromRevision(revision) }
       : {}),
   });

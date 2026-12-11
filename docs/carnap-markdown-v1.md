@@ -1797,6 +1797,8 @@ host an immutable theory revision on this site instead.
 
 Create a content item of kind **Theory**. Its revisions contain
 MM0 rather than Markdown, and saving validates that the source can be read.
+One that only adds to other theories is a **Theory fragment**; see
+[Importing theories](#importing-theories).
 The revision page gives its address:
 
 ```text
@@ -1892,7 +1894,78 @@ but identity rewriting cannot traverse it automatically.
 
 A body without `src` declares a theory from scratch, as in the linear-proof
 example. The built-in signatures already provide their documented letter
-vocabularies; extensions add names rather than replace those vocabularies.
+vocabularies; an extension adds names to one rather than replacing it. To
+replace one, import the theory's parts.
+
+### Importing theories
+
+`import "<address>";` in a block's body, or in a saved theory, is replaced by
+the theory at that address. It takes the addresses `src` does, and stands
+wherever a declaration can; `src` is an import on the first line. An
+imported file's own imports come along, and a file imported more than once is
+read once, where it is first reached. So two theories may import one
+language, and a block may import both.
+
+`forallx-calgary` is four files, which can be imported separately:
+
+| Address | What it holds |
+|---|---|
+| `/theories/forallx-calgary/names.mm0` | the variables s–z and names a–e |
+| `/theories/forallx-calgary/language.mm0` | connectives, quantifiers, identity, substitution |
+| `/theories/forallx-calgary/letters.mm0` | the predicate letters A–Z and function letters f–r |
+| `/theories/forallx-calgary/rules.mm0` | sequents, and the basic rules |
+
+They are in the order they need: `language.mm0` after something that declares
+the sorts `var` and `name`, and the other two after that. This block is
+Calgary with `s` a function letter instead of a variable:
+
+```md
+:::aufbau-mm0{name="turing"}
+--| @vars t u v w x y z
+sort var;
+--| @vars a b c d e
+sort name;
+import "/theories/forallx-calgary/language.mm0";
+import "/theories/forallx-calgary/letters.mm0";
+--| @syntax delimiter $ s $
+term s (sq: seq): tm;
+--| @congr
+axiom s_congr (sq tq: seq): $ sq ≗ tq $ > $ s sq ≐ s tq $;
+--| @rewrite
+axiom sb_t_s {x: var} (te: tm x) (sq: seq x):
+  $ (tsub x / te (s sq)) ≐ s (subst x / te sq) $;
+import "/theories/forallx-calgary/rules.mm0";
+:::
+```
+
+The sorts come first because `@vars` has to stand on the sort's own
+declaration. A function or predicate needs the two axioms after it for
+rewriting and substitution to reach its arguments.
+
+Calgary's contexts are sets: order and repetition make no difference, so a
+calculus with a contraction rule of its own cannot be built on
+`language.mm0`.
+
+A **Theory fragment** is a content item like a Theory, except that it may
+mention sorts, terms and rules that it does not declare. Use it for rules that
+are to go with several languages. Its revision page lists what it leaves for
+the importing theory to declare: sorts, terms, and the symbols its rules'
+formulas use. That list is close but not exact, because where one symbol ends
+and the next begins depends on delimiters that the importer mostly declares.
+An uploaded `.mm0` file becomes a fragment when what it leaves undeclared is
+all that keeps it from being a theory.
+
+A theory, a fragment that leaves nothing undeclared, and a theory written in
+an `aufbau-mm0` block are checked exactly: every formula in every rule, the
+imported ones included, must read in the theory's own language. A rule using a
+symbol that nothing declares is refused at the line that has it, rather than
+in a student's proof.
+
+Imports are followed when a lesson is saved, as whoever is saving it: a shared
+theory that imports a private one cannot be used by anyone else. A saved
+theory keeps its imports as written. A lesson is marked outdated when any
+built-in it reads has changed, or a hosted theory that its own source names;
+a hosted theory imported by another is that theory's to update.
 
 ### Delimiters and multi-character names
 

@@ -294,7 +294,9 @@ export const contentItems = sqliteTable(
       .references(() => users.id, { onDelete: "restrict" }),
     title: text("title").notNull(),
     /** Fixed at creation and inherited by every revision; see `ContentItem`. */
-    sourceFormat: text("source_format", { enum: ["markdown", "mm0"] })
+    sourceFormat: text("source_format", {
+      enum: ["markdown", "mm0", "mm0-fragment"],
+    })
       .notNull()
       .default("markdown"),
     createdAt: text("created_at").notNull(),
@@ -314,7 +316,7 @@ export const contentRevisions = sqliteTable(
       .references(() => contentItems.id, { onDelete: "restrict" }),
     revisionNumber: integer("revision_number").notNull(),
     sourceFormat: text("source_format", {
-      enum: ["markdown", "mm0"],
+      enum: ["markdown", "mm0", "mm0-fragment"],
     }).notNull(),
     sourceText: text("source_text").notNull(),
     /** Why this revision was made, as the author described it; empty when unsaid. */

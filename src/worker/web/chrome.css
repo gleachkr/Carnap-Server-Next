@@ -2127,6 +2127,147 @@ form > .bar-field {
   margin: 0;
 }
 
+/* A theory's page: its address, then what each file declares as chips —
+   a rule's other names or a term's notation beside it, quieter — this
+   file's open, the ones it imports folded under their addresses. */
+.theory-sheet h3 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.theory-address {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.theory-address input {
+  font-family: var(--mono-font);
+}
+
+.theory-contents {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.theory-contents dt {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+
+.theory-contents dd {
+  margin: 0;
+}
+
+.name-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.name-list li {
+  align-items: baseline;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  display: inline-flex;
+  gap: 0.45rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.name-list code {
+  background: none;
+  padding: 0;
+}
+
+/* A name that opens to its declaration: the chip is the summary, and open
+   it takes the whole row so the declaration has room under it. */
+.name-list details > summary {
+  align-items: baseline;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.45rem;
+  list-style: none;
+}
+
+.name-list details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.name-list li:has(> details[open]) {
+  flex-basis: 100%;
+}
+
+.name-list details[open] {
+  width: 100%;
+}
+
+.name-signature {
+  font-size: 0.85em;
+  margin: 0.45rem 0 0.15rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.name-list-others {
+  color: var(--ink-muted);
+  display: inline-flex;
+  flex-wrap: wrap;
+  font-size: 0.85em;
+  gap: 0.35rem;
+}
+
+.theory-import + .theory-import {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.theory-import > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.5rem 0;
+}
+
+.theory-import > summary::-webkit-details-marker {
+  display: none;
+}
+
+.theory-import > summary::before {
+  border: 0.3rem solid transparent;
+  border-left-color: currentcolor;
+  content: "";
+  display: inline-block;
+  height: 0;
+  margin-right: 0.45rem;
+  width: 0;
+}
+
+.theory-import[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.theory-import > summary code {
+  overflow-wrap: anywhere;
+}
+
+.theory-import > summary .small {
+  color: var(--ink-muted);
+  margin-left: 0.35rem;
+  white-space: nowrap;
+}
+
+.theory-import > p {
+  margin: 0 0 0.6rem;
+}
+
+.theory-import[open] {
+  padding-bottom: 0.75rem;
+}
+
 /* Dialogs
 
    The frame — panel, header strip, close button, body padding — is

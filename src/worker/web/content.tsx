@@ -4,7 +4,10 @@ import type { FC } from "hono/jsx";
 import type { OutdatedTheory } from "../application/content";
 import type { DiagnosticMessageId } from "../application/content/diagnostic-strings";
 import type { DiagnosticSeverity } from "../application/content/diagnostics";
-import type { CompiledTheoryArtifact } from "../application/content/mm0";
+import type {
+  CompiledTheoryArtifact,
+  TheoryFileContents,
+} from "../application/content/mm0";
 import type {
   ContentItem,
   ContentRevisionSummary,
@@ -14,8 +17,10 @@ import type {
 import {
   CONTENT_DETAILS_MAX_LENGTH,
   CONTENT_SHARING_VALUES,
+  CONTENT_SOURCE_FORMATS,
   CONTENT_TITLE_MAX_LENGTH,
   ITEM_LINK_PREFIX,
+  isMm0Format,
 } from "../domain/content";
 import { type AppBindings, publicOrigin } from "../http";
 import {
@@ -25,7 +30,7 @@ import {
   translateMessage,
   VALUE,
 } from "../i18n/translator";
-import { hostedTheoryPath } from "../logic/theories";
+import { hostedTheoryPath, hostedTheoryRevisionId } from "../logic/theories";
 import { contentCrumb, contentItemCrumb } from "./breadcrumbs";
 import {
   ArchiveToggle,
@@ -83,6 +88,19 @@ import {
  * theories under /theories are the only other examples and they are long.
  */
 export function sampleSource(format: ContentSourceFormat): string {
+  if (format === "mm0-fragment") {
+    return `-- Rules to add to a theory. A fragment may mention what it does not
+-- declare: whatever imports it has to declare that first.
+--
+-- To import this one, in a theory or an aufbau-mm0 block, below the
+-- declarations it needs (its revision page shows its address):
+--
+--   import "/content/revisions/.../theory.mm0";
+
+axiom ax_k (p q: wff): $ p -> q -> p $;
+`;
+  }
+
   if (format === "mm0") {
     return `-- A small propositional language with one rule, to start from.
 -- The shipped systems are longer examples of the same shape:
@@ -378,7 +396,14 @@ function sourceFormatLabel(
   i18n: Translator,
   sourceFormat: ContentSourceFormat,
 ): string {
-  return sourceFormat === "mm0" ? i18n.t("Theory") : i18n.t("Lesson");
+  switch (sourceFormat) {
+    case "markdown":
+      return i18n.t("Lesson");
+    case "mm0":
+      return i18n.t("Theory");
+    case "mm0-fragment":
+      return i18n.t("Theory fragment");
+  }
 }
 
 const UPLOAD_DIALOG_ID = "content-upload-dialog";
@@ -448,7 +473,7 @@ const UploadItemDialog: FC<{ readonly context: Context<AppBindings> }> = ({
         </label>
         <p class="small">
           {i18n.t(
-            "A .mm0 file becomes a theory, and any other file a lesson.",
+            "A .mm0 file becomes a theory or a theory fragment, and any other file a lesson.",
           )}
         </p>
         <label for={titleId}>
@@ -487,8 +512,9 @@ const SourceFormatSelect: FC<{ readonly labelled?: boolean }> = ({
   const label = i18n.t("Kind");
   const options = (
     <>
-      <option value="markdown">{i18n.t("Lesson")}</option>
-      <option value="mm0">{i18n.t("Theory")}</option>
+      {CONTENT_SOURCE_FORMATS.map((format) => (
+        <option value={format}>{sourceFormatLabel(i18n, format)}</option>
+      ))}
     </>
   );
 
@@ -614,7 +640,7 @@ const RevisionEditor: FC<{
   sourceText,
 }) => {
   const i18n = useI18n();
-  const theory = sourceFormat === "mm0";
+  const theory = isMm0Format(sourceFormat);
 
   /*
    * No heading on the sheet. The breadcrumb already ends in "New revision"
@@ -718,7 +744,7 @@ const RevisionFooterActions: FC<{
   readonly sourceFormat: ContentSourceFormat;
 }> = ({ context, itemId, sourceFormat }) => {
   const i18n = useI18n();
-  const theory = sourceFormat === "mm0";
+  const theory = isMm0Format(sourceFormat);
 
   return (
     <div class="create-actions">
@@ -835,7 +861,7 @@ const RevisionSharingDialog: FC<{
   readonly revision: ContentRevisionSummary;
 }> = ({ context, dialogId, revision }) => {
   const i18n = useI18n();
-  const theory = revision.sourceFormat === "mm0";
+  const theory = isMm0Format(revision.sourceFormat);
   const origin = publicOrigin(context);
 
   return (
@@ -895,7 +921,9 @@ const RevisionSharingDialog: FC<{
             is no other spelling of "this one" — so the dialog that opens the
             door gives out the key as well, rather than leaving a reader to
             assemble the URL from an address bar. Absolute, because the point
-            is to paste it somewhere that is not this site. */}
+            is to paste it somewhere that is not this site — except a theory's
+            address, which is pasted into a lesson or theory here, and which
+            `src=` and `import` take only as a path. */}
         <div class="field-grid wide-fields">
           <label for={`${dialogId}-reading`}>
             {i18n.t("Link to this revision")}
@@ -906,13 +934,13 @@ const RevisionSharingDialog: FC<{
           </label>
           <label for={`${dialogId}-source`}>
             {theory
-              ? i18n.t("Address to name in an aufbau-mm0 src")
+              ? i18n.t("Address to import, or to name in an aufbau-mm0 src")
               : i18n.t("Link to the source")}
             <CopyField
               id={`${dialogId}-source`}
               value={
                 theory
-                  ? `${origin}${hostedTheoryPath(revision.id)}`
+                  ? hostedTheoryPath(revision.id)
                   : `${origin}/content/revisions/${revision.id}/source`
               }
             />
@@ -1362,41 +1390,40 @@ export function renderRevisionEditor(
    * A theory has neither a preview nor a second column: the editor is the
    * whole page, and there is nothing to switch to.
    */
-  const views =
-    model.sourceFormat === "mm0"
-      ? undefined
-      : splitView({
-          // Nothing has compiled yet, so there is no earlier preview to dim
-          // as stale — the column would just be an empty box. The preview
-          // bundle drops the class for good the first time a document lands.
-          ...(model.previewDocumentHtml === null
-            ? { className: "preview-empty" }
-            : {}),
-          content: (
-            // srcdoc rather than a URL: the source is unsaved, so there is no
-            // document route to point at (and no fullscreen link).
-            <ContentFrame
-              placeholder={
-                <>
-                  <p class="content-frame-empty-title">
-                    {i18n.t("Nothing to preview yet")}
-                  </p>
-                  <p>{i18n.t("The source doesn't compile.")}</p>
-                </>
-              }
-              srcdoc={model.previewDocumentHtml ?? ""}
-              title={i18n.t("Preview")}
-            />
-          ),
-          contentLabel: i18n.t("Preview"),
-          legend: i18n.t("Editor view"),
-          rail: editor,
-          railLabel: i18n.t("Write"),
-          resizeLabel: i18n.t("Resize the editor and preview columns"),
-          splitLabel: i18n.t("Split"),
-          // Writing is what this page is for; the preview is the second look.
-          start: "rail",
-        });
+  const views = isMm0Format(model.sourceFormat)
+    ? undefined
+    : splitView({
+        // Nothing has compiled yet, so there is no earlier preview to dim
+        // as stale — the column would just be an empty box. The preview
+        // bundle drops the class for good the first time a document lands.
+        ...(model.previewDocumentHtml === null
+          ? { className: "preview-empty" }
+          : {}),
+        content: (
+          // srcdoc rather than a URL: the source is unsaved, so there is no
+          // document route to point at (and no fullscreen link).
+          <ContentFrame
+            placeholder={
+              <>
+                <p class="content-frame-empty-title">
+                  {i18n.t("Nothing to preview yet")}
+                </p>
+                <p>{i18n.t("The source doesn't compile.")}</p>
+              </>
+            }
+            srcdoc={model.previewDocumentHtml ?? ""}
+            title={i18n.t("Preview")}
+          />
+        ),
+        contentLabel: i18n.t("Preview"),
+        legend: i18n.t("Editor view"),
+        rail: editor,
+        railLabel: i18n.t("Write"),
+        resizeLabel: i18n.t("Resize the editor and preview columns"),
+        splitLabel: i18n.t("Split"),
+        // Writing is what this page is for; the preview is the second look.
+        start: "rail",
+      });
 
   return renderShell(
     context,
@@ -1428,55 +1455,280 @@ export function renderRevisionEditor(
 }
 
 /**
+ * Names in code, one to a chip: a rule and the other names it is cited by, a
+ * term and how a formula writes it, or a symbol a fragment leaves to its
+ * importer. Chips and not a sentence, because a list of symbols run together
+ * with commas cannot show a comma.
+ *
+ * A name with a declaration opens, in place, to show it as the file writes
+ * it: a disclosure rather than a tooltip, so it opens from the keyboard and
+ * stays open to be read or copied. Open, the chip takes the whole row.
+ */
+const NameList: FC<{
+  readonly label: string;
+  readonly names: readonly string[];
+  readonly others?: Readonly<Record<string, readonly string[]>> | undefined;
+  readonly signatures?: Readonly<Record<string, string>> | undefined;
+}> = ({ label, names, others, signatures }) => (
+  <ul aria-label={label} class="name-list">
+    {names.map((name) => {
+      const also = others?.[name] ?? [];
+      const chip = (
+        <>
+          <code>{name}</code>
+          {also.length === 0 ? null : (
+            <span class="name-list-others">
+              {also.map((other) => (
+                <code>{other}</code>
+              ))}
+            </span>
+          )}
+        </>
+      );
+      const signature = signatures?.[name];
+
+      return (
+        <li>
+          {signature === undefined ? (
+            chip
+          ) : (
+            <details>
+              <summary>{chip}</summary>
+              <pre class="name-signature">
+                <code>{signature}</code>
+              </pre>
+            </details>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+);
+
+/**
+ * What one file declares, kind by kind: its sorts, its terms and definitions
+ * with the notations a formula writes them in, and its rules with the other
+ * names a proof may cite them by. A kind the file has none of is left out.
+ */
+const TheoryContents: FC<{
+  readonly artifact: CompiledTheoryArtifact;
+  readonly contents: TheoryFileContents;
+  readonly file: string | null;
+}> = ({ artifact, contents, file }) => {
+  const i18n = useI18n();
+  const kinds = [
+    { label: i18n.t("Sorts"), names: contents.sorts },
+    {
+      label: i18n.t("Terms"),
+      names: contents.terms,
+      others: artifact.notations,
+    },
+    {
+      label: i18n.t("Definitions"),
+      names: contents.definitions,
+      others: artifact.notations,
+    },
+    {
+      label: i18n.t("Rules"),
+      names: contents.axioms,
+      others: artifact.aliases,
+    },
+  ].filter((kind) => kind.names.length > 0);
+
+  if (kinds.length === 0) {
+    return (
+      <p class="small">
+        {i18n.t(
+          "It declares nothing itself; everything comes from its imports.",
+        )}
+      </p>
+    );
+  }
+
+  return (
+    <dl class="theory-contents">
+      {kinds.map((kind) => (
+        <div>
+          <dt>{kind.label}</dt>
+          <dd>
+            <NameList
+              label={
+                file === null
+                  ? kind.label
+                  : i18n.t("{kind} in {file}", { file, kind: kind.label })
+              }
+              names={kind.names}
+              others={kind.others}
+              signatures={artifact.signatures}
+            />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+/**
+ * Where an imported file can be read: a built-in's address serves its text,
+ * a hosted revision has a page.
+ */
+function importedFileHref(src: string): string {
+  const revision = hostedTheoryRevisionId(src);
+
+  return revision === null ? src : `/content/revisions/${revision}`;
+}
+
+/** How much a file declares, as the line under its address. */
+function contentsCounts(
+  i18n: Translator,
+  contents: TheoryFileContents,
+): string {
+  const counts = [
+    contents.sorts.length === 0
+      ? null
+      : i18n.t("{count, plural, one {# sort} other {# sorts}}", {
+          count: contents.sorts.length,
+        }),
+    contents.terms.length + contents.definitions.length === 0
+      ? null
+      : i18n.t("{count, plural, one {# term} other {# terms}}", {
+          count: contents.terms.length + contents.definitions.length,
+        }),
+    contents.axioms.length === 0
+      ? null
+      : i18n.t("{count, plural, one {# rule} other {# rules}}", {
+          count: contents.axioms.length,
+        }),
+  ].filter((count) => count !== null);
+
+  return counts.length === 0
+    ? i18n.t("nothing declared")
+    : counts.join(" · ");
+}
+
+/**
  * What a saved theory declares, and the address a lesson names it by.
  *
  * The address is the reason this panel exists. A hosted theory is only useful
- * once it is quoted in an `aufbau-mm0` block, and the thing to quote is a
- * *revision's* URL — so it is shown where a revision is being looked at, and
- * shown as text to copy rather than only as a link to follow.
+ * once it is quoted in an `aufbau-mm0` block or imported, and the thing to
+ * quote is a *revision's* address — so it is shown where a revision is being
+ * looked at, as text to copy rather than only as a link to follow.
+ *
+ * Then what it declares, file by file: this file's own sorts, terms and rules
+ * open, and under them each file it imports, folded under its address. A
+ * theory that imports Calgary would otherwise open on a wall of rules it did
+ * not write. The strip at the top counts the whole theory, imports and all.
  */
 const TheorySummary: FC<{
   readonly artifact: CompiledTheoryArtifact;
+  readonly format: ContentSourceFormat;
   readonly path: string;
-}> = ({ artifact, path }) => {
+}> = ({ artifact, format, path }) => {
   const i18n = useI18n();
+  const fragment = format === "mm0-fragment";
+  const imported = artifact.imported ?? [];
+  const files: readonly TheoryFileContents[] = [artifact, ...imported];
+  const total = (count: (file: TheoryFileContents) => number): number =>
+    files.reduce((sum, file) => sum + count(file), 0);
 
   return (
     <Sheet
-      description={i18n.t(
-        "Quote this address in an aufbau-mm0 block's src to build proofs on this theory. It names this revision, so later revisions leave existing lessons alone.",
-      )}
+      className="theory-sheet"
+      description={
+        fragment
+          ? i18n.t(
+              "Import this address in a theory or an aufbau-mm0 block. It names this revision, so later revisions leave existing lessons alone.",
+            )
+          : i18n.t(
+              "Import this address, or name it in an aufbau-mm0 block's src, to build proofs on this theory. It names this revision, so later revisions leave existing lessons alone.",
+            )
+      }
+      sections={[
+        <>
+          {imported.length === 0 ? null : <h3>{i18n.t("In this file")}</h3>}
+          <TheoryContents
+            artifact={artifact}
+            contents={artifact}
+            file={null}
+          />
+        </>,
+        imported.length === 0 ? null : (
+          <>
+            <h3>{i18n.t("Imported")}</h3>
+            {imported.map((file) => (
+              <details class="theory-import">
+                <summary>
+                  <code>{file.src}</code>{" "}
+                  <span class="small">{contentsCounts(i18n, file)}</span>
+                </summary>
+                <p>
+                  <a href={importedFileHref(file.src)}>
+                    {i18n.t("Open this file")}
+                  </a>
+                </p>
+                <TheoryContents
+                  artifact={artifact}
+                  contents={file}
+                  file={file.src}
+                />
+              </details>
+            ))}
+          </>
+        ),
+      ]}
       summary={
         <SummaryStrip
           items={[
-            { label: i18n.t("Rules"), value: artifact.axioms.length },
-            { label: i18n.t("Sorts"), value: artifact.sorts.length },
-            { label: i18n.t("Terms"), value: artifact.terms.length },
+            {
+              label: i18n.t("Rules"),
+              value: total((file) => file.axioms.length),
+            },
+            {
+              label: i18n.t("Sorts"),
+              value: total((file) => file.sorts.length),
+            },
+            {
+              label: i18n.t("Terms"),
+              value: total(
+                (file) => file.terms.length + file.definitions.length,
+              ),
+            },
+            ...(imported.length === 0
+              ? []
+              : [
+                  { label: i18n.t("Imported files"), value: imported.length },
+                ]),
           ]}
         />
       }
-      title={i18n.t("Theory")}
+      title={sourceFormatLabel(i18n, format)}
     >
-      <p>
-        <a href={path}>
-          <code>{path}</code>
-        </a>
-      </p>
-      <p>
-        {artifact.sentenceSort === null
-          ? i18n.t(
-              "This file is a proof system only. To set model or translation exercises in it as well, give its sentence sort a @syntax role.",
-            )
-          : i18n.t(
-              "Also a language: formulas are read at the sort {sort}, so exercises can be set in it too.",
-              { sort: artifact.sentenceSort },
-            )}
-      </p>
-      {artifact.axioms.length === 0 ? null : (
-        <p class="small">
-          {i18n.t("Rules a proof can cite: {names}.", {
-            names: artifact.axioms.join(", "),
-          })}
+      <label class="theory-address" for="theory-address">
+        {i18n.t("Address")}
+        <CopyField id="theory-address" value={path} />
+      </label>
+      {fragment ? (
+        artifact.undeclared === undefined ? (
+          <p>{i18n.t("It declares everything it mentions.")}</p>
+        ) : (
+          <>
+            <p>{i18n.t("To be declared by whatever imports it:")}</p>
+            <NameList
+              label={i18n.t("To be declared by whatever imports it")}
+              names={artifact.undeclared}
+            />
+          </>
+        )
+      ) : (
+        <p>
+          {artifact.sentenceSort === null
+            ? i18n.t(
+                "This file is a proof system only. To set model or translation exercises in it as well, give its sentence sort a @syntax role.",
+              )
+            : i18n.t(
+                "Also a language: formulas are read at the sort {sort}, so exercises can be set in it too.",
+                { sort: artifact.sentenceSort },
+              )}
         </p>
       )}
     </Sheet>
@@ -1497,6 +1749,7 @@ export function renderRevision(
      */
     readonly owned: boolean;
     readonly revisionId: string;
+    readonly sourceFormat: ContentSourceFormat;
     /**
      * The source, when this reader may have it — which is not the same as
      * being able to read the revision. A lesson's Markdown carries the
@@ -1524,6 +1777,7 @@ export function renderRevision(
     ) : (
       <TheorySummary
         artifact={model.theory}
+        format={model.sourceFormat}
         path={hostedTheoryPath(model.revisionId)}
       />
     );

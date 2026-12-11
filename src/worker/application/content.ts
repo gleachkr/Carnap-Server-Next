@@ -12,6 +12,7 @@ import {
   CONTENT_DETAILS_MAX_LENGTH,
   CONTENT_TITLE_MAX_LENGTH,
   isContentSharing,
+  isMm0Format,
 } from "../domain/content";
 import type { AppId } from "../domain/ids";
 import { createAppId } from "../domain/ids";
@@ -130,7 +131,7 @@ function resolveSourceFormat(asked: string | undefined): ContentSourceFormat {
     return "markdown";
   }
 
-  if (asked === "mm0") {
+  if (asked === "mm0" || asked === "mm0-fragment") {
     return asked;
   }
 
@@ -270,7 +271,7 @@ export function canReadSource(
   return (
     ownsItem(item, actor) ||
     revision.shareSource ||
-    revision.sourceFormat === "mm0"
+    isMm0Format(revision.sourceFormat)
   );
 }
 
@@ -448,7 +449,7 @@ export class ContentService {
       id: revision.id,
       shareSource:
         sharing !== "private" &&
-        revision.sourceFormat !== "mm0" &&
+        !isMm0Format(revision.sourceFormat) &&
         command.shareSource,
       sharing,
     });
@@ -531,13 +532,12 @@ export class ContentService {
     }
 
     const deleted = await store.deleteUnusedRevision({
-      hostedAt:
-        revision.sourceFormat === "mm0"
-          ? {
-              ownerUserId: actor.user.id,
-              path: hostedTheoryPath(revision.id),
-            }
-          : null,
+      hostedAt: isMm0Format(revision.sourceFormat)
+        ? {
+            ownerUserId: actor.user.id,
+            path: hostedTheoryPath(revision.id),
+          }
+        : null,
       id: revision.id,
     });
 
@@ -547,7 +547,7 @@ export class ContentService {
           400,
           "content_revision_in_use",
           deferred.i18n.t(
-            "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted.",
+            "This revision is in use by an assignment, a submission, a lesson or a theory, so it cannot be deleted.",
           ),
         ),
       );
@@ -646,7 +646,7 @@ export class ContentService {
     const revision =
       await this.options.stores.content.getRevision(revisionId);
 
-    if (revision === null || revision.sourceFormat !== "mm0") {
+    if (revision === null || !isMm0Format(revision.sourceFormat)) {
       return null;
     }
 
@@ -775,9 +775,14 @@ export class ContentService {
         }
 
         const builtIn = theoryByPath(origin.src);
+        // A hosted theory some other file imports is that file's to bring up
+        // to date. A built-in needs only the lesson saved again, however it
+        // was reached.
         const current =
           builtIn === null
-            ? newer.get(`${origin.src}\n${origin.hash}`)
+            ? origin.via === undefined
+              ? newer.get(`${origin.src}\n${origin.hash}`)
+              : undefined
             : (await builtInTheoryHash(origin.src, builtIn)) !== origin.hash
               ? origin.src
               : undefined;
@@ -883,6 +888,24 @@ export class ContentService {
     return newer;
   }
 
+  /**
+   * Which kind of item a `.mm0` file is for: a fragment if it would save as
+   * one and not as a theory.
+   */
+  async theoryFormat(
+    actor: AuthenticatedActor,
+    sourceText: string,
+  ): Promise<ContentSourceFormat> {
+    const source = normalizeText(sourceText);
+    const resolveTheory = this.theoryResolver(actor);
+    const saves = async (fragment: boolean): Promise<boolean> =>
+      (await compileTheorySource(source, { fragment, resolveTheory })).ok;
+
+    return !(await saves(false)) && (await saves(true))
+      ? "mm0-fragment"
+      : "mm0";
+  }
+
   async createRevision(
     actor: AuthenticatedActor,
     itemId: AppId,
@@ -908,12 +931,14 @@ export class ContentService {
     // document, a theory becomes a verdict and a summary. Both results carry
     // `ok` and `diagnostics`, so everything past this line — the failed-save
     // error, the editor's list, the gutter markers — is one path.
-    const compiled =
-      item.sourceFormat === "mm0"
-        ? compileTheorySource(sourceText)
-        : await compileCarnapMarkdown(sourceText, {
-            resolveTheory: this.theoryResolver(actor),
-          });
+    const compiled = isMm0Format(item.sourceFormat)
+      ? await compileTheorySource(sourceText, {
+          fragment: item.sourceFormat === "mm0-fragment",
+          resolveTheory: this.theoryResolver(actor),
+        })
+      : await compileCarnapMarkdown(sourceText, {
+          resolveTheory: this.theoryResolver(actor),
+        });
 
     if (!compiled.ok) {
       const first = compiled.diagnostics[0];
@@ -943,12 +968,10 @@ export class ContentService {
     // lesson — its proofs are graded against other rules — and saving it is
     // how an author takes up the change, so it must not be refused as a
     // duplicate of the revision built on the old file.
-    const systemOrigins =
-      "systemOrigins" in compiled ? compiled.systemOrigins : {};
-    const contentHash =
-      item.sourceFormat === "mm0"
-        ? await mm0TextHash(sourceText)
-        : await sha256Id(lessonHashInput(sourceText, systemOrigins));
+    const { systemOrigins } = compiled;
+    const contentHash = isMm0Format(item.sourceFormat)
+      ? await mm0TextHash(sourceText)
+      : await sha256Id(lessonHashInput(sourceText, systemOrigins));
 
     // The next number and the hash check come as one aggregate, not as the
     // item's revisions: a save used to read every one of them, artifacts and

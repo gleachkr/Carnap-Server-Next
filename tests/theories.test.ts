@@ -3,10 +3,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createApp } from "../src/worker/app";
 import {
+  BUILT_IN_SYSTEM_IDS,
   BUILT_IN_THEORY_PATHS,
   LEMMON_SYSTEMS,
   MODAL_LOGICS,
   MONTAGUE_SYSTEMS,
+  THEORY_FILES,
   THEORY_ROUTE_PREFIX,
   THEORY_SOURCES,
   theoryByPath,
@@ -111,7 +113,7 @@ describe("built-in theories", () => {
     );
 
     for (const fragment of fragments) {
-      const base = await readFile(resolve(THEORIES_DIR, fragment), "utf8");
+      const base = THEORY_SOURCES[fragment];
       const derived = await readFile(
         resolve(THEORIES_DIR, "derived", fragment),
         "utf8",
@@ -126,16 +128,24 @@ describe("built-in theories", () => {
 
   test("the listed paths are the registered files, under the prefix", () => {
     expect(BUILT_IN_THEORY_PATHS).toEqual(
-      Object.keys(THEORY_SOURCES)
+      Object.keys(THEORY_FILES)
         .map((name) => `${THEORY_ROUTE_PREFIX}${name}`)
         .sort(),
     );
   });
 
   test("a path names its theory; anything else is a miss", () => {
+    // As written: a file's imports are left for whoever reads it to join.
     const forallx = theoryByPath("/theories/forallx-calgary.mm0");
 
-    expect(forallx).toBe(THEORY_SOURCES["forallx-calgary.mm0"] ?? "");
+    expect(forallx).toBe(THEORY_FILES["forallx-calgary.mm0"] ?? "");
+    expect(forallx).toContain('import "/theories/forallx-calgary/');
+    expect(THEORY_SOURCES["forallx-calgary.mm0"]).not.toContain("\nimport ");
+    // A part is a file an import can name, and no system.
+    expect(theoryByPath("/theories/forallx-calgary/rules.mm0")).toBe(
+      THEORY_FILES["forallx-calgary/rules.mm0"] ?? "",
+    );
+    expect(BUILT_IN_SYSTEM_IDS.filter((id) => id.includes("/"))).toEqual([]);
     // The stem alone, a bare name, and a path elsewhere are all the same miss.
     expect(theoryByPath("/theories/forallx-calgary")).toBeNull();
     expect(theoryByPath("forallx-calgary.mm0")).toBeNull();

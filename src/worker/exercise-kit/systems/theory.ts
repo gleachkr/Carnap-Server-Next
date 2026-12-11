@@ -14,16 +14,26 @@ import {
   type CompilerDiagnostic,
   diagnostic,
 } from "../../application/content/diagnostics";
-import { libraryDiagnostic, lineAt } from "../../application/content/mm0";
+import {
+  undeclaredRuleSorts,
+  unreadableRuleFormulas,
+} from "../../application/content/mm0";
+import {
+  joinedDiagnostics,
+  lineAt,
+  loadTheory,
+  missingImports,
+} from "../../application/content/theory-imports";
 import { languageFromSource, readLanguage } from "../../logic/specs/read";
 import { roleIndex } from "../../logic/specs/roles";
 import type { TheoryResolver } from "../../logic/theories";
 import {
-  BUILT_IN_THEORY_PATHS,
+  BUILT_IN_SYSTEM_IDS,
+  builtInTheory,
   THEORY_ROUTE_PREFIX,
   theoryByPath,
-  theorySourceByFileName,
 } from "../../logic/theories";
+import type { JoinedFile, JoinedTheory } from "../../logic/theories/join";
 import {
   type DirectiveBlock,
   parseBooleanAttribute,
@@ -53,29 +63,21 @@ export interface AufbauTheory {
    */
   readonly notations: DeclaredNotations | null;
   /**
-   * Where the theory's text came from, when it came from a URL — a built-in
-   * named by id or by `src=`, or an instructor-hosted revision — and not from
-   * a body the lesson wrote. See {@link TheoryOrigin}.
+   * The files the theory was read from: a built-in or an instructor-hosted
+   * revision, by `system=`, `src=` or `import`, and what those import. None
+   * for a theory the lesson wrote out itself.
+   *
+   * Kept so that a saved lesson can say what it was built on: the compiler
+   * freezes `source`, and records each address beside it with a hash of the
+   * text found there. A later check asks the address for its text again and
+   * compares (`ContentService.outdatedTheories`). The text is held rather
+   * than hashed here because the resolver that builds a built-in system is
+   * synchronous and hashing is not.
    */
-  readonly origin?: TheoryOrigin;
+  readonly origins: readonly JoinedFile[];
   /** Whether the author asked (`show`) for the source to appear in the lesson. */
   readonly show: boolean;
   readonly source: string;
-}
-
-/**
- * The address a theory was resolved from, and the text found there.
- *
- * Kept so that a saved lesson can say what it was built on: the compiler
- * freezes `source`, which is this text plus any extension the block wrote, and
- * records the address beside it with a hash of `text`. A later check asks the
- * address for its text again and compares (`ContentService.outdatedTheories`).
- * The text is held rather than hashed here because the resolver that builds a
- * built-in system is synchronous and hashing is not.
- */
-export interface TheoryOrigin {
-  readonly src: string;
-  readonly text: string;
 }
 
 /**
@@ -147,67 +149,6 @@ function declaredNotations(source: string): DeclaredNotations | null {
  */
 const AUFBAU_MM0_ATTRIBUTES = ["name", "show", "src"] as const;
 
-/** A `src` that is anything but a path on this site: a scheme, or `//host`. */
-const ELSEWHERE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-
-/**
- * The theory a `src=` names, or null with a diagnostic saying which kind of
- * miss it was — the two are worth telling apart, because one is a typo and the
- * other is a feature that does not exist yet.
- *
- * **Built-ins first, and without asking anyone.** A shipped theory resolves
- * from the module graph rather than by fetching the path it names. The bytes
- * are the same either way (`tests/theories.test.ts` holds the route and this
- * resolver to each other), and answering locally is what lets a theory resolve
- * identically here, in the browser preview, and in tests with no server
- * running. It also means the ordinary lesson never touches `resolve`, whose
- * absence is therefore not a failure — it is what a caller with nothing to
- * offer beyond the built-ins passes.
- *
- * A path this site serves out of the *database* is the second backing:
- * `resolve` is how a caller that can read one answers. The third branch, a URL
- * on somebody else's server, is still refused above.
- */
-async function resolveTheorySrc(
-  src: string,
-  line: number,
-  diagnostics: CompilerDiagnostic[],
-  resolve: TheoryResolver | undefined,
-): Promise<string | null> {
-  if (ELSEWHERE.test(src)) {
-    diagnostics.push(
-      diagnostic(
-        line,
-        "remote_theory_src",
-        "“{path}” is not a path this site serves. A theory kept somewhere else is not supported yet.",
-        { params: { path: src } },
-      ),
-    );
-
-    return null;
-  }
-
-  const found = theoryByPath(src) ?? (await resolve?.(src)) ?? null;
-
-  if (found === null) {
-    diagnostics.push(
-      diagnostic(
-        line,
-        "unknown_theory_src",
-        "No theory is served at “{path}”. This site ships: {available}. A theory of your own is at the address on its revision page.",
-        {
-          params: {
-            available: BUILT_IN_THEORY_PATHS.join(", "),
-            path: src,
-          },
-        },
-      ),
-    );
-  }
-
-  return found;
-}
-
 /**
  * Compile an `:::aufbau-mm0` theory block. Not an exercise — the top-level
  * compiler handles it inline (like `:::style`), collecting the theory by name so
@@ -256,11 +197,16 @@ export async function compileAufbauMm0(
   );
 
   const src = block.attrs.src;
-  const extension = block.bodyLines.join("\n").trim();
-  const base =
-    src === undefined
-      ? null
-      : await resolveTheorySrc(src, block.line, diagnostics, resolve);
+  const body = block.bodyLines.join("\n");
+  const extension = body.trim();
+  const trimmed = body.length - body.trimStart().length;
+  // A `src` is a file they named rather than wrote, and stands on the block's
+  // own line.
+  const lineOf = (offset: number): number =>
+    offset < 0 ? block.line : block.line + lineAt(body, offset + trimmed);
+  const joined = await loadTheory(extension, resolve, src);
+
+  diagnostics.push(...missingImports(joined, lineOf));
 
   if (src === undefined && extension.length === 0) {
     diagnostics.push(
@@ -272,35 +218,22 @@ export async function compileAufbauMm0(
     );
   }
 
-  // A `src` that did not resolve is not the same as no `src`: compiling the
-  // extension on its own would hand the engine a theory missing everything the
-  // author expected to build on, and bury the real diagnostic under whatever it
+  // A file that was not found is not the same as none: compiling the rest on
+  // its own would hand the engine a theory missing everything the author
+  // expected to build on, and bury the real diagnostic under whatever it
   // said about the fragment.
-  if (name === null || (src !== undefined && base === null)) {
+  if (name === null || joined.missing.length > 0 || joined.text === "") {
     return null;
   }
 
-  const source =
-    base === null
-      ? extension
-      : extension.length === 0
-        ? base
-        : `${base}\n${extension}`;
-
-  if (source.length === 0) {
-    return null;
-  }
-
-  reportUnreadableTheory(block, base, source, diagnostics);
+  reportUnreadableTheory(block, joined, lineOf, diagnostics);
 
   return {
     name,
-    notations: declaredNotations(source),
-    ...(src === undefined || base === null
-      ? {}
-      : { origin: { src, text: base } }),
+    notations: declaredNotations(joined.text),
+    origins: joined.files,
     show,
-    source,
+    source: joined.text,
   };
 }
 
@@ -328,33 +261,28 @@ export async function compileAufbauMm0(
  */
 function reportUnreadableTheory(
   block: DirectiveBlock,
-  base: string | null,
-  source: string,
+  joined: JoinedTheory,
+  lineOf: (rootOffset: number) => number,
   diagnostics: CompilerDiagnostic[],
 ): void {
-  const read = readLanguage(source);
+  const read = readLanguage(joined.text);
 
   if (read.language !== null) {
+    // A rule over a sort nothing declares cannot read either; say the sort.
+    const sorts = undeclaredRuleSorts(read.language.spec);
+
+    diagnostics.push(
+      ...joinedDiagnostics(
+        joined,
+        sorts.length > 0 ? sorts : unreadableRuleFormulas(read.language),
+        lineOf,
+      ),
+    );
+
     return;
   }
 
-  // Where the author's own text starts in the composed source. A `src` is a
-  // file they named rather than wrote, so anything wrong inside it is reported
-  // at the block itself instead of at a line of theirs that does not exist.
-  const bodyStart = base === null ? 0 : base.length + 1;
-  const body = block.bodyLines.join("\n");
-  const trimmed = body.length - body.trimStart().length;
-
-  for (const one of read.errors) {
-    diagnostics.push(
-      libraryDiagnostic(
-        one.span.start < bodyStart
-          ? block.line
-          : block.line + lineAt(body, one.span.start - bodyStart + trimmed),
-        one,
-      ),
-    );
-  }
+  diagnostics.push(...joinedDiagnostics(joined, read.errors, lineOf));
 
   // A file that read as statements and still could not be assembled into a
   // parser: the library threw rather than reporting, so there are no spans and
@@ -381,17 +309,22 @@ function reportUnreadableTheory(
  * an exercise cannot behave differently for having skipped the block.
  */
 export function builtInSystem(id: string): AufbauTheory | null {
-  const fileName = `${id}.mm0`;
-  const source = theorySourceByFileName(fileName);
+  const src = `${THEORY_ROUTE_PREFIX}${id}.mm0`;
+  const asWritten = theoryByPath(src);
 
-  if (source === null) {
+  if (asWritten === null || !BUILT_IN_SYSTEM_IDS.includes(id)) {
     return null;
   }
+
+  const { files, text: source } = builtInTheory(asWritten);
 
   return {
     name: id,
     notations: declaredNotations(source),
-    origin: { src: `${THEORY_ROUTE_PREFIX}${fileName}`, text: source },
+    origins: [
+      { src, text: asWritten, via: null },
+      ...files.map((file) => ({ ...file, via: file.via ?? src })),
+    ],
     show: false,
     source,
   };

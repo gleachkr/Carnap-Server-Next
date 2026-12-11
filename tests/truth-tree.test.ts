@@ -202,12 +202,16 @@ describe("the directive", () => {
       new URL("./helpers/signed-tableau.mm0", import.meta.url),
       "utf8",
     );
+    // Only what the type says about the roles: a theory broken this way also
+    // has rules that no longer read, and says so rule by rule.
     const said = async (theory: string) =>
       (
         await compileCarnapMarkdown(
           `:::aufbau-mm0{name="signed"}\n${theory}\n:::\n\n${directive('#t system="signed"', "- T P")}`,
         )
-      ).diagnostics.map((each) => [each.code, each.params?.role ?? null]);
+      ).diagnostics
+        .filter((each) => each.code === "truth_tree_sort")
+        .map((each) => [each.code, each.params?.role ?? null]);
 
     // The row role on a second sort.
     expect(

@@ -10,7 +10,7 @@
  * own clock wrote.
  */
 
-import type { ContentSourceFormat } from "../domain/content";
+import { type ContentSourceFormat, isMm0Format } from "../domain/content";
 
 /**
  * Characters a filename cannot carry. The path separators and the Windows
@@ -152,10 +152,9 @@ export function sourceDownloadHeaders(
   format: ContentSourceFormat,
   name: DownloadName,
 ): Record<string, string> {
-  const [extension, type] =
-    format === "mm0"
-      ? (["mm0", "text/plain; charset=utf-8"] as const)
-      : (["md", "text/markdown; charset=utf-8"] as const);
+  const [extension, type] = isMm0Format(format)
+    ? (["mm0", "text/plain; charset=utf-8"] as const)
+    : (["md", "text/markdown; charset=utf-8"] as const);
 
   return {
     "Content-Disposition": attachmentDisposition(

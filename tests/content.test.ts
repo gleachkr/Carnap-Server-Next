@@ -174,8 +174,8 @@ describe("content compiler", () => {
    * The same guarantee for a theory item, whose editor used to open on the
    * Markdown starter — a file its own save could only refuse.
    */
-  test("the editor's MM0 starter compiles as a language with a rule", () => {
-    const compiled = compileTheorySource(starterTemplate("mm0"));
+  test("the editor's MM0 starter compiles as a language with a rule", async () => {
+    const compiled = await compileTheorySource(starterTemplate("mm0"));
 
     expect(compiled.diagnostics).toEqual([]);
     expect(compiled.ok).toBe(true);
@@ -1867,6 +1867,27 @@ describe("content routes", () => {
         );
 
         expect(revisions).toHaveLength(1);
+      });
+    });
+
+    test("an .mm0 file that only leaves things undeclared becomes a fragment", async () => {
+      await withStorage(async (storage, env) => {
+        const author = await login(env, "file-fragment@example.test");
+        const upload = async (text: string): Promise<string | undefined> => {
+          await uploadItem(env, author, new File([text], "rules.mm0"));
+
+          const [item] = await storage.stores.content.listItemsForOwner(
+            author.actorId,
+          );
+
+          return item?.sourceFormat;
+        };
+
+        expect(await upload("axiom k (p: wff): $ p $;\n")).toBe(
+          "mm0-fragment",
+        );
+        // Wrong either way, so it is the theory it was most likely meant as.
+        expect(await upload("axiom k (p: wff) $ p $;\n")).toBe("mm0");
       });
     });
 

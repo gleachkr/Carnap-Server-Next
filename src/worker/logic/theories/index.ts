@@ -50,6 +50,7 @@
  */
 
 import bonevacSl from "./bonevac-sl.mm0" with { type: "text" };
+import { CALGARY_FILES } from "./calgary";
 import carnapProp from "./carnap-prop.mm0" with { type: "text" };
 import forallxCalgaryDerived from "./derived/forallx-calgary.mm0" with {
   type: "text",
@@ -57,7 +58,6 @@ import forallxCalgaryDerived from "./derived/forallx-calgary.mm0" with {
 import forallxMagnusDerived from "./derived/forallx-magnus.mm0" with {
   type: "text",
 };
-import forallxCalgary from "./forallx-calgary.mm0" with { type: "text" };
 import forallxMagnus from "./forallx-magnus.mm0" with { type: "text" };
 import forallxUbc from "./forallx-ubc.mm0" with { type: "text" };
 import gentzenLk from "./gentzen-lk.mm0" with { type: "text" };
@@ -68,6 +68,7 @@ import hardegreeMpl from "./hardegree-mpl.mm0" with { type: "text" };
 import hardegreePl from "./hardegree-pl.mm0" with { type: "text" };
 import hardegreeSl from "./hardegree-sl.mm0" with { type: "text" };
 import hardegreeWtl from "./hardegree-wtl.mm0" with { type: "text" };
+import { type JoinedTheory, joinTheory } from "./join";
 import lemmonCore from "./lemmon/core.mm0" with { type: "text" };
 import goldfarbHead from "./lemmon/goldfarb-head.mm0" with { type: "text" };
 import goldfarbPlus from "./lemmon/goldfarb-plus.mm0" with { type: "text" };
@@ -231,16 +232,23 @@ export const LEMMON_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Every theory that ships, by the file name its URL ends with. Keyed with the
- * extension because that is what both the route parameter and the tail of an
- * authored `src=` hand back — one string to compare, no stem to reconstruct.
+ * Every file that ships, as it is written and served, by what its URL ends
+ * with. Keyed with the extension because that is what both the route parameter
+ * and the tail of an authored `src=` hand back — one string to compare, no
+ * stem to reconstruct. One with a directory in its name is a part, for a
+ * theory to import, and no theory by itself.
  */
-export const THEORY_SOURCES: Readonly<Record<string, string>> = {
+export const THEORY_FILES: Readonly<Record<string, string>> = {
   "bonevac-sl.mm0": bonevacSl,
   "carnap-prop.mm0": carnapProp,
-  "forallx-calgary.mm0": forallxCalgary,
+  ...Object.fromEntries(
+    Object.entries(CALGARY_FILES).map(([src, text]) => [
+      src.slice(THEORY_ROUTE_PREFIX.length),
+      text,
+    ]),
+  ),
   "forallx-calgary-plus.mm0": withDerivedRules(
-    forallxCalgary,
+    'import "/theories/forallx-calgary.mm0";',
     forallxCalgaryDerived,
   ),
   "forallx-magnus.mm0": forallxMagnus,
@@ -281,12 +289,27 @@ export const THEORY_SOURCES: Readonly<Record<string, string>> = {
   "open-logic-tableaux.mm0": openLogicTableaux,
 };
 
+/** A shipped file with everything it imports, which is all shipped too. */
+export function builtInTheory(asWritten: string): JoinedTheory {
+  return joinTheory(asWritten, theoryByPath);
+}
+
+/**
+ * Every theory that ships, whole: its file with what it imports in place.
+ */
+export const THEORY_SOURCES: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    Object.entries(THEORY_FILES)
+      .filter(([name]) => !name.includes("/"))
+      .map(([name, text]) => [name, builtInTheory(text).text]),
+  );
+
 /**
  * Every built-in path, in the form an author writes. What a diagnostic lists
  * when the one they wrote names nothing.
  */
 export const BUILT_IN_THEORY_PATHS: readonly string[] = Object.keys(
-  THEORY_SOURCES,
+  THEORY_FILES,
 )
   .map((fileName) => `${THEORY_ROUTE_PREFIX}${fileName}`)
   .sort();
@@ -373,13 +396,13 @@ export function hostedTheoryRevisionId(path: string): string | null {
   return id.length === 0 || id.includes("/") ? null : id;
 }
 
-/** The theory a file name under the route prefix stands for, or `null`. */
+/** The whole theory a file name stands for, or `null`; a part is not one. */
 export function theorySourceByFileName(fileName: string): string | null {
   return THEORY_SOURCES[fileName] ?? null;
 }
 
 /**
- * The theory an author's path names, or `null` when no built-in answers to it —
+ * The file an author's path names, as it is written, or `null` when no built-in answers to it —
  * including when the path is not under {@link THEORY_ROUTE_PREFIX} at all, since
  * to this resolver those are the same miss. Callers distinguish a remote URL
  * from a mistyped path before asking; see the `aufbau-mm0` compiler.
@@ -389,5 +412,5 @@ export function theoryByPath(path: string): string | null {
     return null;
   }
 
-  return theorySourceByFileName(path.slice(THEORY_ROUTE_PREFIX.length));
+  return THEORY_FILES[path.slice(THEORY_ROUTE_PREFIX.length)] ?? null;
 }

@@ -295,7 +295,7 @@ l1: $ a -> b -> a $ by ax_k []
 
       expect(refused.status).toBe(400);
       expect(html).toContain(
-        "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted.",
+        "This revision is in use by an assignment, a submission, a lesson or a theory, so it cannot be deleted.",
       );
       expect(html).toContain(`/content/revisions/${pinned}/delete"`);
 

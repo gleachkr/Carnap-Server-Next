@@ -336,6 +336,14 @@ function isStringArray(value: unknown): boolean {
   );
 }
 
+/** What each file of a theory lists, here and in `imported`. */
+const THEORY_FILE_FIELDS = [
+  "axioms",
+  "definitions",
+  "sorts",
+  "terms",
+] as const;
+
 /**
  * The same boundary for the other kind of artifact: what an `mm0` revision
  * stored about itself when it was saved.
@@ -362,10 +370,55 @@ export function parseTheoryArtifact(
     );
   }
 
-  for (const field of ["axioms", "sorts", "terms"] as const) {
+  for (const field of THEORY_FILE_FIELDS) {
     if (!isStringArray(compiled[field])) {
       unreadable(revisionId, `\`${field}\` is not an array of strings`);
     }
+  }
+
+  if (
+    compiled.imported !== undefined &&
+    !(
+      Array.isArray(compiled.imported) &&
+      compiled.imported.every(
+        (file) =>
+          isObject(file) &&
+          typeof file.src === "string" &&
+          THEORY_FILE_FIELDS.every((field) => isStringArray(file[field])),
+      )
+    )
+  ) {
+    unreadable(revisionId, "`imported` is not a list of files and rules");
+  }
+
+  if (
+    compiled.signatures !== undefined &&
+    !(
+      isObject(compiled.signatures) &&
+      Object.values(compiled.signatures).every(
+        (text) => typeof text === "string",
+      )
+    )
+  ) {
+    unreadable(revisionId, "`signatures` is not a table of declarations");
+  }
+
+  for (const field of ["aliases", "notations"] as const) {
+    const names = compiled[field];
+
+    if (
+      names !== undefined &&
+      !(isObject(names) && Object.values(names).every(isStringArray))
+    ) {
+      unreadable(revisionId, `\`${field}\` is not a table of names`);
+    }
+  }
+
+  if (
+    compiled.undeclared !== undefined &&
+    !isStringArray(compiled.undeclared)
+  ) {
+    unreadable(revisionId, "`undeclared` is not an array of strings");
   }
 
   if (

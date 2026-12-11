@@ -154,12 +154,15 @@ const builtInsOnly = new ContentService({ stores: {} as AppStores });
 
 describe("what a lesson records about its theories", () => {
   test("a built-in named by id records its address and the hash of its file", async () => {
-    expect(await originsOf(CALGARY_LESSON)).toEqual({
-      "forallx-calgary": {
-        hash: await builtInTheoryHash(CALGARY, theoryByPath(CALGARY) ?? ""),
-        src: CALGARY,
-      },
+    const origins = await originsOf(CALGARY_LESSON);
+
+    expect(origins[CALGARY]).toEqual({
+      hash: await builtInTheoryHash(CALGARY, theoryByPath(CALGARY) ?? ""),
+      src: CALGARY,
     });
+    // And each file that one imports, which may change without it.
+    expect(origins["/theories/forallx-calgary/rules.mm0"]?.via).toBe(CALGARY);
+    expect(Object.keys(origins)).toHaveLength(5);
   });
 
   test("a src with a body records the address's text, not the extension", async () => {
@@ -171,7 +174,7 @@ term Cube (x: name): wff;
 
 ${CALGARY_LESSON.replace("forallx-calgary", "mine")}`);
 
-    expect(origins.mine).toEqual({
+    expect(origins[CALGARY]).toEqual({
       hash: await builtInTheoryHash(CALGARY, theoryByPath(CALGARY) ?? ""),
       src: CALGARY,
     });
@@ -215,7 +218,7 @@ ${CALGARY_LESSON.replace("forallx-calgary", "mine")}`);
       expect(
         (await storage.stores.content.getRevision(lesson.id))?.systemOrigins,
       ).toEqual({
-        hosted: {
+        [hostedTheoryPath(theory.id)]: {
           hash: theory.contentHash,
           src: hostedTheoryPath(theory.id),
         },

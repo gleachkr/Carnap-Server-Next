@@ -778,6 +778,17 @@ export function buildDiagnosticStrings(i18n: Translator) {
     // there are dozens of them, they are read by whoever is writing the spec,
     // and they name MM0 machinery that has no plainer wording. The frame is
     // translated so a reader knows what they are being told.
+    "“{file}” does not read here: {reason}": i18n.t(
+      "“{file}” does not read here: {reason}",
+      placeholders("file", "reason"),
+    ),
+    "“{file}” imports “{path}”, which is not a theory you can read.": i18n.t(
+      "“{file}” imports “{path}”, which is not a theory you can read.",
+      placeholders("file", "path"),
+    ),
+    "This theory imports too many files.": i18n.t(
+      "This theory imports too many files.",
+    ),
     "An MM0 file must declare something.": i18n.t(
       "An MM0 file must declare something.",
     ),

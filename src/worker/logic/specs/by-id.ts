@@ -13,10 +13,8 @@
  */
 
 import type { SurfaceLanguage } from "@aufbau/syntax";
+import { forallxCalgary } from "../theories/calgary";
 import carnapProp from "../theories/carnap-prop.mm0" with { type: "text" };
-import forallxCalgary from "../theories/forallx-calgary.mm0" with {
-  type: "text",
-};
 import { readLanguage } from "./read";
 
 /** The named languages, by id: each its file's stem, as in `./index.ts`. */

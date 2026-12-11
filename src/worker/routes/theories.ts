@@ -1,10 +1,7 @@
 import { Hono } from "hono";
 
 import type { AppBindings } from "../http";
-import {
-  THEORY_ROUTE_PREFIX,
-  theorySourceByFileName,
-} from "../logic/theories";
+import { THEORY_ROUTE_PREFIX, theoryByPath } from "../logic/theories";
 import { hashAssetText } from "../web/asset-hash";
 
 /**
@@ -28,8 +25,9 @@ export const theoryRoutes = new Hono<AppBindings>();
 /** An hour, then ask again. The ETag makes the asking cheap. */
 const THEORY_CACHE_CONTROL = "public, max-age=3600, must-revalidate";
 
-theoryRoutes.get(`${THEORY_ROUTE_PREFIX}:file`, (context) => {
-  const source = theorySourceByFileName(context.req.param("file"));
+// A part's path has a directory in it, so the parameter takes in slashes.
+theoryRoutes.get(`${THEORY_ROUTE_PREFIX}:file{.+}`, (context) => {
+  const source = theoryByPath(context.req.path);
 
   if (source === null) {
     return context.notFound();

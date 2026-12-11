@@ -28,6 +28,14 @@ msgid "“{construct}” is not something this exercise type can interpret."
 msgstr "„{construct}“ kann dieser Übungstyp nicht interpretieren."
 
 #: src/worker/application/content/diagnostic-strings.ts
+msgid "“{file}” does not read here: {reason}"
+msgstr "„{file}“ lässt sich hier nicht lesen: {reason}"
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "“{file}” imports “{path}”, which is not a theory you can read."
+msgstr "„{file}“ importiert „{path}“, aber das ist keine Theorie, die Sie lesen können."
+
+#: src/worker/application/content/diagnostic-strings.ts
 msgid "“{formula}” has free variables, and a tree's root may have none."
 msgstr "„{formula}“ hat freie Variablen, und die Wurzel eines Baums darf keine haben."
 
@@ -196,6 +204,14 @@ msgstr "{count, plural, one {# Versuch verwendet} other {# Versuche verwendet}}"
 msgid "{count, plural, one {# attempt} other {# attempts}}"
 msgstr "{count, plural, one {# Versuch} other {# Versuche}}"
 
+#: src/worker/web/content.tsx
+msgid "{count, plural, one {# rule} other {# rules}}"
+msgstr "{count, plural, one {# Regel} other {# Regeln}}"
+
+#: src/worker/web/content.tsx
+msgid "{count, plural, one {# sort} other {# sorts}}"
+msgstr "{count, plural, one {# Sorte} other {# Sorten}}"
+
 #: src/worker/web/score-shapes.tsx
 msgid "{count, plural, one {# student has {from}–{to}% of the course total} other {# students have {from}–{to}% of the course total}}"
 msgstr "{count, plural, one {# studierende Person hat {from}–{to} % der Gesamtpunktzahl} other {# Studierende haben {from}–{to} % der Gesamtpunktzahl}}"
@@ -223,6 +239,10 @@ msgstr "{count, plural, one {# studierende Person hat bei {title} mindestens {fr
 #: src/worker/web/score-shapes.tsx
 msgid "{count, plural, one {# student} other {# students}}"
 msgstr "{count, plural, one {# studierende Person} other {# Studierende}}"
+
+#: src/worker/web/content.tsx
+msgid "{count, plural, one {# term} other {# terms}}"
+msgstr "{count, plural, one {# Term} other {# Terme}}"
 
 #: src/worker/web/revisions.ts
 msgid "{date}: {details}"
@@ -336,6 +356,10 @@ msgstr "{incomplete} · {answered} von {questions}"
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
 msgid "{index} of {count}"
 msgstr "{index} von {count}"
+
+#: src/worker/web/content.tsx
+msgid "{kind} in {file}"
+msgstr "{kind} in {file}"
 
 #: src/worker/application/lti-admin.ts
 msgid "{label} is required."
@@ -532,8 +556,8 @@ msgid "5 minutes left."
 msgstr "Noch 5 Minuten."
 
 #: src/worker/web/content.tsx
-msgid "A .mm0 file becomes a theory, and any other file a lesson."
-msgstr "Aus einer .mm0-Datei wird eine Theorie, aus jeder anderen Datei eine Lektion."
+msgid "A .mm0 file becomes a theory or a theory fragment, and any other file a lesson."
+msgstr "Aus einer .mm0-Datei wird eine Theorie oder ein Theoriefragment, aus jeder anderen Datei eine Lektion."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "A “-- label:” comment must sit at the end of the proof line it marks, not on its own line."
@@ -1072,13 +1096,17 @@ msgstr "Hinzugefügt"
 msgid "Added a {block} at column {col}, row {row}."
 msgstr "Ein {block} in Spalte {col}, Zeile {row} hinzugefügt."
 
+#: src/worker/web/content.tsx
+msgid "Address"
+msgstr "Adresse"
+
 #: src/worker/web/admin.tsx
 msgid "Address it last sent"
 msgstr "Zuletzt übermittelte Adresse"
 
 #: src/worker/web/content.tsx
-msgid "Address to name in an aufbau-mm0 src"
-msgstr "Adresse für das src eines aufbau-mm0-Blocks"
+msgid "Address to import, or to name in an aufbau-mm0 src"
+msgstr "Adresse zum Importieren oder für src in einem aufbau-mm0-Block"
 
 #: src/worker/web/breadcrumbs.ts
 #: src/worker/web/layout.tsx
@@ -2375,6 +2403,10 @@ msgstr "CSV der aktuellen Punktzahlen"
 msgid "CSV of the whole course's grades"
 msgstr "CSV der Noten des gesamten Kurses"
 
+#: src/worker/web/content.tsx
+msgid "Definitions"
+msgstr "Definitionen"
+
 #: src/worker/exercises/truth-tree/strings.ts
 msgid "Delete"
 msgstr "Löschen"
@@ -3377,6 +3409,22 @@ msgstr "Falls Sie diese Änderung nicht vorgenommen haben, machen Sie sie über 
 msgid "Immutable snapshots that published assignments point to. Each is shared, or not, on its own."
 msgstr "Unveränderliche Momentaufnahmen, auf die veröffentlichte Aufgaben verweisen. Jede wird für sich freigegeben – oder nicht."
 
+#: src/worker/web/content.tsx
+msgid "Import this address in a theory or an aufbau-mm0 block. It names this revision, so later revisions leave existing lessons alone."
+msgstr "Importieren Sie diese Adresse in einer Theorie oder einem aufbau-mm0-Block. Sie bezeichnet diese Revision, spätere Revisionen lassen bestehende Lektionen also unberührt."
+
+#: src/worker/web/content.tsx
+msgid "Import this address, or name it in an aufbau-mm0 block's src, to build proofs on this theory. It names this revision, so later revisions leave existing lessons alone."
+msgstr "Importieren Sie diese Adresse oder geben Sie sie als src eines aufbau-mm0-Blocks an, um Beweise auf dieser Theorie aufzubauen. Sie bezeichnet diese Revision, sodass spätere Revisionen bestehende Lektionen unverändert lassen."
+
+#: src/worker/web/content.tsx
+msgid "Imported"
+msgstr "Importiert"
+
+#: src/worker/web/content.tsx
+msgid "Imported files"
+msgstr "Importierte Dateien"
+
 #: src/worker/web/student-course.tsx
 msgid "In progress · {answered} of {questions}"
 msgstr "In Bearbeitung · {answered} von {questions}"
@@ -3392,6 +3440,10 @@ msgstr "In der Vorgabe müssen die von der Marke „{label}“ in Zeile „{line
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "In the starter, the discharge mark “{label}” on line “{line}” doesn't match any assumption above it."
 msgstr "In der Vorgabe passt die Entladungsmarke „{label}“ in Zeile „{line}“ zu keiner Annahme darüber."
+
+#: src/worker/web/content.tsx
+msgid "In this file"
+msgstr "In dieser Datei"
 
 #: src/worker/exercises/model/strings.ts
 msgid "In this model {field} has more than one value for {argument}."
@@ -3463,6 +3515,14 @@ msgstr "Aussteller"
 #: src/worker/web/admin-lti.tsx
 msgid "Issuer {issuer} · client ID {clientId}"
 msgstr "Aussteller {issuer} · Client-ID {clientId}"
+
+#: src/worker/web/content.tsx
+msgid "It declares everything it mentions."
+msgstr "Es deklariert alles, was es erwähnt."
+
+#: src/worker/web/content.tsx
+msgid "It declares nothing itself; everything comes from its imports."
+msgstr "Sie deklariert selbst nichts; alles stammt aus ihren Importen."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Item links must look like item:<content-item-id>."
@@ -4356,6 +4416,10 @@ msgstr "Auf eine Verzweigung kann auf ihrem Ast nichts folgen. Setzen Sie es in 
 msgid "Nothing can follow the end of a branch."
 msgstr "Auf das Ende eines Astes kann nichts folgen."
 
+#: src/worker/web/content.tsx
+msgid "nothing declared"
+msgstr "nichts deklariert"
+
 #: src/worker/web/gradebook.tsx
 msgid "Nothing graded"
 msgstr "Nichts bewertet"
@@ -4512,6 +4576,10 @@ msgstr "Inhaltselement öffnen"
 #: src/worker/middleware/auth.ts
 msgid "Open the link from your email and use its button."
 msgstr "Öffnen Sie den Link aus Ihrer E-Mail und verwenden Sie die Schaltfläche dort."
+
+#: src/worker/web/content.tsx
+msgid "Open this file"
+msgstr "Diese Datei öffnen"
 
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 #: src/worker/exercises/aufbau-proof-tree/strings.ts
@@ -4891,10 +4959,6 @@ msgstr "Der Block in Spalte {col}, Zeile {row} wurde zurückgestellt."
 #: src/worker/web/assignment-detail.tsx
 msgid "Questions"
 msgstr "Fragen"
-
-#: src/worker/web/content.tsx
-msgid "Quote this address in an aufbau-mm0 block's src to build proofs on this theory. It names this revision, so later revisions leave existing lessons alone."
-msgstr "Geben Sie diese Adresse im src eines aufbau-mm0-Blocks an, um Beweise auf dieser Theorie aufzubauen. Sie benennt diese Revision, sodass spätere Revisionen bestehende Lektionen unverändert lassen."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "Raw HTML is not allowed in carnap-markdown-v1."
@@ -5315,10 +5379,6 @@ msgstr "Verwendete Regel"
 #: src/worker/web/content.tsx
 msgid "Rules"
 msgstr "Regeln"
-
-#: src/worker/web/content.tsx
-msgid "Rules a proof can cite: {names}."
-msgstr "Regeln, die ein Beweis zitieren kann: {names}."
 
 #: src/worker/web/admin.tsx
 #: src/worker/web/assignment-detail.tsx
@@ -6706,6 +6766,10 @@ msgstr "Die Welt"
 msgid "Theory"
 msgstr "Theorie"
 
+#: src/worker/web/content.tsx
+msgid "Theory fragment"
+msgstr "Theoriefragment"
+
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "There is already a given for “{field}”."
 msgstr "Für „{field}“ gibt es schon eine Vorgabe."
@@ -7077,8 +7141,8 @@ msgid "This model gives {symbol} no meaning, so a sentence cannot use it."
 msgstr "Dieses Modell gibt {symbol} keine Bedeutung, daher kann ein Satz es nicht verwenden."
 
 #: src/worker/application/content.ts
-msgid "This revision is in use by an assignment, a submission or a lesson, so it cannot be deleted."
-msgstr "Diese Revision wird von einer Aufgabe, einer Abgabe oder einer Lektion verwendet und kann daher nicht gelöscht werden."
+msgid "This revision is in use by an assignment, a submission, a lesson or a theory, so it cannot be deleted."
+msgstr "Diese Revision wird von einer Aufgabe, einer Abgabe, einer Lektion oder einer Theorie verwendet und kann daher nicht gelöscht werden."
 
 #: src/worker/application/content/diagnostic-strings.ts
 msgid "This row begins a step, so it needs “by”, with the step's rule and the rows it develops."
@@ -7163,6 +7227,10 @@ msgstr "Dieses System hat keine Regel namens „{rule}“."
 #: src/worker/exercises/aufbau-proof-montague/strings.ts
 msgid "This system writes a box's rule on its Show line, not on a closing line."
 msgstr "In diesem System steht die Regel eines Kastens in seiner Show-Zeile, nicht in einer Abschlusszeile."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "This theory imports too many files."
+msgstr "Diese Theorie importiert zu viele Dateien."
 
 #: src/worker/exercises/translation/strings.ts
 msgid "This translation is logically equivalent to the intended answer."
@@ -7251,6 +7319,14 @@ msgstr "Titel"
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 msgid "To apply a rule, tick the dot under each premise in the order the rule takes them, then Apply rule below. The ticked trees become the premises of one new line."
 msgstr "Um eine Regel anzuwenden, setzen Sie das Häkchen unter jeder Prämisse in der Reihenfolge, in der die Regel sie nimmt, und wählen dann „Regel darunter anwenden“. Die angehakten Bäume werden zu den Prämissen einer neuen Zeile."
+
+#: src/worker/web/content.tsx
+msgid "To be declared by whatever imports it"
+msgstr "Von der importierenden Datei zu deklarieren"
+
+#: src/worker/web/content.tsx
+msgid "To be declared by whatever imports it:"
+msgstr "Von der importierenden Datei zu deklarieren:"
 
 #: src/worker/exercises/aufbau-proof-prawitz/strings.ts
 msgid "To discharge an assumption, give it a label and write the same label on the rule that discharges it. Both boxes appear on a line once it is selected."

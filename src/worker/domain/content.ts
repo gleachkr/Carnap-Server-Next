@@ -40,7 +40,22 @@ export type {
  * text says. What they do not share is anywhere a compiled document is
  * expected — which is why an assignment cannot be set on an `mm0` revision.
  */
-export type ContentSourceFormat = "markdown" | "mm0";
+export type ContentSourceFormat = (typeof CONTENT_SOURCE_FORMATS)[number];
+
+/** Every format, in the order a page offers them. */
+export const CONTENT_SOURCE_FORMATS = [
+  "markdown",
+  "mm0",
+  "mm0-fragment",
+] as const;
+
+/**
+ * Whether an item holds MM0: a theory, or a fragment of one, which differs
+ * only in that it may mention what it does not declare.
+ */
+export function isMm0Format(format: ContentSourceFormat): boolean {
+  return format !== "markdown";
+}
 
 /**
  * The longest title an item may carry, in UTF-16 code units — what both the
@@ -241,7 +256,7 @@ export type CompiledSystems = Readonly<Record<string, string>>;
  * hash of that text when it was read.
  *
  * The hash is of the text at the address — before any extension the lesson's
- * block appended — and is the same hash an MM0 revision carries as its
+ * block appended, and with its imports as it wrote them — and is the same hash an MM0 revision carries as its
  * `contentHash`, so a hosted theory's origin can be compared with that item's
  * later revisions without reading them, and a built-in's with the file that
  * ships today. A system the lesson wrote in a block body has no address and no
@@ -250,14 +265,18 @@ export type CompiledSystems = Readonly<Record<string, string>>;
 export interface SystemOrigin {
   readonly hash: string;
   readonly src: string;
+  /**
+   * The file whose `import` named this address, where the author did not name
+   * it: changing it is that file's business.
+   */
+  readonly via?: string;
 }
 
 /**
- * For each frozen system read from an address, where it was read from; keyed
- * by the names the artifact's `systems` table uses. Empty for a lesson that
- * read none, for an MM0 revision, and for every revision saved before origins
- * were recorded — which therefore cannot say whether a theory it froze has
- * changed since.
+ * Every address a lesson's frozen systems were read from, or a saved
+ * theory's imports; keyed by the address. Empty for a revision that read
+ * none, and for every one saved before origins were recorded — which
+ * therefore cannot say whether a theory it froze has changed since.
  */
 export type CompiledSystemOrigins = Readonly<Record<string, SystemOrigin>>;
 

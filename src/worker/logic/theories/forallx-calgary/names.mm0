@@ -1,0 +1,13 @@
+-- forallx: Calgary's variables and names, the first of its four parts. See
+-- `/theories/forallx-calgary.mm0`, which is all four.
+--
+-- It declares the two sorts as well as their letters because the engine reads
+-- a sort's letters from the line above its declaration. So a theory that
+-- wants other letters declares both sorts itself, in place of this file, and
+-- imports `language.mm0` after. A letter here cannot also be a function
+-- letter: the engine refuses a `@vars` token that is also a declared term.
+--| @syntax delimiter $ a b c d e s t u v w x y z $
+--| @vars s t u v w x y z
+sort var;
+--| @vars a b c d e
+sort name;

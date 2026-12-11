@@ -691,11 +691,19 @@ if (source !== null && diagnosticsHost !== null && sourceFormat === "prose") {
 
 // An MM0 item has no preview column and no document to build: the editor and
 // its diagnostics are the whole page.
-if (source !== null && diagnosticsHost !== null && sourceFormat === "mm0") {
+if (
+  source !== null &&
+  diagnosticsHost !== null &&
+  (sourceFormat === "mm0" || sourceFormat === "mm0-fragment")
+) {
   setUpEditor(
     source,
     diagnosticsHost,
-    (text) => compileTheorySource(text),
+    (text) =>
+      compileTheorySource(text, {
+        fragment: sourceFormat === "mm0-fragment",
+        resolveTheory: fetchHostedTheory,
+      }),
     () => undefined,
   );
 }

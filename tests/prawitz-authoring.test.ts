@@ -39,9 +39,9 @@ axiom top_i: $ top $;
 :::`;
 
 /** {@link THEORY} with an ASCII turnstile, so the spelling visibly comes from it. */
-const ASCII_THEORY = THEORY.replace('name="prop"', 'name="ascii"').replace(
-  "infixl nd: $⊢$ prec 0;",
-  "infixl nd: $|-$ prec 0;",
+const ASCII_THEORY = THEORY.replace('name="prop"', 'name="ascii"').replaceAll(
+  "⊢",
+  "|-",
 );
 
 function prawitzSource(directive: string): string {

@@ -1195,6 +1195,50 @@ export async function collectFixtures(
     `/content/revisions/${revisionId}/document`,
     instructor,
   );
+  // A theory's own page, in both kinds: a fragment, with the names it leaves
+  // to its importer, and a theory importing it and Calgary's language, with
+  // its imports folded under their addresses.
+  const savedTheory = async (
+    title: string,
+    sourceFormat: string,
+    sourceText: string,
+  ): Promise<string> => {
+    const created = await appRequest(
+      createTestApp(),
+      "/content",
+      jsonRequest({ sourceFormat, title }, instructor),
+      env,
+    );
+    const id = ((await created.json()) as { item: { id: string } }).item.id;
+    const saved = await appRequest(
+      createTestApp(),
+      `/content/${id}/revisions`,
+      jsonRequest({ sourceText }, instructor),
+      env,
+    );
+
+    return ((await saved.json()) as { revision: { id: string } }).revision.id;
+  };
+  const fragmentId = await savedTheory(
+    "Weakening",
+    "mm0-fragment",
+    "--| @syntax alias W\naxiom weaken (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;\n",
+  );
+  const importingId = await savedTheory(
+    "Calgary with weakening",
+    "mm0",
+    `import "/theories/forallx-calgary.mm0";\nimport "/content/revisions/${fragmentId}/theory.mm0";\n`,
+  );
+  await add(
+    "content-revision-fragment",
+    `/content/revisions/${fragmentId}`,
+    instructor,
+  );
+  await add(
+    "content-revision-theory-imports",
+    `/content/revisions/${importingId}`,
+    instructor,
+  );
   await add(
     "revision-editor",
     `/content/${itemId}/revisions/new`,

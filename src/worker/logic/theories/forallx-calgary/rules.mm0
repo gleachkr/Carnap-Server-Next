@@ -1,0 +1,129 @@
+-- forallx: Calgary's sequents and basic rules, the last of its four parts.
+-- Import it after `language.mm0`. See `/theories/forallx-calgary.mm0`, which
+-- is all four.
+--| @syntax delimiter $ :|-: ⊢ $
+-- `:|-:` is old Carnap's ASCII turnstile, so a goal typed the way Carnap
+-- taught it reads. Not `|-`: `|` and `-` are already disjunction and
+-- negation, and `P |- Q` has to go on meaning P ∨ ¬Q. `⊢` stays last, the
+-- spelling goals and display text are printed in.
+--| @syntax role turnstile
+term nd (ga: ctx) (ph: wff): judgement;
+infixl nd: $:|-:$ prec 0;
+infixl nd: $⊢$ prec 0;
+--| @congr
+axiom nd_congr (ga de: ctx) (ph ps: wff):
+  $ ctx_eq ga de $ > $ ph ⟺ ps $ > $ (ga ⊢ ph) ⟚ (de ⊢ ps) $;
+
+-- The rules of forallx: Calgary's basic proof system — the primitive rules the
+-- textbook introduces, not the derived ones (DS, MT, LEM, DeMorgan, …), which
+-- are provable from these and live in the `-plus` artifact (see the header).
+-- Beyond the textbook statement, every rule's conclusion joins one extra
+-- *slack* context binder: implicit weakening, so a line may state its
+-- conclusion in a larger ambient scope than its premises inhabit. The Fitch
+-- translator's ambient contexts depend on it; the dependency-context emitters
+-- (Prawitz, tree) simply bind it empty. `role assumption` is how the Fitch and
+-- Prawitz editors know which lines open a hypothesis rather than cite a rule —
+-- a fact about the calculus, so the calculus says it. The axiom takes the
+-- textbook's own name, so a proof cites it the way the book writes it. `PR`
+-- beside it is the other name the forallx tradition gives the rule — a premise
+-- rather than an assumption — and means exactly the same thing here.
+--| @syntax role assumption
+--| @syntax alias PR
+axiom AS (ga: ctx) (ph: wff): $ ga ; ph ⊢ ph $;
+--| @syntax alias R
+axiom reit (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
+
+-- Conditional (→)
+--| @syntax alias →I ->I =>I ⊃I
+axiom imp_intro (ga de: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
+--| @syntax alias →E ->E =>E ⊃E
+axiom imp_elim (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ; si ⊢ ps $;
+
+-- Conjunction (∧). ∧E is two axioms here, one per side. The textbook name
+-- sits on the second, whose @fallback retries the first when the cited side
+-- does not fit, so a proof citing ∧E gets whichever side its line wants; the
+-- engine tries both and the certificate names the one that held. (A fallback
+-- may only point backwards, which is why the alias lives on the later axiom.)
+-- ∨I and ↔E below are paired the same way.
+--| @syntax alias ∧I /\I &I ^I
+axiom and_intro (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ph ∧ ps $;
+axiom and_elim_l (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ph $;
+--| @fallback and_elim_l
+--| @syntax alias ∧E /\E &E ^E
+axiom and_elim_r (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ps $;
+
+-- Disjunction (∨)
+axiom or_intro_l (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∨ ps $;
+--| @fallback or_intro_l
+--| @syntax alias ∨I \/I |I
+axiom or_intro_r (ga de: ctx) (ph ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ph ∨ ps $;
+--| @syntax alias ∨E \/E |E
+axiom or_elim (ga de si ta: ctx) (ph ps ch: wff):
+  $ ga ⊢ ph ∨ ps $ > $ de ; ph ⊢ ch $ > $ si ; ps ⊢ ch $ >
+  $ ga ; de ; si ; ta ⊢ ch $;
+
+-- Biconditional (↔)
+--| @syntax alias ↔I <->I <=>I <>I ≡I
+axiom iff_intro (ga de si: ctx) (ph ps: wff):
+  $ ga ; ph ⊢ ps $ > $ de ; ps ⊢ ph $ > $ ga ; de ; si ⊢ ph ↔ ps $;
+axiom iff_elim_l (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ph $ > $ ga ; de ; si ⊢ ps $;
+--| @fallback iff_elim_l
+--| @syntax alias ↔E <->E <=>E <>E ≡E
+axiom iff_elim_r (ga de si: ctx) (ph ps: wff):
+  $ ga ⊢ ph ↔ ps $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ph $;
+
+-- Negation, contradiction, explosion, indirect proof
+--| @syntax alias ¬I ~I -I
+axiom neg_intro (ga de: ctx) (ph: wff): $ ga ; ph ⊢ ⊥ $ > $ ga ; de ⊢ ¬ ph $;
+--| @syntax alias ¬E ~E -E
+axiom neg_elim (ga de si: ctx) (ph: wff):
+  $ ga ⊢ ph $ > $ de ⊢ ¬ ph $ > $ ga ; de ; si ⊢ ⊥ $;
+--| @syntax alias X
+axiom explosion (ga de: ctx) (ph: wff): $ ga ⊢ ⊥ $ > $ ga ; de ⊢ ph $;
+--| @syntax alias IP
+axiom ip (ga de: ctx) (ph: wff): $ ga ; ¬ ph ⊢ ⊥ $ > $ ga ; de ⊢ ph $;
+
+-- Identity (=I is reflexivity under ⊢; =E is Leibniz replacement)
+--| @syntax alias =I
+axiom eq_intro_nd (ga: ctx) (te: tm): $ ga ⊢ te = te $;
+
+--| @view (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z) (ps ch: wff): $ ga ⊢ te = ue $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ch $
+--| @abstract ph ps ch z te ue
+--| @fresh z
+--| @syntax alias =E
+axiom eq_replace (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+  $ ga ⊢ te = ue $ > $ de ⊢ {z / te} ph $ > $ ga ; de ; si ⊢ {z / ue} ph $;
+
+-- Quantifiers. ∀I in textbook form: from Γ ⊢ P(a) conclude Γ ⊢ ∀x P(x),
+-- provided the name a occurs in neither Γ nor P. That proviso is dependency
+-- typing — ga, de and ph carry an x-dependency but no a-dependency, and the
+-- omission *is* the eigenvariable condition. Because a var can never occur free
+-- in a sentence, "mentions x" and "mentions the eigenvariable" are separated by
+-- sort, so no @freshen or @fallback rule is needed.
+--| @view {x: var} {a: name} (ga de: ctx x) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∀ x ph $
+--| @recover a ps ph x
+--| @syntax alias ∀I @I AI
+axiom all_intro {x: var} {a: name} (ga de: ctx x) (ph: wff x):
+  $ ga ⊢ {x / a} ph $ > $ ga ; de ⊢ ∀ x ph $;
+
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ ps $
+--| @recover te ps ph x
+--| @syntax alias ∀E @E AE
+axiom all_elim {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ ∀ x ph $ > $ ga ; de ⊢ {x / te} ph $;
+
+--| @view {x: var} (ga de: ctx x) (te: tm) (ph: wff x) (ps: wff): $ ga ⊢ ps $ > $ ga ; de ⊢ ∃ x ph $
+--| @recover te ps ph x
+--| @syntax alias ∃I 3I EI
+axiom ex_intro {x: var} (ga de: ctx x) (te: tm) (ph: wff x):
+  $ ga ⊢ {x / te} ph $ > $ ga ; de ⊢ ∃ x ph $;
+
+--| @view {x: var} {a: name} (ga de si: ctx x) (ph: wff x) (ps: wff) (ch: wff x): $ ga ⊢ ∃ x ph $ > $ de ; ps ⊢ ch $ > $ ga ; de ; si ⊢ ch $
+--| @recover a ps ph x
+--| @syntax alias ∃E 3E EE
+axiom ex_elim {x: var} {a: name} (ga de si: ctx x) (ph: wff x) (ch: wff x):
+  $ ga ⊢ ∃ x ph $ > $ de ; {x / a} ph ⊢ ch $ > $ ga ; de ; si ⊢ ch $;

@@ -59,8 +59,8 @@ async function login(env: Env, email: string): Promise<LoginResult> {
 }
 
 describe("compiling an MM0 revision", () => {
-  test("reads a theory and reports what it declares", () => {
-    const compiled = compileTheorySource(HOSTED_THEORY);
+  test("reads a theory and reports what it declares", async () => {
+    const compiled = await compileTheorySource(HOSTED_THEORY);
 
     expect(compiled.ok).toBe(true);
 
@@ -79,15 +79,15 @@ describe("compiling an MM0 revision", () => {
     expect(compiled.artifact.sentenceSort).toBeNull();
   });
 
-  test("names the sort a language reads formulas at", () => {
-    const compiled = compileTheorySource(HOSTED_LANGUAGE);
+  test("names the sort a language reads formulas at", async () => {
+    const compiled = await compileTheorySource(HOSTED_LANGUAGE);
 
     expect(compiled.ok).toBe(true);
     expect(compiled.ok && compiled.artifact.sentenceSort).toBe("wff");
   });
 
-  test("refuses source that is not MM0, on the line it went wrong", () => {
-    const compiled = compileTheorySource(`provable sort wff;
+  test("refuses source that is not MM0, on the line it went wrong", async () => {
+    const compiled = await compileTheorySource(`provable sort wff;
 this is not a declaration
 `);
 
@@ -101,11 +101,11 @@ this is not a declaration
     );
   });
 
-  test("refuses a file that declares nothing", () => {
+  test("refuses a file that declares nothing", async () => {
     // `parseSpec` has no complaint about an empty file — it is trivially
     // coherent — so this refusal is ours, and without it an author could save
     // a blank theory and find out from a proof exercise with no rules in it.
-    const compiled = compileTheorySource("-- just a comment\n");
+    const compiled = await compileTheorySource("-- just a comment\n");
 
     expect(compiled.ok).toBe(false);
     expect(compiled.diagnostics.map((one) => one.code)).toContain(

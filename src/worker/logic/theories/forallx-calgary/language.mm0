@@ -1,0 +1,343 @@
+-- forallx: Calgary's language without its letters, the second of its four
+-- parts: connectives, quantifiers, identity, and what the engine needs to
+-- substitute into them and rewrite inside them. See
+-- `/theories/forallx-calgary.mm0`, which is all four.
+--
+-- Import it after something that declares the sorts `var` and `name`:
+-- `names.mm0`, or declarations of your own. It needs no letters, so a theory
+-- can follow it with a vocabulary of its own.
+--
+-- A function or predicate of your own needs two axioms beside it, as each
+-- letter has in `letters.mm0`: a `@congr`, so that rewriting reaches its
+-- arguments, and a `@rewrite`, so that substitution does.
+
+-- The surface delimiter set: where one chunk of student input ends and the next
+-- begins, fixed before anything is looked up. The operator spellings are listed
+-- so `P->Q` reads without spaces, and each part lists its own letters so
+-- `AxF(x)` does. `A` and `E` here are the quantifiers' ASCII spellings.
+--| @syntax delimiter $ A E $
+--| @syntax delimiter $ ( ) [ ] , $
+--| @syntax delimiter $ - ~ ¬ /\ ^ & ∧ \/ | ∨ $
+--| @syntax delimiter $ -> => ⊃ > → <-> <=> <> ≡ ↔ $
+--| @syntax delimiter $ @ 3 ∀ ∃ = != ≠ !? _|_ ⊥ ⊤ $
+--| @syntax brackets ( ) [ ]
+--| @syntax lint parenthesize-binary-only
+--| @syntax lint closed-sentences
+--| @syntax display drop-outer-parens
+-- The engine's own delimiters, a separate matter: these split MM0 tokens in the
+-- math strings above and in a proof's goal declaration. `/` is deliberately
+-- not one of them, so `\/` and `/\` survive as the tokens `or` and `and`
+-- declare; the price is that the substitution notations below are spelled with
+-- spaces, `{x / te}`, since nothing splits `{x/te}` for us.
+-- The context join is a right delimiter only: a chunk breaks before it, not
+-- after, which is MM0's reading and also the display printer's layout,
+-- `A; B ⊢ C`. The comma stays two-sided, so arguments print tight, `R(a,b)`.
+delimiter $ ( ) [ ] , { } $ $ ( ) [ ] , { } ; $;
+
+-- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
+-- *this application* reads student input at, so the reader can name it instead
+-- of guessing from declaration order. See the note on `provable` in the header.
+--| @syntax role sentence
+provable sort wff;
+sort ctx;
+provable sort judgement;
+
+-- `individual` names the sort a model's domain interprets; `var` and `name`
+-- reach it by coercion, so a symbol over any of the three is first-order.
+--| @syntax role individual
+sort tm;
+-- `argument-list` tells the model and translation readers that a symbol's
+-- single `seq` binder is a variadic argument list to flatten, not one
+-- argument; how the list is built is read off its constructors below.
+--| @syntax role argument-list
+sort seq;
+
+term v2t (x: var): tm;
+coercion v2t: var > tm;
+term n2t (a: name): tm;
+coercion n2t: name > tm;
+term t2s (te: tm): seq;
+coercion t2s: tm > seq;
+
+-- Argument sequences, so a predicate or function letter is variadic: F(a),
+-- R(a,b), R(a,b,c) share one letter. The combiner is associative and nothing
+-- else — argument order and multiplicity are meaning-bearing — while contexts,
+-- which really are unordered, keep the full ACUI treatment. The empty sequence
+-- is elided: writing it is optional, printing it is suppressed.
+--| @syntax elided
+term snil: seq;
+--| @acui seq_assoc _ snil _
+term scomma (sq tq: seq): seq;
+infixl scomma: $,$ prec 10;
+
+--| @syntax role negation
+term not (ph: wff): wff;
+prefix not: $-$ prec 40;
+prefix not: $~$ prec 40;
+prefix not: $¬$ prec 40;
+
+--| @syntax role conjunction
+term and (ph ps: wff): wff;
+infixl and: $/\$ prec 30;
+infixl and: $^$ prec 30;
+infixl and: $&$ prec 30;
+infixl and: $∧$ prec 30;
+
+--| @syntax role disjunction
+term or (ph ps: wff): wff;
+infixl or: $\/$ prec 30;
+infixl or: $|$ prec 30;
+infixl or: $∨$ prec 30;
+
+-- forallx Calgary's own parser puts all four binary connectives on ONE level
+-- and marks the two conditionals non-associative, so anything an unbracketed
+-- conditional joins is an error there: `P -> Q -> R`, `P -> Q <-> R` and
+-- `P /\ Q -> R` alike. We cannot say that by renumbering — precedence is
+-- shared with the engine, which refuses two associativities on a rung and
+-- would re-read this file's own math strings — so the refusal sits on the
+-- term and is decided on the parse tree. `chain mix nest` is the whole list:
+-- an unbracketed connective operand is the same term repeated, a different
+-- term on the same rung, or a term on a tighter rung. Nothing is said about
+-- `and`/`or`, which therefore still associate left, as the textbook has them.
+--| @syntax role conditional
+--| @syntax forbid chain mix nest
+term imp (ph ps: wff): wff;
+infixr imp: $->$ prec 20;
+infixr imp: $=>$ prec 20;
+infixr imp: $⊃$ prec 20;
+infixr imp: $>$ prec 20;
+infixr imp: $→$ prec 20;
+
+--| @syntax role biconditional
+--| @syntax forbid chain mix nest
+term iff (ph ps: wff): wff;
+infixr iff: $<->$ prec 20;
+infixr iff: $<=>$ prec 20;
+infixr iff: $<>$ prec 20;
+infixr iff: $≡$ prec 20;
+infixr iff: $↔$ prec 20;
+
+-- `A` and `E` are Carnap's ASCII quantifier spellings, and they are also
+-- predicate letters. Carnap's parser resolves that by try-order; an MM0 math
+-- string cannot, so declaring `A` as a notation would make the predicate `A`
+-- unwritable in a goal statement. They stay student spellings through the
+-- elaboration layer instead, which is stripped before the engine sees the
+-- file, and are marked input-only so `∀` remains what a formula displays as.
+-- `Ax.` and `Ex.` are Magnus's dotted spelling, offered here too so it works in
+-- both editions; the dot is a separator, not a scope marker. Each rule is one
+-- pass in declaration order, so the dotted pair must come first: run after
+-- the undotted one, it would find `∀ x .` and the dot would be left unread.
+--| @syntax elab $ A ?x:var . $ => $ ∀ ?x $ input-only
+--| @syntax elab $ E ?x:var . $ => $ ∃ ?x $ input-only
+--| @syntax elab $ A ?x:var $ => $ ∀ ?x $ input-only
+--| @syntax elab $ E ?x:var $ => $ ∃ ?x $ input-only
+
+--| @syntax role forall
+term all {x: var} (ph: wff x): wff;
+prefix all: $@$ prec 40;
+prefix all: $∀$ prec 40;
+
+--| @syntax role exists
+term ex {x: var} (ph: wff x): wff;
+prefix ex: $3$ prec 40;
+prefix ex: $∃$ prec 40;
+
+--| @syntax role identity
+term ideq (te ue: tm): wff;
+infixl ideq: $=$ prec 50;
+
+--| @syntax role inequality
+def neq (te ue: tm): wff = $ ¬ (te = ue) $;
+infixl neq: $!=$ prec 50;
+infixl neq: $≠$ prec 50;
+
+--| @syntax role falsum
+term bot: wff;
+notation bot: wff = ($!?$:max);
+notation bot: wff = ($_|_$:max);
+notation bot: wff = ($⊥$:max);
+
+--| @syntax role verum
+term top: wff;
+notation top: wff = ($⊤$:max);
+
+-- Substitution as an ordinary term, pushed through the syntax by the @rewrite
+-- equations below so the normalizer can compute the instances the quantifier
+-- rules produce.
+term sb_t {x: var} (te: tm x) (ue: tm x): tm;
+notation sb_t {x: var} (te: tm x) (ue: tm x): tm =
+  ($tsub$:41) x ($/$:0) te ue;
+term sb_s {x: var} (te: tm x) (sq: seq x): seq;
+notation sb_s {x: var} (te: tm x) (sq: seq x): seq =
+  ($subst$:41) x ($/$:0) te sq;
+term sb_f {x: var} (te: tm x) (ph: wff x): wff;
+notation sb_f {x: var} (te: tm x) (ph: wff x): wff =
+  (${$:41) x ($/$:0) te ($}$:0) ph;
+
+-- The judgement layer. Nothing below is student-writable: every one of these
+-- lands in `judgement`, and student input is read at `wff`.
+term emp: ctx;
+notation emp: ctx = ($_$:max);
+-- `context-join` and `turnstile` are how the proof exercise types learn to
+-- write a sequent in *this* theory's notation rather than the house default.
+-- The join is `;` because the comma is already the student's argument
+-- separator above and MM0 gives a math token one meaning; a theory that is
+-- only a theory has no such collision and keeps `,`, which is why the default
+-- is what it is. Both are uninterpreted to @aufbau/syntax, like every role.
+--| @syntax role context-join
+--| @acui ctx_assoc ctx_comm emp ctx_idem
+term join (ga de: ctx): ctx;
+infixl join: $;$ prec 5;
+term hyp (ph: wff): ctx;
+coercion hyp: wff > ctx;
+
+term weq (ph ps: wff): judgement;
+infixl weq: $⟺$ prec 1;
+term teq (te ue: tm): judgement;
+infixl teq: $≐$ prec 1;
+term sqeq (sq tq: seq): judgement;
+infixl sqeq: $≗$ prec 1;
+term ctx_eq (ga de: ctx): judgement;
+infixl ctx_eq: $≜$ prec 1;
+term jeq (jj kk: judgement): judgement;
+infixl jeq: $⟚$ prec 1;
+
+-- The equational layer: one @relation bundle per sort. Only `judgement` carries
+-- a transport member, since it is the only provable sort; a rewrite inside a
+-- formula lifts through hyp_congr and nd_congr to a `⟚` the transport can use.
+--| @relation wff weq weq_refl weq_trans weq_sym _
+axiom weq_refl (ph: wff): $ ph ⟺ ph $;
+axiom weq_trans (ph ps ch: wff): $ ph ⟺ ps $ > $ ps ⟺ ch $ > $ ph ⟺ ch $;
+axiom weq_sym (ph ps: wff): $ ph ⟺ ps $ > $ ps ⟺ ph $;
+
+--| @relation tm teq teq_refl teq_trans teq_sym _
+axiom teq_refl (te: tm): $ te ≐ te $;
+axiom teq_trans (te ue ve: tm): $ te ≐ ue $ > $ ue ≐ ve $ > $ te ≐ ve $;
+axiom teq_sym (te ue: tm): $ te ≐ ue $ > $ ue ≐ te $;
+
+--| @relation seq sqeq sqeq_refl sqeq_trans sqeq_sym _
+axiom sqeq_refl (sq: seq): $ sq ≗ sq $;
+axiom sqeq_trans (sq tq uq: seq): $ sq ≗ tq $ > $ tq ≗ uq $ > $ sq ≗ uq $;
+axiom sqeq_sym (sq tq: seq): $ sq ≗ tq $ > $ tq ≗ sq $;
+axiom seq_assoc (sq tq uq: seq): $ ((sq , tq) , uq) ≗ (sq , (tq , uq)) $;
+
+--| @relation ctx ctx_eq ctx_refl ctx_trans ctx_sym _
+axiom ctx_refl (ga: ctx): $ ctx_eq ga ga $;
+axiom ctx_trans (ga de si: ctx):
+  $ ctx_eq ga de $ > $ ctx_eq de si $ > $ ctx_eq ga si $;
+axiom ctx_sym (ga de: ctx): $ ctx_eq ga de $ > $ ctx_eq de ga $;
+axiom ctx_assoc (ga de si: ctx):
+  $ ctx_eq ((ga ; de) ; si) (ga ; (de ; si)) $;
+axiom ctx_comm (ga de: ctx): $ ctx_eq (ga ; de) (de ; ga) $;
+axiom ctx_idem (ga: ctx): $ ctx_eq (ga ; ga) ga $;
+axiom ctx_unit (ga: ctx): $ ctx_eq (_ ; ga) ga $;
+
+--| @relation judgement jeq jeq_refl jeq_trans jeq_sym jeq_mp
+axiom jeq_refl (jj: judgement): $ jj ⟚ jj $;
+axiom jeq_trans (jj kk ll: judgement): $ jj ⟚ kk $ > $ kk ⟚ ll $ > $ jj ⟚ ll $;
+axiom jeq_sym (jj kk: judgement): $ jj ⟚ kk $ > $ kk ⟚ jj $;
+axiom jeq_mp (jj kk: judgement): $ jj ⟚ kk $ > $ jj $ > $ kk $;
+
+--| @congr
+axiom join_congr (ga de si ta: ctx):
+  $ ctx_eq ga de $ > $ ctx_eq si ta $ > $ ctx_eq (ga ; si) (de ; ta) $;
+--| @congr
+axiom hyp_congr (ph ps: wff): $ ph ⟺ ps $ > $ ctx_eq (hyp ph) (hyp ps) $;
+--| @congr
+axiom scomma_congr (sq tq uq vq: seq):
+  $ sq ≗ tq $ > $ uq ≗ vq $ > $ (sq , uq) ≗ (tq , vq) $;
+--| @congr
+axiom t2s_congr (te ue: tm): $ te ≐ ue $ > $ (t2s te) ≗ (t2s ue) $;
+--| @congr
+axiom not_congr (ph ps: wff): $ ph ⟺ ps $ > $ ¬ ph ⟺ ¬ ps $;
+--| @congr
+axiom and_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∧ ch) ⟺ (ps ∧ th) $;
+--| @congr
+axiom or_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ∨ ch) ⟺ (ps ∨ th) $;
+--| @congr
+axiom imp_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph → ch) ⟺ (ps → th) $;
+--| @congr
+axiom iff_congr (ph ps ch th: wff):
+  $ ph ⟺ ps $ > $ ch ⟺ th $ > $ (ph ↔ ch) ⟺ (ps ↔ th) $;
+--| @congr
+axiom ideq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te = ve) ⟺ (ue = we) $;
+--| @congr
+axiom neq_congr (te ue ve we: tm):
+  $ te ≐ ue $ > $ ve ≐ we $ > $ (te ≠ ve) ⟺ (ue ≠ we) $;
+--| @congr
+axiom all_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∀ x ph ⟺ ∀ x ps $;
+--| @congr
+axiom ex_congr {x: var} (ph ps: wff x): $ ph ⟺ ps $ > $ ∃ x ph ⟺ ∃ x ps $;
+-- The substitutions need congruences too. Normalizing a binding written out by
+-- hand, such as `ph := $ {x / c1} P (x , y) $` on a nested ∀E, rewrites inside
+-- an outer substitution.
+--| @congr
+axiom sb_t_congr {x: var} (te ue: tm x) (se ve: tm x):
+  $ te ≐ ue $ > $ se ≐ ve $ > $ (tsub x / te se) ≐ (tsub x / ue ve) $;
+--| @congr
+axiom sb_s_congr {x: var} (te ue: tm x) (sq tq: seq x):
+  $ te ≐ ue $ > $ sq ≗ tq $ > $ (subst x / te sq) ≗ (subst x / ue tq) $;
+--| @congr
+axiom sb_f_congr {x: var} (te ue: tm x) (ph ps: wff x):
+  $ te ≐ ue $ > $ ph ⟺ ps $ > $ ({x / te} ph) ⟺ ({x / ue} ps) $;
+
+-- Alpha-renaming, for @freshen when a context already binds the variable a
+-- quantifier rule wants.
+--| @alpha x y
+axiom all_alpha {x y: var} (ph: wff x): $ ∀ x ph ⟺ ∀ y ({x / y} ph) $;
+--| @alpha x y
+axiom ex_alpha {x y: var} (ph: wff x): $ ∃ x ph ⟺ ∃ y ({x / y} ph) $;
+
+-- Push {x / te} through the syntax. At a predicate or function the substitution
+-- moves onto the argument sequence, then distributes over `,` one at a time.
+--| @rewrite
+axiom sb_f_not {x: var} (te: tm x) (ph: wff x): $ {x / te} (¬ ph) ⟺ ¬ ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_and {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ∧ ps) ⟺ ({x / te} ph ∧ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_or {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ∨ ps) ⟺ ({x / te} ph ∨ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_imp {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph → ps) ⟺ ({x / te} ph → {x / te} ps) $;
+--| @rewrite
+axiom sb_f_iff {x: var} (te: tm x) (ph ps: wff x):
+  $ {x / te} (ph ↔ ps) ⟺ ({x / te} ph ↔ {x / te} ps) $;
+--| @rewrite
+axiom sb_f_bot {x: var} (te: tm x): $ {x / te} ⊥ ⟺ ⊥ $;
+--| @rewrite
+axiom sb_f_top {x: var} (te: tm x): $ {x / te} ⊤ ⟺ ⊤ $;
+--| @rewrite
+axiom sb_f_ideq {x: var} (te: tm x) (ue ve: tm x):
+  $ {x / te} (ue = ve) ⟺ ((tsub x / te ue) = (tsub x / te ve)) $;
+-- `≠` is a def, which matching sees through but normalization does not: it
+-- keys on the head constructor, and a def is one, so `≠` needs its own
+-- substitution and congruence rules (`neq_congr`). Both hold by unfolding.
+--| @rewrite
+axiom sb_f_neq {x: var} (te: tm x) (ue ve: tm x):
+  $ {x / te} (ue ≠ ve) ⟺ ((tsub x / te ue) ≠ (tsub x / te ve)) $;
+--| @rewrite
+axiom sb_f_all {x y: var} (te: tm x) (ph: wff x y):
+  $ {x / te} (∀ y ph) ⟺ ∀ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_ex {x y: var} (te: tm x) (ph: wff x y):
+  $ {x / te} (∃ y ph) ⟺ ∃ y ({x / te} ph) $;
+--| @rewrite
+axiom sb_f_id {x: var} (ph: wff x): $ {x / x} ph ⟺ ph $;
+--| @rewrite
+axiom sb_f_irrel {x: var} (te: tm x) (ph: wff): $ {x / te} ph ⟺ ph $;
+--| @rewrite
+axiom sb_s_comma {x: var} (te: tm x) (sq tq: seq x):
+  $ (subst x / te (sq , tq)) ≗ ((subst x / te sq) , (subst x / te tq)) $;
+--| @rewrite
+axiom sb_s_t2s {x: var} (te: tm x) (ue: tm x):
+  $ (subst x / te (t2s ue)) ≗ (t2s (tsub x / te ue)) $;
+--| @rewrite
+axiom sb_t_var {x: var} (te: tm x): $ (tsub x / te x) ≐ te $;
+--| @rewrite
+axiom sb_t_irrel {x: var} (te: tm x) (ue: tm): $ (tsub x / te ue) ≐ ue $;
