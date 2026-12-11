@@ -163,6 +163,10 @@ msgstr "{block} heißt jetzt {names}."
 msgid "{block} is pinned and cannot be changed."
 msgstr "{block} ist fixiert und kann nicht geändert werden."
 
+#: src/worker/web/assignment-detail.tsx
+msgid "{block}: {exercise}"
+msgstr "{block}: {exercise}"
+
 #: src/worker/web/content.tsx
 #: src/worker/web/ui-strings.ts
 msgid "{code} line {line}: {message}"
@@ -669,6 +673,18 @@ msgstr "Ein Beweis, dass 0 = 1"
 msgid "A proof with lines admitted with sorry! cannot be submitted."
 msgstr "Ein Beweis mit durch sorry! zugelassenen Zeilen kann nicht eingereicht werden."
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block holds only exercises. Put other text above or below it."
+msgstr "Ein Zufallsblock enthält nur Übungen. Setzen Sie anderen Text darüber oder darunter."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block needs at least one exercise."
+msgstr "Ein Zufallsblock braucht mindestens eine Übung."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block needs more colons than the exercises inside it."
+msgstr "Ein Zufallsblock braucht mehr Doppelpunkte als die Übungen darin."
+
 #: src/worker/application/assignments.ts
 msgid "A reading has no grades to release."
 msgstr "Eine Lektüre hat keine Noten, die freigegeben werden könnten."
@@ -1129,6 +1145,10 @@ msgstr "Ein aufbau-mm0-Block braucht MM0-Quelltext in seinem Rumpf oder ein src,
 #: src/worker/application/courses.ts
 msgid "An email address is required."
 msgstr "Eine E-Mail-Adresse ist erforderlich."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "An exercise in a random block cannot set its own points. Set them on the block."
+msgstr "Eine Übung in einem Zufallsblock kann keine eigenen Punkte festlegen. Legen Sie sie am Block fest."
 
 #: src/worker/web/donate.tsx
 msgid "An international network of universities and colleges that protects scholars facing threats and advocates for academic freedom worldwide."
@@ -2575,6 +2595,14 @@ msgstr "Jeder noch zu zerlegende Satz ist umrahmt, und seine Junktoren sind Scha
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Each sentence takes one pick. After a wrong one, the tree shows how it really splits."
 msgstr "Jeder Satz erlaubt eine Wahl. Nach einer falschen zeigt der Baum, wie er tatsächlich zerfällt."
+
+#: src/worker/application/content/renderer.ts
+msgid "Each student gets one of these exercises on each attempt."
+msgstr "Alle Studierenden erhalten bei jedem Versuch eine dieser Übungen."
+
+#: src/worker/application/content/renderer.ts
+msgid "Each student gets one of these exercises, the same on every attempt."
+msgstr "Alle Studierenden erhalten eine dieser Übungen, bei jedem Versuch dieselbe."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Edit"
@@ -6329,6 +6357,10 @@ msgid "The new course copies this course's assignments and their settings, dates
 msgstr "Der neue Kurs übernimmt die Aufgaben dieses Kurses mit ihren Einstellungen, einschließlich der Termine. Mitglieder, Einschreibelinks und studentische Arbeiten werden nicht übernommen."
 
 #: src/worker/application/content/diagnostic-strings.ts
+msgid "The per attribute must be attempt or student."
+msgstr "Das Attribut per muss attempt oder student sein."
+
+#: src/worker/application/content/diagnostic-strings.ts
 msgid "The PNF test applies only to first-order translations."
 msgstr "Der PNF-Test gilt nur für prädikatenlogische Übersetzungen."
 
@@ -6699,6 +6731,10 @@ msgstr "Diese Antwort enthält keine Welt."
 #: src/worker/application/submissions.ts
 msgid "This answer is too large to check."
 msgstr "Diese Antwort ist zu groß, um geprüft zu werden."
+
+#: src/worker/application/submissions.ts
+msgid "This assignment has been updated since you began this attempt. Please reload the page to see the changes."
+msgstr "Diese Aufgabe wurde aktualisiert, seit Sie diesen Versuch begonnen haben. Bitte laden Sie die Seite neu, um die Änderungen zu sehen."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "This assignment is not accepting new attempts."

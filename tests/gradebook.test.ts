@@ -5,6 +5,7 @@ import {
   parseManifestPoints,
 } from "../src/worker/application/content/artifact";
 import { roundPoints } from "../src/worker/domain/grades";
+import { manifestEntry } from "../src/worker/domain/random-blocks";
 import { timestampNow } from "../src/worker/domain/time";
 import type { Env } from "../src/worker/env";
 import { downloadFilename } from "../src/worker/web/download";
@@ -1945,6 +1946,11 @@ Choose yes.
           instructor,
           `# Titled\n\n${question("q1", 1.5, "A comma, in the title")}`,
         ),
+        await createRevision(
+          env,
+          instructor,
+          `:::::random{id="pool" points="3" title="A pool"}\n${question("q1", 1).replace(' points="1"', "")}\n:::::`,
+        ),
         await createRevision(env, instructor, SHOWCASE_DEMO_SOURCE),
       ];
       const projected = parseManifestPoints(
@@ -1958,13 +1964,8 @@ Choose yes.
           throw new Error("Expected the revision to exist.");
         }
 
-        const parsed = contentArtifactFromRevision(revision).manifest.map(
-          (item) => ({
-            id: item.id,
-            nominalPoints: item.nominalPoints,
-            title: item.title ?? null,
-          }),
-        );
+        const parsed =
+          contentArtifactFromRevision(revision).manifest.map(manifestEntry);
 
         expect(parsed.length).toBeGreaterThan(0);
         expect(projected.get(revisionId)).toEqual(parsed);

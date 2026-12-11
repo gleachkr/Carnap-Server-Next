@@ -59,7 +59,16 @@ body {
 /* 100% rather than none: a table's scroll box depends on being capped at the
    column, or a wide one would push past the sheet instead of scrolling. */
 .content-column
-> :is(pre, table, math, figure, form, .exercise, .aufbau-theory) {
+> :is(
+  pre,
+  table,
+  math,
+  figure,
+  form,
+  .exercise,
+  .aufbau-theory,
+  .random-block
+) {
   max-width: 100%;
 }
 

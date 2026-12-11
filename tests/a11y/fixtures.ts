@@ -94,6 +94,16 @@ Is this a tautology?
 - P -> P
 ::::
 
+:::::random{id="rb" title="One of two"}
+::::short-answer{id="rb1" answer="modus tollens"}
+Name the other rule.
+::::
+
+::::short-answer{id="rb2" answer="disjunctive syllogism"}
+Name the third rule.
+::::
+:::::
+
 ## Proofs
 
 Under a section heading, so the exercises below rank one deeper.

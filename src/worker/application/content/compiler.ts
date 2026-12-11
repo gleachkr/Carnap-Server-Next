@@ -8,7 +8,13 @@ import type {
   ExerciseManifestItem,
   SystemOrigin,
 } from "../../domain/content";
+import type { RandomBlock } from "../../domain/random-blocks";
 import type { DirectiveBlock } from "../../exercise-kit/authoring";
+import {
+  requireAttribute,
+  validateAttributes,
+  validateExerciseId,
+} from "../../exercise-kit/authoring";
 import { withSystemSources } from "../../exercise-kit/systems/join";
 import type {
   AufbauTheory,
@@ -162,6 +168,49 @@ function isAufbauMm0Directive(
   );
 }
 
+const RANDOM_DIRECTIVE_NAME = "random";
+const RANDOM_ATTRIBUTES = ["id", "per", "points", "title"] as const;
+
+function isRandomDirective(node: MarkdownNode): node is ContainerDirective {
+  return isContainerDirective(node) && node.name === RANDOM_DIRECTIVE_NAME;
+}
+
+/** The colons a directive's opening fence is written with. */
+function fenceColons(
+  directive: ContainerDirective,
+  lines: readonly string[],
+): number {
+  const start = directive.position?.start;
+  const line = lines[(start?.line ?? 1) - 1] ?? "";
+
+  return /^:*/.exec(line.slice((start?.column ?? 1) - 1))?.[0].length ?? 0;
+}
+
+/**
+ * Read `per=`, which says when a random block draws again: on each attempt,
+ * the default, or once for each student.
+ */
+function parsePer(
+  block: DirectiveBlock,
+  diagnostics: CompilerDiagnostic[],
+): RandomBlock["per"] {
+  const { per } = block.attrs;
+
+  if (per === undefined || per === "attempt" || per === "student") {
+    return per ?? "attempt";
+  }
+
+  diagnostics.push(
+    diagnostic(
+      block.line,
+      "invalid_per",
+      "The per attribute must be attempt or student.",
+    ),
+  );
+
+  return "attempt";
+}
+
 /**
  * The directives whose bodies are source text, not markdown — the types that
  * declare `rawBody` (the Fitch and Prawitz starters), which like
@@ -216,16 +265,20 @@ function isValidStylesheetHref(value: string): boolean {
 }
 
 /**
- * Line numbers occupied by the bodies of top-level raw-body directives (see
- * {@link isRawBodyDirective}), which the legacy-syntax line scan must not read.
+ * Line numbers occupied by the bodies of raw-body directives (see
+ * {@link isRawBodyDirective}), at the top level or in a random block, which
+ * the legacy-syntax line scan must not read.
  */
 function rawDirectiveBodyLines(
   tree: Root,
   rawBodyDirectives: ReadonlySet<string>,
 ): ReadonlySet<number> {
   const excluded = new Set<number>();
+  const directives = (tree.children as MarkdownNode[]).flatMap((node) =>
+    isRandomDirective(node) ? (node.children as MarkdownNode[]) : [node],
+  );
 
-  for (const child of tree.children as MarkdownNode[]) {
+  for (const child of directives) {
     if (
       !isRawBodyDirective(child, rawBodyDirectives) ||
       child.position === undefined
@@ -578,6 +631,9 @@ export async function compileCarnapMarkdown(
   const nodes: ContentNode[] = [];
   const manifest: ExerciseManifestItem[] = [];
   const exerciseLines = new Map<string, number>();
+  // Every ID taken: the exercises' and the random blocks', which share one
+  // namespace because a score is kept under either.
+  const usedIds = new Set<string>();
   // The `:::aufbau-mm0` blocks this document declares, by name, and every
   // system an exercise resolved — those blocks plus whichever shipped ids were
   // asked for, entered as they are asked for. `referencedSystems` freezes the
@@ -682,6 +738,164 @@ export async function compileCarnapMarkdown(
     markdownChildren = [];
   }
 
+  /** Whether an ID was still free, complaining when it was not. */
+  function claimId(id: string, line: number): boolean {
+    if (usedIds.has(id)) {
+      diagnostics.push(
+        diagnostic(
+          line,
+          "duplicate_exercise_id",
+          "Exercise ID {id} is used more than once.",
+          { params: { id } },
+        ),
+      );
+
+      return false;
+    }
+
+    usedIds.add(id);
+
+    return true;
+  }
+
+  async function compileExercise(
+    block: DirectiveBlock,
+    randomBlock?: RandomBlock,
+  ): Promise<void> {
+    let type: ExerciseType;
+
+    try {
+      type = registry.typeForDirective(block.name);
+    } catch {
+      diagnostics.push(
+        diagnostic(
+          block.line,
+          "unsupported_directive",
+          "Directive {name} is not supported.",
+          { params: { name: block.name } },
+        ),
+      );
+      return;
+    }
+
+    const dataLines = dataBodyLines(block, type);
+
+    for (const nested of block.children) {
+      collectNestedDirectiveDiagnostics(nested, diagnostics, dataLines);
+    }
+
+    const compiled = await type.compile(block, {
+      diagnostics,
+      renderOptions,
+      resolveSystem,
+    });
+
+    if (compiled === null || !claimId(compiled.manifestItem.id, block.line)) {
+      return;
+    }
+
+    exerciseLines.set(compiled.manifestItem.id, block.line);
+    nodes.push(compiled.node);
+    manifest.push(
+      randomBlock === undefined
+        ? compiled.manifestItem
+        : { ...compiled.manifestItem, randomBlock },
+    );
+  }
+
+  /**
+   * A `:::::random` block: exercises and nothing else, each compiled as it
+   * would be on its own, with the block's points.
+   */
+  async function compileRandomBlock(
+    directive: ContainerDirective,
+  ): Promise<void> {
+    const block = directiveBlockFromNode(directive, lines);
+
+    validateAttributes(block, RANDOM_ATTRIBUTES, diagnostics);
+
+    const id = requireAttribute(block, "id", diagnostics);
+
+    if (id !== null) {
+      validateExerciseId(block, id, diagnostics);
+      claimId(id, block.line);
+    }
+
+    const title = block.attrs.title?.trim() ?? "";
+    const randomBlock: RandomBlock = {
+      id: id ?? "",
+      per: parsePer(block, diagnostics),
+      ...(title.length === 0 ? {} : { title }),
+    };
+    const colons = fenceColons(directive, lines);
+    let exercises = 0;
+
+    for (const child of directive.children as MarkdownNode[]) {
+      if (!isContainerDirective(child)) {
+        diagnostics.push(
+          diagnostic(
+            child.position?.start.line ?? block.line,
+            "random_block_content",
+            "A random block holds only exercises. Put other text above or below it.",
+          ),
+        );
+        continue;
+      }
+
+      exercises += 1;
+
+      const exercise = directiveBlockFromNode(child, lines);
+
+      // With no more colons than its exercises, the block ends where the first
+      // of them does, and the rest become ordinary exercises that everybody is
+      // given.
+      if (fenceColons(child, lines) >= colons) {
+        diagnostics.push(
+          diagnostic(
+            block.line,
+            "random_block_fence",
+            "A random block needs more colons than the exercises inside it.",
+          ),
+        );
+        return;
+      }
+
+      if (exercise.attrs.points !== undefined) {
+        diagnostics.push(
+          diagnostic(
+            exercise.line,
+            "random_block_points",
+            "An exercise in a random block cannot set its own points. Set them on the block.",
+          ),
+        );
+      }
+
+      await compileExercise(
+        {
+          ...exercise,
+          attrs: {
+            ...(title.length === 0 ? {} : { title }),
+            ...exercise.attrs,
+            ...(block.attrs.points === undefined
+              ? {}
+              : { points: block.attrs.points }),
+          },
+        },
+        randomBlock,
+      );
+    }
+
+    if (exercises === 0) {
+      diagnostics.push(
+        diagnostic(
+          block.line,
+          "empty_random_block",
+          "A random block needs at least one exercise.",
+        ),
+      );
+    }
+  }
+
   for (const child of tree.children as MarkdownNode[]) {
     // Style directives carry raw CSS, not content: extract the body verbatim
     // (the markdown-parsed children would mangle it) without flushing, so a
@@ -765,55 +979,11 @@ export async function compileCarnapMarkdown(
 
     await flushMarkdown();
 
-    const block = directiveBlockFromNode(child, lines);
-
-    let type: ExerciseType;
-
-    try {
-      type = registry.typeForDirective(block.name);
-    } catch {
-      diagnostics.push(
-        diagnostic(
-          block.line,
-          "unsupported_directive",
-          "Directive {name} is not supported.",
-          { params: { name: block.name } },
-        ),
-      );
-      continue;
+    if (isRandomDirective(child)) {
+      await compileRandomBlock(child);
+    } else {
+      await compileExercise(directiveBlockFromNode(child, lines));
     }
-
-    const dataLines = dataBodyLines(block, type);
-
-    for (const nested of block.children) {
-      collectNestedDirectiveDiagnostics(nested, diagnostics, dataLines);
-    }
-
-    const compiled = await type.compile(block, {
-      diagnostics,
-      renderOptions,
-      resolveSystem,
-    });
-
-    if (compiled === null) {
-      continue;
-    }
-
-    if (exerciseLines.has(compiled.manifestItem.id)) {
-      diagnostics.push(
-        diagnostic(
-          block.line,
-          "duplicate_exercise_id",
-          "Exercise ID {id} is used more than once.",
-          { params: { id: compiled.manifestItem.id } },
-        ),
-      );
-      continue;
-    }
-
-    exerciseLines.set(compiled.manifestItem.id, block.line);
-    nodes.push(compiled.node);
-    manifest.push(compiled.manifestItem);
   }
 
   await flushMarkdown();

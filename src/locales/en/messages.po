@@ -163,6 +163,10 @@ msgstr "{block} is now named {names}."
 msgid "{block} is pinned and cannot be changed."
 msgstr "{block} is pinned and cannot be changed."
 
+#: src/worker/web/assignment-detail.tsx
+msgid "{block}: {exercise}"
+msgstr "{block}: {exercise}"
+
 #: src/worker/web/content.tsx
 #: src/worker/web/ui-strings.ts
 msgid "{code} line {line}: {message}"
@@ -669,6 +673,18 @@ msgstr "A proof that 0 = 1"
 msgid "A proof with lines admitted with sorry! cannot be submitted."
 msgstr "A proof with lines admitted with sorry! cannot be submitted."
 
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block holds only exercises. Put other text above or below it."
+msgstr "A random block holds only exercises. Put other text above or below it."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block needs at least one exercise."
+msgstr "A random block needs at least one exercise."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "A random block needs more colons than the exercises inside it."
+msgstr "A random block needs more colons than the exercises inside it."
+
 #: src/worker/application/assignments.ts
 msgid "A reading has no grades to release."
 msgstr "A reading has no grades to release."
@@ -1129,6 +1145,10 @@ msgstr "An aufbau-mm0 block needs MM0 source in its body, or a src naming a theo
 #: src/worker/application/courses.ts
 msgid "An email address is required."
 msgstr "An email address is required."
+
+#: src/worker/application/content/diagnostic-strings.ts
+msgid "An exercise in a random block cannot set its own points. Set them on the block."
+msgstr "An exercise in a random block cannot set its own points. Set them on the block."
 
 #: src/worker/web/donate.tsx
 msgid "An international network of universities and colleges that protects scholars facing threats and advocates for academic freedom worldwide."
@@ -2575,6 +2595,14 @@ msgstr "Each sentence still to split is boxed, and its connectives are buttons."
 #: src/worker/exercises/syntax-tree/strings.ts
 msgid "Each sentence takes one pick. After a wrong one, the tree shows how it really splits."
 msgstr "Each sentence takes one pick. After a wrong one, the tree shows how it really splits."
+
+#: src/worker/application/content/renderer.ts
+msgid "Each student gets one of these exercises on each attempt."
+msgstr "Each student gets one of these exercises on each attempt."
+
+#: src/worker/application/content/renderer.ts
+msgid "Each student gets one of these exercises, the same on every attempt."
+msgstr "Each student gets one of these exercises, the same on every attempt."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "Edit"
@@ -6329,6 +6357,10 @@ msgid "The new course copies this course's assignments and their settings, dates
 msgstr "The new course copies this course's assignments and their settings, dates included. Members, enrollment links and student work are not copied."
 
 #: src/worker/application/content/diagnostic-strings.ts
+msgid "The per attribute must be attempt or student."
+msgstr "The per attribute must be attempt or student."
+
+#: src/worker/application/content/diagnostic-strings.ts
 msgid "The PNF test applies only to first-order translations."
 msgstr "The PNF test applies only to first-order translations."
 
@@ -6699,6 +6731,10 @@ msgstr "This answer holds no world."
 #: src/worker/application/submissions.ts
 msgid "This answer is too large to check."
 msgstr "This answer is too large to check."
+
+#: src/worker/application/submissions.ts
+msgid "This assignment has been updated since you began this attempt. Please reload the page to see the changes."
+msgstr "This assignment has been updated since you began this attempt. Please reload the page to see the changes."
 
 #: src/worker/web/assignment-detail.tsx
 msgid "This assignment is not accepting new attempts."

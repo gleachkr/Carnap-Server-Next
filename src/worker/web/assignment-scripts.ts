@@ -651,7 +651,9 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
   // The reply names the new state of every live try the student has made at
   // this exercise, since a grade on one can move which counts. Each of their
   // cards on the page is relabelled, or dropped from a tab that no longer
-  // lists it, and the tab counts move by what changed in the group.
+  // lists it, and the tab counts move by what changed in the group. Tries at
+  // the exercises of one random block are such a group, in a sheet for each
+  // exercise.
   function applyResult(card, body) {
     clearError(card);
 
@@ -663,6 +665,13 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
     const ownId = ownLabel === null ? null : ownLabel.dataset.submissionId;
     const own = tries.find((entry) => entry.submissionId === ownId);
     const footer = card.querySelector(".submission-review-footer");
+    const ownSheet = card.closest(".review-group");
+    const sheets = new Set([ownSheet]);
+    const labels = new Map();
+
+    for (const label of document.querySelectorAll(".review-state-label")) {
+      labels.set(label.dataset.submissionId, label);
+    }
 
     if (footer !== null) {
       const key = footer.dataset.tryGroup;
@@ -677,13 +686,34 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
 
       adjust(activeCount, after.counting - before.counting);
       adjust(needsCount, after.needs - before.needs);
-      // The student's tries are all at this row's exercise, so the change
-      // is all its sheet's too.
-      const group = card.closest(".review-group");
+
+      // Each sheet's own count: what changed on another sheet is that sheet's,
+      // and the rest, tries off the page included, is this one's.
+      let rest = after.needs - before.needs;
+
+      for (const entry of tries) {
+        const label = labels.get(entry.submissionId);
+        const sheet =
+          label === undefined ? ownSheet : label.closest(".review-group");
+
+        if (sheet === null || sheet === ownSheet) {
+          continue;
+        }
+
+        const change =
+          Number(entry.state === NEEDS_REVIEW) -
+          Number(label.dataset.reviewState === NEEDS_REVIEW);
+
+        adjust(sheet.querySelector(".review-group-needs"), change);
+        rest -= change;
+        sheets.add(sheet);
+      }
 
       adjust(
-        group === null ? null : group.querySelector(".review-group-needs"),
-        after.needs - before.needs,
+        ownSheet === null
+          ? null
+          : ownSheet.querySelector(".review-group-needs"),
+        rest,
       );
       groups.set(key, after);
     }
@@ -739,12 +769,6 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       form.reset();
     }
 
-    const labels = new Map();
-
-    for (const label of document.querySelectorAll(".review-state-label")) {
-      labels.set(label.dataset.submissionId, label);
-    }
-
     let unseen = false;
 
     for (const entry of tries) {
@@ -780,7 +804,9 @@ ${readStringsPrelude(REVIEW_UI_STRINGS_ATTRIBUTE)}
       label.textContent = stateLabelText(entry.state);
     }
 
-    syncApproveAll(card.closest(".review-group"));
+    for (const sheet of sheets) {
+      syncApproveAll(sheet);
+    }
 
     if (unseen) {
       noteOtherTry(student);

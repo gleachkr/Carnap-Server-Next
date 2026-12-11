@@ -65,7 +65,11 @@ function assignmentGradebookJson(gradebook: AssignmentGradebook) {
     assignment: publicAssignment(gradebook.assignment),
     // The exercises the score is out of, and each row's points against them by
     // the same position — the shape the CSV export writes as columns.
-    exercises: gradebook.exercises,
+    exercises: gradebook.exercises.map(({ id, points, title }) => ({
+      id,
+      points,
+      title,
+    })),
     rows: gradebook.rows.map((row) => ({
       exerciseScores: row.exerciseScores,
       score: publicScore(row.score),

@@ -2,6 +2,7 @@ import type {
   CompiledContentArtifact,
   ComponentRegistryMetadata,
 } from "../../domain/content";
+import type { RandomBlock } from "../../domain/random-blocks";
 import type {
   ExerciseHeading,
   ExerciseHeadingLevel,
@@ -14,6 +15,7 @@ import { keyedPublicData } from "../../exercise-kit/systems/join";
 import type { Translator } from "../../i18n/translator";
 import type { ExerciseRegistry } from "./registry";
 import { createDefaultExerciseRegistry } from "./registry";
+import { escapeHtml } from "./render-support";
 import { renderTheoryPanel } from "./theory-panel";
 
 export interface RenderCompiledContentOptions {
@@ -29,32 +31,70 @@ export function renderCompiledContent(
   // The titles live in the manifest, not on the nodes: `exerciseTitle` is
   // authoring metadata the compiler files alongside the points and the answer
   // key, so a renderer that only walks the document cannot see it.
-  const titles = new Map(
-    artifact.manifest.map((item) => [item.id, item.title ?? null]),
-  );
+  const declared = new Map(artifact.manifest.map((item) => [item.id, item]));
   const outline = exerciseOutline();
+  const parts: string[] = [];
+  let block: RandomBlock | undefined;
 
-  return artifact.document.nodes
-    .map((node) => {
-      if (node.kind === "markdown") {
-        outline.read(node.html);
-        return node.html;
+  for (const node of artifact.document.nodes) {
+    const item =
+      node.kind === "exercise" ? declared.get(node.exerciseId) : undefined;
+    const randomBlock = item?.randomBlock;
+
+    if (block?.id !== randomBlock?.id) {
+      if (block !== undefined) {
+        parts.push("</div>");
       }
 
-      if (node.kind === "theory") {
-        return renderTheoryPanel(node, i18n);
+      if (randomBlock !== undefined) {
+        parts.push(
+          `<div class="random-block"><p class="random-block-note">${escapeHtml(randomBlockNote(i18n, randomBlock))}</p>`,
+        );
       }
 
-      return registry.renderExercise(node, {
-        ...(options.contentRevisionId === undefined
-          ? {}
-          : { contentRevisionId: options.contentRevisionId }),
-        heading: outline.next(),
-        i18n,
-        title: titles.get(node.exerciseId) ?? null,
-      });
-    })
-    .join("\n");
+      block = randomBlock;
+    }
+
+    if (node.kind === "markdown") {
+      outline.read(node.html);
+      parts.push(node.html);
+    } else if (node.kind === "theory") {
+      parts.push(renderTheoryPanel(node, i18n));
+    } else {
+      parts.push(
+        registry.renderExercise(node, {
+          ...(options.contentRevisionId === undefined
+            ? {}
+            : { contentRevisionId: options.contentRevisionId }),
+          heading: outline.next(),
+          i18n,
+          title: item?.title ?? null,
+        }),
+      );
+    }
+  }
+
+  if (block !== undefined) {
+    parts.push("</div>");
+  }
+
+  return parts.join("\n");
+}
+
+/**
+ * What stands above a random block's exercises wherever they are all shown,
+ * which is to everyone but the students, who are given one of them and not
+ * told of the rest (`studentArtifact`).
+ */
+export function randomBlockNote(
+  i18n: Translator,
+  block: Pick<RandomBlock, "per">,
+): string {
+  return block.per === "student"
+    ? i18n.t(
+        "Each student gets one of these exercises, the same on every attempt.",
+      )
+    : i18n.t("Each student gets one of these exercises on each attempt.");
 }
 
 /** An opening heading tag in rendered Markdown, with its rank and attributes. */

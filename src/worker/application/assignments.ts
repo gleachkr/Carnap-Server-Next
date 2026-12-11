@@ -1,3 +1,4 @@
+import type { Attempt } from "../domain/assessment";
 import type {
   AssessmentMode,
   Assignment,
@@ -19,6 +20,11 @@ import { roundPoints } from "../domain/grades";
 import type { AppId } from "../domain/ids";
 import { createAppId } from "../domain/ids";
 import type { LtiResourceLink } from "../domain/lti";
+import {
+  type CountedExercise,
+  countedExercises,
+  manifestEntry,
+} from "../domain/random-blocks";
 import type { Timestamp } from "../domain/time";
 import { isTimestamp, timestampNow } from "../domain/time";
 import { deferred } from "../i18n/deferred";
@@ -50,6 +56,7 @@ import {
   attemptActivity,
   effectiveAssignmentPolicy,
 } from "./policies";
+import { studentArtifact, undrawnExercises } from "./random-blocks";
 import type { AppStores } from "./stores";
 
 const ASSIGNMENT_TITLE_MAX_LENGTH = 200;
@@ -207,11 +214,11 @@ export interface AssignmentDetail {
  */
 export interface AssignmentBriefing {
   /**
-   * The exercises that count, by id: the manifest's, less the excused ones.
-   * Their number is the briefing's question count, and the open attempt's
-   * line counts its answers among them.
+   * The exercises that count: the manifest's, less the excused ones. Their
+   * number is the briefing's question count, and the open attempt's line
+   * counts its answers among them.
    */
-  readonly exerciseIds: readonly string[];
+  readonly exercises: readonly CountedExercise[];
   /** What those exercises are worth together. */
   readonly points: number;
   /** Whether scores are out already (`gradesReleased`), as of the read. */
@@ -226,20 +233,20 @@ export interface StudentAssignmentDetail extends AssignmentDetail {
 
 function briefingSize(
   detail: AssignmentDetail,
-): Pick<AssignmentBriefing, "exerciseIds" | "points"> {
+): Pick<AssignmentBriefing, "exercises" | "points"> {
   const excused = new Set(
     detail.exerciseExcuses
       .filter((excuse) => excuse.status === "excused")
       .map((excuse) => excuse.exerciseId),
   );
-  const counting = detail.artifact.manifest.filter(
-    (item) => !excused.has(item.id),
-  );
+  const exercises = countedExercises(
+    detail.artifact.manifest.map(manifestEntry),
+  ).filter((exercise) => !excused.has(exercise.id));
 
   return {
-    exerciseIds: counting.map((item) => item.id),
+    exercises,
     points: roundPoints(
-      counting.reduce((total, item) => total + item.nominalPoints, 0),
+      exercises.reduce((total, exercise) => total + exercise.points, 0),
     ),
   };
 }
@@ -1567,7 +1574,17 @@ export class AssignmentService {
     const contentReleased = !graded || activity.activeAttempt !== null;
 
     if (contentReleased) {
-      return { ...detail, briefing };
+      return {
+        ...detail,
+        artifact: await this.artifactForStudent(
+          assignment,
+          detail.artifact,
+          actor.user.id,
+          attempts,
+          activity.activeAttempt,
+        ),
+        briefing,
+      };
     }
 
     return {
@@ -1575,6 +1592,47 @@ export class AssignmentService {
       artifact: withheldContentArtifact(detail.artifact),
       briefing,
     };
+  }
+
+  /**
+   * The lesson as one student is given it: of each random block, the exercise
+   * their open attempt drew. Practice opens its attempt as the page is
+   * viewed, so a student with none open is shown what the next will draw. A
+   * reading has no attempts to draw for, and shows everything.
+   */
+  private async artifactForStudent(
+    assignment: Assignment,
+    artifact: CompiledContentArtifact,
+    userId: AppId,
+    attempts: readonly Attempt[],
+    open: Attempt | null,
+  ): Promise<CompiledContentArtifact> {
+    if (artifact.manifest.every((item) => item.randomBlock === undefined)) {
+      return artifact;
+    }
+
+    if (assignment.assessmentMode === "none") {
+      return studentArtifact(artifact, new Set());
+    }
+
+    const submissions =
+      open === null
+        ? []
+        : await this.options.stores.assessment.listSubmissionsForAttempt(
+            open.id,
+          );
+
+    return studentArtifact(
+      artifact,
+      await undrawnExercises(artifact.manifest, {
+        answered: submissions.flatMap(({ exerciseId }) => exerciseId ?? []),
+        assignmentId: assignment.id,
+        ordinal:
+          open?.ordinal ??
+          Math.max(0, ...attempts.map((attempt) => attempt.ordinal)) + 1,
+        userId,
+      }),
+    );
   }
 
   async upsertLatePolicy(

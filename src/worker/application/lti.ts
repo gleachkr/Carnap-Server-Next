@@ -15,6 +15,7 @@ import {
   ltiProviderSubject,
   parseLtiProviderSubject,
 } from "../domain/lti";
+import { countedExercises, manifestEntry } from "../domain/random-blocks";
 import { addSeconds, type Timestamp, timestampNow } from "../domain/time";
 import {
   type ExternalIdentity,
@@ -1209,10 +1210,9 @@ export class LtiService {
     // with no gradebook column, and no score can ever be passed back to it.
     // An instructor would find that out weeks later, with the work already
     // done. Failing the deep link now is recoverable; that is not.
-    return contentArtifactFromRevision(revision).manifest.reduce(
-      (sum, item) => sum + item.nominalPoints,
-      0,
-    );
+    return countedExercises(
+      contentArtifactFromRevision(revision).manifest.map(manifestEntry),
+    ).reduce((sum, exercise) => sum + exercise.points, 0);
   }
 
   private async resolvePlatform(

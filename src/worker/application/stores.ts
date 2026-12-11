@@ -664,6 +664,9 @@ export interface ManifestPointsRow {
   readonly manifestType: string | null;
   /** Index in the manifest, or null for the placeholder row of an empty one. */
   readonly position: number | null;
+  /** The exercise's random block, or null for one on its own. */
+  readonly blockId: unknown;
+  readonly blockTitle: unknown;
   readonly exerciseId: unknown;
   readonly nominalPoints: unknown;
   readonly title: unknown;

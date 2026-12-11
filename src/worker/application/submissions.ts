@@ -27,6 +27,7 @@ import {
 import type { AppId } from "../domain/ids";
 import { createAppId } from "../domain/ids";
 import { assertJsonValue, type JsonValue } from "../domain/json";
+import type { RandomBlock } from "../domain/random-blocks";
 import { type Timestamp, timestampNow } from "../domain/time";
 import { exercisePromptHtml } from "../exercise-kit/assessment";
 import { deferred } from "../i18n/deferred";
@@ -53,6 +54,7 @@ import {
 } from "./errors";
 import { GradebookService, groupBy } from "./gradebook";
 import { effectiveSubmissionPolicy, isActiveAttempt } from "./policies";
+import { undrawnExercises } from "./random-blocks";
 import type { AppStores } from "./stores";
 
 export interface SubmissionServiceOptions {
@@ -142,8 +144,10 @@ export interface InstructorSubmissionEntry extends SubmissionHistoryEntry {
   readonly counts: boolean;
 }
 
-/** An exercise the review queue can be narrowed to, as the lesson names it. */
+/** An exercise of the review queue's lesson, as the lesson names it. */
 export interface QueueExercise {
+  /** The random block the exercise is one of; null for one on its own. */
+  readonly block: Pick<RandomBlock, "id" | "title"> | null;
   readonly id: string;
   /** The author's title; null for an untitled exercise. */
   readonly title: string | null;
@@ -215,6 +219,20 @@ function exerciseNotFound(): AppHttpError {
     404,
     "exercise_not_found",
     deferred.i18n.t("The exercise was not found in this assignment."),
+  );
+}
+
+/**
+ * An answer to an exercise of a random block that the attempt was not given:
+ * one a correction to the lesson has since taken from it, or was never shown.
+ */
+function exerciseNotDrawn(): AppHttpError {
+  return new AppHttpError(
+    400,
+    "exercise_not_drawn",
+    deferred.i18n.t(
+      "This assignment has been updated since you began this attempt. Please reload the page to see the changes.",
+    ),
   );
 }
 
@@ -377,6 +395,23 @@ export class SubmissionService {
 
     if (declaration === undefined) {
       throw exerciseNotFound();
+    }
+
+    if (declaration.randomBlock !== undefined) {
+      const answers =
+        await this.options.stores.assessment.listSubmissionsForAttempt(
+          attempt.id,
+        );
+      const undrawn = await undrawnExercises(artifact.manifest, {
+        answered: answers.flatMap(({ exerciseId }) => exerciseId ?? []),
+        assignmentId: assignment.id,
+        ordinal: attempt.ordinal,
+        userId: actor.user.id,
+      });
+
+      if (undrawn.has(declaration.id)) {
+        throw exerciseNotDrawn();
+      }
     }
 
     const normalized = this.exerciseRegistry.normalizeAnswer(
@@ -719,6 +754,7 @@ export class SubmissionService {
       ),
       // The manifest is in document order, and so is a map built from it.
       exercises: [...work.declarations.values()].map((declaration) => ({
+        block: declaration.randomBlock ?? null,
         id: declaration.id,
         title: declaration.title ?? null,
       })),

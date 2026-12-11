@@ -629,6 +629,27 @@ mrow.math-enclose-strike-down {
   margin-block: 1.1rem;
 }
 
+/* A random block, where all its exercises are shown to an author or to staff:
+   a line down the side says how far it goes, and the note what it means. */
+.random-block {
+  border-inline-start: 2px solid var(--rule);
+  margin-block: 1.1rem;
+  padding-inline-start: 1rem;
+}
+
+.random-block > :first-child {
+  margin-block-start: 0;
+}
+
+.random-block > :last-child {
+  margin-block-end: 0;
+}
+
+.random-block-note {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
 /* A submitted answer, as the grader or the student reviews it: a soft box
    of labeled values (selected options, response text, the correct answer
    for instructors).

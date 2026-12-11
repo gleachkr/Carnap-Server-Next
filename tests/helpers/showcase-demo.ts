@@ -970,6 +970,44 @@ theorem goldfarb_demo {x y: var}: $ ExAy(Kxy -> Fxy) ; AxEyKxy ⊢ ExEyFxy $
 [1,2]     ExEyFxy          [3](10) EIE
 :::
 
+## 25. A random problem
+
+A \`random\` block holds several exercises, and each student is given one of
+them: a different one on each attempt, or, with \`per="student"\`, always the
+same one. Its fence takes more colons than the exercises inside, and it sets
+their points. An author sees all of them; a student sees one, and is not told
+of the others.
+
+\`\`\`md
+:::::random{id="rnd_translate" title="Pot luck" points="2"}
+::::translation{id="rnd_everyone" variant="first-order"}
+Symbolize, with \`L(x,y)\` for *x* likes *y*: everyone likes someone.
+
+- AxEyL(x,y)
+::::
+
+::::translation{id="rnd_someone" variant="first-order"}
+Symbolize, with \`L(x,y)\` for *x* likes *y*: someone is liked by everyone.
+
+- EyAxL(x,y)
+::::
+:::::
+\`\`\`
+
+:::::random{id="rnd_translate" title="Pot luck" points="2"}
+::::translation{id="rnd_everyone" variant="first-order"}
+Symbolize, with \`L(x,y)\` for *x* likes *y*: everyone likes someone.
+
+- AxEyL(x,y)
+::::
+
+::::translation{id="rnd_someone" variant="first-order"}
+Symbolize, with \`L(x,y)\` for *x* likes *y*: someone is liked by everyone.
+
+- EyAxL(x,y)
+::::
+:::::
+
 ## What else the format does
 
 - \`points\` on any exercise, and \`exam="true"\` when a submission should be

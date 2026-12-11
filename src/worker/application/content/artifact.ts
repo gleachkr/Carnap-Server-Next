@@ -4,6 +4,10 @@ import type {
 } from "../../domain/content";
 import type { AppId } from "../../domain/ids";
 import type { JsonValue } from "../../domain/json";
+import {
+  type ManifestEntry,
+  manifestEntry,
+} from "../../domain/random-blocks";
 import { withSystemSources } from "../../exercise-kit/systems/join";
 import { deferred } from "../../i18n/deferred";
 import type { Translator } from "../../i18n/translator";
@@ -56,13 +60,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** What a score needs of a manifest item: its identity, its worth, its name. */
-export interface ManifestPoints {
-  readonly id: string;
-  readonly nominalPoints: number;
-  readonly title: string | null;
-}
-
 /**
  * The checks on a manifest item that a score depends on, in one place so
  * that the two ways of reading a manifest — the whole-artifact parse below
@@ -73,11 +70,13 @@ function manifestPoints(
   revisionId: string,
   at: number,
   item: {
+    readonly blockId: unknown;
+    readonly blockTitle: unknown;
     readonly id: unknown;
     readonly nominalPoints: unknown;
     readonly title: unknown;
   },
-): ManifestPoints {
+): ManifestEntry {
   if (typeof item.id !== "string") {
     unreadable(revisionId, `manifest item ${at} has no string \`id\``);
   }
@@ -97,6 +96,15 @@ function manifestPoints(
   }
 
   return {
+    block:
+      typeof item.blockId !== "string"
+        ? null
+        : {
+            id: item.blockId,
+            ...(typeof item.blockTitle === "string"
+              ? { title: item.blockTitle }
+              : {}),
+          },
     id: item.id,
     nominalPoints: item.nominalPoints,
     title: typeof item.title === "string" ? item.title : null,
@@ -111,12 +119,8 @@ function manifestPoints(
  */
 export function manifestPointsOf(
   artifact: CompiledContentArtifact,
-): ManifestPoints[] {
-  return artifact.manifest.map((item) => ({
-    id: item.id,
-    nominalPoints: item.nominalPoints,
-    title: typeof item.title === "string" ? item.title : null,
-  }));
+): ManifestEntry[] {
+  return artifact.manifest.map(manifestEntry);
 }
 
 /**
@@ -134,8 +138,8 @@ export function manifestPointsOf(
  */
 export function parseManifestPoints(
   rows: readonly ManifestPointsRow[],
-): Map<AppId, ManifestPoints[]> {
-  const byRevision = new Map<AppId, { at: number; item: ManifestPoints }[]>();
+): Map<AppId, ManifestEntry[]> {
+  const byRevision = new Map<AppId, { at: number; item: ManifestEntry }[]>();
 
   for (const row of rows) {
     if (row.manifestType !== "array") {
@@ -155,6 +159,8 @@ export function parseManifestPoints(
     items.push({
       at: row.position,
       item: manifestPoints(row.revisionId, row.position, {
+        blockId: row.blockId,
+        blockTitle: row.blockTitle,
         id: row.exerciseId,
         nominalPoints: row.nominalPoints,
         title: row.title,
@@ -220,8 +226,12 @@ export function parseContentArtifact(
       unreadable(revisionId, `manifest item ${at} has no string \`id\``);
     }
 
+    const block = isObject(item.randomBlock) ? item.randomBlock : {};
+
     declared.add(
       manifestPoints(revisionId, at, {
+        blockId: block.id,
+        blockTitle: block.title,
         id: item.id,
         nominalPoints: item.nominalPoints,
         title: item.title,

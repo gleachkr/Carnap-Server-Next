@@ -12,6 +12,7 @@ import {
   renderCompiledContent,
 } from "../application/content/renderer";
 import { renderTheoryPanel } from "../application/content/theory-panel";
+import { groupBy } from "../application/gradebook";
 import type {
   AttemptActivity,
   EffectiveAssignmentPolicy,
@@ -49,6 +50,7 @@ import type {
 import type { CourseMembership, CourseStaffTier } from "../domain/courses";
 import type { JsonValue } from "../domain/json";
 import type { LtiResourceLink } from "../domain/lti";
+import { countedExercises, manifestEntry } from "../domain/random-blocks";
 import type { Timestamp } from "../domain/time";
 import { hasName, type User } from "../domain/users";
 import { exerciseActionsHtml } from "../exercise-kit/actions";
@@ -1263,7 +1265,7 @@ function attemptBriefingItems(
     // since the questions stay withheld until it does.
     {
       label: i18n.t("Questions"),
-      value: String(briefing.exerciseIds.length),
+      value: String(briefing.exercises.length),
     },
     { label: i18n.t("Points"), value: String(briefing.points) },
   ];
@@ -1589,7 +1591,9 @@ const CorrectionsLedger: FC<{
   // two cases where no title can be found — an exercise the author left
   // untitled, and one a later content correction has since removed.
   const exerciseNames = new Map(
-    detail.artifact.manifest.map((item) => [item.id, item.title ?? item.id]),
+    countedExercises(detail.artifact.manifest.map(manifestEntry)).map(
+      (exercise) => [exercise.id, exercise.title ?? exercise.id],
+    ),
   );
   const nameOf = (excuse: AssignmentExerciseExcuse) =>
     exerciseNames.get(excuse.exerciseId) ?? excuse.exerciseId;
@@ -1822,9 +1826,9 @@ const CorrectionForms: FC<{
       .filter((excuse) => excuse.status === "excused")
       .map((excuse) => excuse.exerciseId),
   );
-  const excusable = detail.artifact.manifest.filter(
-    (item) => !excused.has(item.id),
-  );
+  const excusable = countedExercises(
+    detail.artifact.manifest.map(manifestEntry),
+  ).filter((exercise) => !excused.has(exercise.id));
 
   return (
     <>
@@ -2703,11 +2707,44 @@ const SubmissionReviewRow: FC<{
   );
 };
 
+/**
+ * The exercise a submission's work counts as, which is what the queue narrows
+ * by and groups a student's tries by: a random block for any of its
+ * exercises, else the exercise itself.
+ */
+function countedAs(
+  entry: InstructorSubmissionReviewEntry,
+  exercises: ReadonlyMap<string, QueueExercise>,
+): string | null {
+  const id = entry.submission.exerciseId;
+
+  return id === null ? null : (exercises.get(id)?.block?.id ?? id);
+}
+
 /** A run of the queue's rows that answer one exercise. */
 interface ReviewGroup {
   readonly entries: readonly InstructorSubmissionReviewEntry[];
   /** Null for work recorded without an exercise. */
   readonly exerciseId: string | null;
+}
+
+/**
+ * What an exercise of a random block is called where its block's others are
+ * listed too: by the block, and then by its own title if it has one the block
+ * did not give it, else its id.
+ */
+function blockExerciseLabel(
+  i18n: Translator,
+  exercise: QueueExercise,
+  block: NonNullable<QueueExercise["block"]>,
+): string {
+  return i18n.t("{block}: {exercise}", {
+    block: block.title ?? block.id,
+    exercise:
+      exercise.title === null || exercise.title === block.title
+        ? exercise.id
+        : exercise.title,
+  });
 }
 
 /**
@@ -2746,17 +2783,23 @@ const ReviewExerciseGroup: FC<{
   readonly assignmentId: string;
   readonly context: Context<AppBindings>;
   readonly courseId: string;
+  /** The lesson's exercise the rows answer; absent for one it has lost. */
+  readonly exercise: QueueExercise | undefined;
   readonly group: ReviewGroup;
   readonly names: ReadonlyMap<string, string>;
   /** How many of this exercise's tries wait for a grade, on any tab. */
   readonly needsReview: number;
   readonly sharedNames: ReadonlySet<string>;
-  readonly tries: ReadonlyMap<string, TriesAtExercise>;
+  readonly tries: ReadonlyMap<
+    InstructorSubmissionReviewEntry,
+    TriesAtExercise
+  >;
   readonly viewQuery: string;
 }> = ({
   assignmentId,
   context,
   courseId,
+  exercise,
   group,
   names,
   needsReview,
@@ -2765,6 +2808,7 @@ const ReviewExerciseGroup: FC<{
   viewQuery,
 }) => {
   const i18n = useI18n();
+  const block = exercise?.block ?? null;
   const first = group.entries[0];
   // Every row answers the same exercise of the same pinned revision, so any
   // of them can say what it is; the first that can, does.
@@ -2779,10 +2823,12 @@ const ReviewExerciseGroup: FC<{
   // By its title where the author gave one, as the narrowing form and the
   // student's results page name it (#358); the id where not.
   const title =
-    first?.exerciseTitle ??
-    (group.exerciseId === null
-      ? i18n.t("Exercise not recorded")
-      : i18n.t("Exercise {id}", { id: group.exerciseId }));
+    exercise !== undefined && block !== null
+      ? blockExerciseLabel(i18n, exercise, block)
+      : (first?.exerciseTitle ??
+        (group.exerciseId === null
+          ? i18n.t("Exercise not recorded")
+          : i18n.t("Exercise {id}", { id: group.exerciseId })));
   // A live element the review script rewrites, so the label is split around
   // it rather than assembled.
   const [needsBefore, needsAfter] = splitAtValue(
@@ -2821,9 +2867,7 @@ const ReviewExerciseGroup: FC<{
                 name={name}
                 nameShared={sharedNames.has(name)}
                 // A reset attempt's work is not among the student's tries.
-                tries={
-                  entry.attemptVoided ? undefined : tries.get(triesKey(entry))
-                }
+                tries={entry.attemptVoided ? undefined : tries.get(entry)}
                 viewQuery={viewQuery}
               />
             );
@@ -3069,17 +3113,14 @@ const ReviewNarrowForm: FC<{
 /**
  * One student's live tries at one exercise, as the page was drawn: how many
  * count, and how many of those wait for review. Grading any of them can move
- * both numbers.
+ * both numbers. The exercises of a random block are one exercise here, as
+ * they are to the score.
  */
 interface TriesAtExercise {
   readonly counting: number;
   /** The student and the exercise; the same on every card of the group. */
   readonly key: string;
   readonly needsReview: number;
-}
-
-function triesKey(entry: InstructorSubmissionReviewEntry): string {
-  return `${entry.submission.userId} ${entry.submission.exerciseId ?? ""}`;
 }
 
 /** Each student's display name, by user id, worked out once for the queue. */
@@ -3157,13 +3198,14 @@ function reviewOrder(
 
 /**
  * The choices the narrowing form offers, drawn from the work on file: each
- * exercise in queue order, by its title where it has one, else its id; each
- * student by name, with their email or id beside it where two share one.
+ * exercise in queue order, by its title where it has one, else its id, with a
+ * random block's exercises as the one choice; each student by name, with
+ * their email or id beside it where two share one.
  */
 function reviewChoices(
   i18n: Translator,
   ordered: readonly InstructorSubmissionReviewEntry[],
-  exercises: readonly QueueExercise[],
+  exercises: ReadonlyMap<string, QueueExercise>,
   names: ReadonlyMap<string, string>,
   shared: ReadonlySet<string>,
   collator: Intl.Collator,
@@ -3172,13 +3214,15 @@ function reviewChoices(
   readonly students: readonly ReviewChoice[];
 } {
   const titles = new Map(
-    exercises.map((exercise) => [exercise.id, exercise.title]),
+    [...exercises.values()].map(({ block, id, title }) =>
+      block === null ? [id, title] : [block.id, block.title],
+    ),
   );
   const exerciseChoices = new Map<string, ReviewChoice>();
   const studentEntries = new Map<string, InstructorSubmissionReviewEntry>();
 
   for (const entry of ordered) {
-    const id = entry.submission.exerciseId;
+    const id = countedAs(entry, exercises);
 
     if (id !== null && !exerciseChoices.has(id)) {
       exerciseChoices.set(id, { label: titles.get(id) ?? id, value: id });
@@ -3255,14 +3299,8 @@ const SubmissionsReview: FC<{
   const shared = sharedNames(names);
   const collator = new Intl.Collator(i18n.locale);
   const ordered = reviewOrder(entries, exercises, names, collator);
-  const choices = reviewChoices(
-    i18n,
-    ordered,
-    exercises,
-    names,
-    shared,
-    collator,
-  );
+  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const choices = reviewChoices(i18n, ordered, byId, names, shared, collator);
   // A choice the work on file does not offer — a stale link, a hand-edited
   // address — narrows nothing, as the form would show it.
   const query: SubmissionReviewQuery = {
@@ -3282,7 +3320,7 @@ const SubmissionsReview: FC<{
   const narrowed = ordered.filter(
     (entry) =>
       (query.exercise === null ||
-        entry.submission.exerciseId === query.exercise) &&
+        countedAs(entry, byId) === query.exercise) &&
       (query.student === null || entry.submission.userId === query.student),
   );
 
@@ -3295,22 +3333,23 @@ const SubmissionsReview: FC<{
     (entry) => reviewStateOf(entry) === "needs-review",
   );
   const waiting = new Set(needsReview);
-  const tries = new Map<string, TriesAtExercise>();
+  const tries = new Map(
+    [
+      ...groupBy(
+        narrowed.filter((entry) => !entry.attemptVoided),
+        (entry) =>
+          `${entry.submission.userId} ${countedAs(entry, byId) ?? ""}`,
+      ),
+    ].flatMap(([key, group]) => {
+      const standing: TriesAtExercise = {
+        counting: group.filter((entry) => entry.counts).length,
+        key,
+        needsReview: group.filter((entry) => waiting.has(entry)).length,
+      };
 
-  for (const entry of narrowed) {
-    if (entry.attemptVoided) {
-      continue;
-    }
-
-    const key = triesKey(entry);
-    const group = tries.get(key) ?? { counting: 0, key, needsReview: 0 };
-
-    tries.set(key, {
-      counting: group.counting + (entry.counts ? 1 : 0),
-      key,
-      needsReview: group.needsReview + (waiting.has(entry) ? 1 : 0),
-    });
-  }
+      return group.map((entry) => [entry, standing] as const);
+    }),
+  );
 
   const visible =
     query.review === "needs-review"
@@ -3378,6 +3417,11 @@ const SubmissionsReview: FC<{
               assignmentId={assignmentId}
               context={context}
               courseId={courseId}
+              exercise={
+                group.exerciseId === null
+                  ? undefined
+                  : byId.get(group.exerciseId)
+              }
               group={group}
               names={names}
               needsReview={
@@ -3702,9 +3746,8 @@ const AttemptLine: FC<{
 }> = ({ activity, assignment, briefing, now, resultsHref, runtimeState }) => {
   const i18n = useI18n();
   const graded = assignment.assessmentMode === "graded";
-  const counted = new Set(briefing.exerciseIds);
-  const answered = Object.keys(runtimeState).filter((id) =>
-    counted.has(id),
+  const answered = briefing.exercises.filter((exercise) =>
+    exercise.exerciseIds.some((id) => Object.hasOwn(runtimeState, id)),
   ).length;
   const pastDue = assignment.dueAt !== null && assignment.dueAt <= now;
   const late =
@@ -3742,11 +3785,11 @@ const AttemptLine: FC<{
           {dueAfter}
         </span>
       )}
-      {briefing.exerciseIds.length === 0 ? null : (
+      {briefing.exercises.length === 0 ? null : (
         <span>
           {i18n.t("{answered} of {questions} answered", {
             answered,
-            questions: briefing.exerciseIds.length,
+            questions: briefing.exercises.length,
           })}
         </span>
       )}

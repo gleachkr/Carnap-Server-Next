@@ -48,6 +48,23 @@ export function buildDiagnosticStrings(i18n: Translator) {
     "The feedback attribute must be full, terse, or none.": i18n.t(
       "The feedback attribute must be full, terse, or none.",
     ),
+    "A random block holds only exercises. Put other text above or below it.":
+      i18n.t(
+        "A random block holds only exercises. Put other text above or below it.",
+      ),
+    "A random block needs at least one exercise.": i18n.t(
+      "A random block needs at least one exercise.",
+    ),
+    "A random block needs more colons than the exercises inside it.": i18n.t(
+      "A random block needs more colons than the exercises inside it.",
+    ),
+    "An exercise in a random block cannot set its own points. Set them on the block.":
+      i18n.t(
+        "An exercise in a random block cannot set its own points. Set them on the block.",
+      ),
+    "The per attribute must be attempt or student.": i18n.t(
+      "The per attribute must be attempt or student.",
+    ),
     "The {name} attribute is required.": i18n.t(
       "The {name} attribute is required.",
       placeholders("name"),

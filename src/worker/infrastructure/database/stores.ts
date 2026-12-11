@@ -1901,7 +1901,7 @@ class SqliteContentStore implements ContentStore {
   /**
    * Hand-written because the query builder has no table-valued functions:
    * `json_each` unrolls the manifest array inside the database, so what
-   * crosses the wire is three fields per exercise rather than the artifact.
+   * crosses the wire is five fields per exercise rather than the artifact.
    * The LEFT JOIN is what keeps a revision with an empty manifest visible —
    * an inner join would make it indistinguishable from one that does not
    * exist — and `json_type` is what tells "empty" from "not an array".
@@ -1929,7 +1929,9 @@ class SqliteContentStore implements ContentStore {
           e.key AS position,
           json_extract(e.value, '$.id') AS exercise_id,
           json_extract(e.value, '$.nominalPoints') AS nominal_points,
-          json_extract(e.value, '$.title') AS title
+          json_extract(e.value, '$.title') AS title,
+          json_extract(e.value, '$.randomBlock.id') AS block_id,
+          json_extract(e.value, '$.randomBlock.title') AS block_title
         FROM content_revisions r
         LEFT JOIN json_each(r.compiled_json, '$.manifest') e
         WHERE r.id IN (${sql.join(
@@ -1943,6 +1945,8 @@ class SqliteContentStore implements ContentStore {
         manifestType:
           row.manifest_type === null ? null : String(row.manifest_type),
         position: typeof row.position === "number" ? row.position : null,
+        blockId: row.block_id,
+        blockTitle: row.block_title,
         exerciseId: row.exercise_id,
         nominalPoints: row.nominal_points,
         title: row.title,

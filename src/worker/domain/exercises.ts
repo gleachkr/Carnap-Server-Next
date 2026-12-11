@@ -1,6 +1,7 @@
 import type { Translator } from "../i18n/translator";
 import type { AppId } from "./ids";
 import type { JsonValue } from "./json";
+import type { RandomBlock } from "./random-blocks";
 
 export type ExerciseKind = string;
 export type AnswerKind = string;
@@ -136,6 +137,8 @@ export interface ExerciseManifestItem {
   readonly nominalPoints: number;
   readonly privateData: JsonValue;
   readonly publicData: JsonValue;
+  /** The random block the exercise is one of; absent for one on its own. */
+  readonly randomBlock?: RandomBlock;
   readonly render: ExerciseRenderSpec;
   readonly schemaVersion: number;
   readonly title?: string;

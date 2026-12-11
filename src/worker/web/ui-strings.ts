@@ -1,5 +1,6 @@
 import { buildDiagnosticStrings } from "../application/content/diagnostic-strings";
 import { jsonScriptContent } from "../application/content/render-support";
+import { randomBlockNote } from "../application/content/renderer";
 import type { EvaluatorKind } from "../domain/assessment";
 import { buildExerciseActionsStrings } from "../exercise-kit/actions";
 import { EXERCISE_TYPES } from "../exercises";
@@ -319,6 +320,8 @@ function buildPreviewStrings(i18n: Translator): void {
   }
 
   i18n.t("Exercise {number}: {kind}", placeholders("kind", "number"));
+  randomBlockNote(i18n, { per: "attempt" });
+  randomBlockNote(i18n, { per: "student" });
 
   // The content document's own sentence, listed again here because a payload has
   // to exist before anything is rendered. The id is the one `contentDocumentHtml`

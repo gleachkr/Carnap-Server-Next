@@ -10,6 +10,7 @@ This reference follows the compiler in
 - [Markdown](#supported-prose-markdown), [tables](#tables),
   [footnotes](#footnotes), and [mathematics](#mathematics)
 - [Item links](#item-links) and [directive syntax](#directive-blocks)
+- [Random blocks](#random-blocks)
 - [Recording and feedback](#recording-and-feedback)
 - [Multiple choice](#multiple-choice-directive),
   [free response](#free-response-directive), and
@@ -258,7 +259,7 @@ Likewise, do not use repeated `#` shorthand to combine IDs.
 Every directive validates its accepted attributes. An unknown attribute
 produces `unknown_attribute` with the accepted names; it is not ignored.
 
-There are eleven exercise directives:
+The exercise directives are:
 
 - `multiple-choice`
 - `free-response`
@@ -267,6 +268,8 @@ There are eleven exercise directives:
 - `model`
 - `translation`
 - `world`
+- `truth-tree`
+- `syntax-tree`
 - `aufbau-proof`
 - `aufbau-proof-tree`
 - `aufbau-proof-fitch`
@@ -274,8 +277,9 @@ There are eleven exercise directives:
 - `aufbau-proof-montague`
 - `aufbau-proof-lemmon`
 
-`aufbau-mm0` declares a theory or language, and `style` supplies CSS. Neither
-is an exercise.
+`random` holds exercises that students are given one of; see
+[Random blocks](#random-blocks). `aufbau-mm0` declares a theory or language,
+and `style` supplies CSS. None of these is an exercise.
 
 ### Common exercise attributes
 
@@ -335,6 +339,58 @@ The linear editor has no such key, because its formulas are already in the
 engine's own notation. A screen reader reads the rewritten symbols by name,
 `→` as an arrow, where it would have spelled out `->` character by
 character.
+
+## Random blocks
+
+A random block holds several exercises, and each student is given one:
+
+```md
+:::::random{id="q3" title="Problem 3" points="2"}
+::::translation{id="q3a" variant="first-order"}
+Everyone likes someone.
+
+- AxEyL(x,y)
+::::
+
+::::translation{id="q3b" variant="first-order"}
+Someone is liked by everyone.
+
+- EyAxL(x,y)
+::::
+:::::
+```
+
+The block's fence needs more colons than the exercises inside it. With too
+few, the block would end where its first exercise does, so that is an error
+(`random_block_fence`).
+
+A block holds only exercises, of any kinds. Put text that everyone should see
+above or below it. The block takes these attributes:
+
+- `id` is required, and may not be an exercise's ID. Each exercise inside needs
+  an ID of its own as well.
+- `points` defaults to `1`. The exercises inside may not set points, so an
+  assignment is worth the same to every student.
+- `title` is the title of every exercise inside that has none of its own.
+  Students see it, so it should not say which exercise they were given.
+- `per` is `attempt` by default: a student is given a different exercise on
+  each attempt, until they run out. With `per="student"` a student is given
+  the same one on every attempt. It also settles what a student is given after
+  an attempt is reset: a different exercise, or the same one.
+
+Students see only the exercise they were given, and nothing to say there were
+others. Course staff and authors see all of them, marked as one block. So does
+everyone reading a lesson assigned as a reading, which has no attempts.
+
+A student's score on the block is the best on any of its exercises. The
+gradebook has one column for the block, and excusing an exercise excuses the
+whole block. The review queue lists each of the block's exercises separately,
+as "Problem 3: q3a".
+
+Correcting an assignment can change what a block gives out. A student who has
+answered one of its exercises keeps that one for the attempt. Otherwise,
+removing an exercise changes it only for the students who had it, and adding
+one changes it for a few.
 
 ## Recording and feedback
 
@@ -2955,6 +3011,8 @@ Common groups include:
 - **Exercise identity and settings:** `missing_id`, `invalid_exercise_id`,
   `duplicate_exercise_id`, `invalid_points`, `invalid_exam`,
   `invalid_feedback`, `redundant_check_attribute`.
+- **Random blocks:** `empty_random_block`, `invalid_per`,
+  `random_block_content`, `random_block_fence`, `random_block_points`.
 - **Choice/text answers:** `unsupported_multiple_choice_variant`,
   `missing_answer`, `not_enough_options`, `invalid_option_id`,
   `duplicate_option_id`, `invalid_option_label`,

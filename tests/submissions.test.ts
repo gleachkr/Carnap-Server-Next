@@ -3374,6 +3374,119 @@ describe("grading in place on the review queue", () => {
     };
   }
 
+  test("a grade on one of a random block's exercises moves the others' sheets", async () => {
+    await withStorage(async (storage, env) => {
+      const instructor = await login(env, "blocks-teacher@example.test");
+      const student = await login(env, "blocks-student@example.test");
+      const courseId = await createCourse(env, instructor);
+      const essay = (id: string) =>
+        `::::free-response{id="${id}"}\nExplain ${id}.\n::::`;
+      const revisionId = await createRevision(
+        env,
+        instructor,
+        `:::::random{id="pool" points="5"}\n${essay("a")}\n\n${essay("b")}\n:::::`,
+      );
+
+      await enrollStudent(env, instructor, student, courseId);
+
+      const assignment = await createPublishedAssignment(
+        env,
+        instructor,
+        courseId,
+        revisionId,
+        { maxAttempts: 5 },
+      );
+      const base = `/courses/${courseId}/instructor/assignments/${assignment.id}`;
+      const texts = ["First try.", "Second try."];
+
+      for (const text of texts) {
+        const attemptId = await beginAttempt(
+          env,
+          student,
+          courseId,
+          assignment.id,
+        );
+        const { exercises } = (await (
+          await appRequest(
+            createTestApp(),
+            `/courses/${courseId}/assignments/${assignment.id}`,
+            {
+              headers: {
+                ...authHeaders(student),
+                Accept: "application/json",
+              },
+            },
+            env,
+          )
+        ).json()) as { readonly exercises: readonly { id: string }[] };
+        const submitted = await submitAnswer(
+          env,
+          student,
+          courseId,
+          assignment.id,
+          attemptId,
+          { ...freeResponseAnswer(text), exerciseId: exercises[0]?.id ?? "" },
+          text,
+        );
+
+        expect(submitted.status).toBe(201);
+        // Out of time, so that the next attempt draws the other exercise.
+        await storage.db
+          .prepare("UPDATE attempts SET status = 'expired'")
+          .run();
+      }
+
+      const page = await reviewPage(
+        env,
+        instructor,
+        `${base}/submissions?review=all`,
+      );
+      const document = page.window.document;
+      const read = () => ({
+        active: document.querySelector(".review-count-active")?.textContent,
+        needs: document.querySelector(".review-count-needs")?.textContent,
+        sheets: Object.fromEntries(
+          [...document.querySelectorAll(".review-group")].map((sheet) => [
+            sheet
+              .querySelector(".answer-review")
+              ?.textContent?.includes("First")
+              ? "first"
+              : "second",
+            [
+              sheet.querySelector(".review-group-needs")?.textContent,
+              sheet.querySelector(".review-state-label")?.textContent,
+            ],
+          ]),
+        ),
+      });
+
+      // Only the latest try waits for a grade, as with one exercise's tries.
+      expect(read()).toEqual({
+        active: "1",
+        needs: "1",
+        sheets: {
+          first: ["0", "Does not count"],
+          second: ["1", "Unreviewed"],
+        },
+      });
+
+      await page.grade("Second try.", 2);
+      expect(read()).toEqual({
+        active: "1",
+        needs: "0",
+        sheets: { first: ["0", "Does not count"], second: ["0", "Reviewed"] },
+      });
+
+      // A better grade on the block's other exercise takes the count away.
+      await page.grade("First try.", 4);
+      expect(read()).toEqual({
+        active: "1",
+        needs: "0",
+        sheets: { first: ["0", "Reviewed"], second: ["0", "Does not count"] },
+      });
+    });
+  });
+
   test("redraws every try a grade moved, and offers a reload for one off the page", async () => {
     await withStorage(async (_storage, env) => {
       const instructor = await login(env, "inplace-teacher@example.test");

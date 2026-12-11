@@ -15,13 +15,19 @@ import type { CourseAccommodation } from "../domain/courses";
 import { type AssignmentScore, roundPoints } from "../domain/grades";
 import type { AppId } from "../domain/ids";
 import type { LtiResourceLink } from "../domain/lti";
+import {
+  type CountedExercise,
+  countedExercises,
+  countedIds,
+  type ManifestEntry,
+} from "../domain/random-blocks";
 import { type Timestamp, timestampNow } from "../domain/time";
 import type { User } from "../domain/users";
 import { deferred } from "../i18n/deferred";
 import { assignmentInCourse } from "./assignment-lookup";
 import type { AuthenticatedActor } from "./auth";
 import { requireCourseRole, requireCourseStaff } from "./authorization";
-import { type ManifestPoints, parseManifestPoints } from "./content/artifact";
+import { parseManifestPoints } from "./content/artifact";
 import { AppHttpError, contentRevisionNotFound } from "./errors";
 import { planGradeJobForSubject } from "./grade-passback";
 import { effectivePolicyAssignment, isActiveAttempt } from "./policies";
@@ -52,7 +58,7 @@ export interface GradebookServiceOptions {
  */
 export interface KnownScoringReads {
   /** By content revision id: that revision's manifest, in manifest order. */
-  readonly manifests?: ReadonlyMap<AppId, readonly ManifestPoints[]>;
+  readonly manifests?: ReadonlyMap<AppId, readonly ManifestEntry[]>;
 }
 
 export interface StudentAssignmentScore {
@@ -109,18 +115,15 @@ export interface StudentCourseScorecard {
 
 /**
  * One exercise as this assignment counts it: the manifest's id and title, and
- * what it is worth.
+ * what it is worth. A random block is one of them, whichever of its exercises
+ * a student was given.
  *
  * Excused exercises are not here. They are worth nothing toward the total — the
  * score calculation drops them before it sums anything — so a column for one
  * would be a column of blanks that no reader could tell from unanswered work.
  * That is what keeps the per-exercise columns summing to the score beside them.
  */
-export interface GradebookExercise {
-  readonly id: string;
-  readonly points: number;
-  readonly title: string | null;
-}
+export type GradebookExercise = CountedExercise;
 
 export interface GradebookStudentRow {
   /**
@@ -577,19 +580,28 @@ function effectiveDueAt(
   }).dueAt;
 }
 
+/** The exercise a submission's work counts as, or null where it counts for none. */
+function countedAs(
+  submission: SubmissionForScoring,
+  counted: ReadonlyMap<string, string>,
+): string | null {
+  return submission.exerciseId === null
+    ? null
+    : (counted.get(submission.exerciseId) ?? null);
+}
+
 function collectEvaluations(
   assignment: Assignment,
   submissions: readonly SubmissionForScoring[],
-  pointByExercise: ReadonlyMap<string, number>,
+  counted: ReadonlyMap<string, string>,
   bestByExercise: Map<string, EvaluationForScoring>,
   latePolicy: AssignmentLatePolicy | null,
   inputs: ScoringInputs,
 ): void {
   for (const submission of submissions) {
-    if (
-      submission.exerciseId === null ||
-      !pointByExercise.has(submission.exerciseId)
-    ) {
+    const exerciseId = countedAs(submission, counted);
+
+    if (exerciseId === null) {
       continue;
     }
 
@@ -610,11 +622,8 @@ function collectEvaluations(
     });
 
     bestByExercise.set(
-      submission.exerciseId,
-      betterScored(
-        bestByExercise.get(submission.exerciseId) ?? null,
-        adjusted,
-      ),
+      exerciseId,
+      betterScored(bestByExercise.get(exerciseId) ?? null, adjusted),
     );
   }
 }
@@ -648,28 +657,25 @@ function countingSubmissionIds(
   inputs: ScoringInputs,
   calculatedAt: string,
 ): AppId[] {
-  const counted = new Set(
-    exercisesFor(inputs, assignment).map((exercise) => exercise.id),
-  );
+  const counted = countedIds(exercisesFor(inputs, assignment));
   const latest = new Map<string, SubmissionForScoring>();
 
   for (const attempt of liveAttempts(assignment, userId, inputs)) {
     for (const submission of inputs.submissions.get(attempt.id) ?? []) {
-      if (
-        submission.exerciseId === null ||
-        !counted.has(submission.exerciseId)
-      ) {
+      const exerciseId = countedAs(submission, counted);
+
+      if (exerciseId === null) {
         continue;
       }
 
-      const current = latest.get(submission.exerciseId);
+      const current = latest.get(exerciseId);
 
       if (
         current === undefined ||
         (compareText(submission.submittedAt, current.submittedAt) ||
           compareText(submission.id, current.id)) > 0
       ) {
-        latest.set(submission.exerciseId, submission);
+        latest.set(exerciseId, submission);
       }
     }
   }
@@ -705,6 +711,8 @@ export interface ScoredTry {
 /**
  * One student's tries at one exercise outside a reset attempt, in the order
  * they were made, each with whether it counts ({@link countingSubmissionIds}).
+ * An exercise of a random block is tried along with the block's others, since
+ * a grade on any of them can move which one counts.
  */
 function scoredTriesFrom(
   assignment: Assignment,
@@ -717,9 +725,13 @@ function scoredTriesFrom(
     countingSubmissionIds(assignment, userId, inputs, calculatedAt),
   );
 
+  const counted = countedIds(exercisesFor(inputs, assignment));
+  const same = (id: string | null) =>
+    id === null ? null : (counted.get(id) ?? id);
+
   return liveAttempts(assignment, userId, inputs)
     .flatMap((attempt) => inputs.submissions.get(attempt.id) ?? [])
-    .filter((submission) => submission.exerciseId === exerciseId)
+    .filter((submission) => same(submission.exerciseId) === same(exerciseId))
     .map((submission) => ({
       counts: counting.has(submission.id),
       effective: effectiveEvaluation(
@@ -742,9 +754,7 @@ function calculateAssignmentScore(
 ): CalculatedAssignmentScore {
   const exercises = exercisesFor(inputs, assignment);
   const latePolicy = inputs.latePolicies.get(assignment.id) ?? null;
-  const pointByExercise = new Map(
-    exercises.map((exercise) => [exercise.id, exercise.points]),
-  );
+  const counted = countedIds(exercises);
   const maxScore = pointsPossible(exercises);
   const attempts = liveAttempts(assignment, userId, inputs);
   const bestByExercise = new Map<string, EvaluationForScoring>();
@@ -753,7 +763,7 @@ function calculateAssignmentScore(
     collectEvaluations(
       assignment,
       inputs.submissions.get(attempt.id) ?? [],
-      pointByExercise,
+      counted,
       bestByExercise,
       latePolicy,
       inputs,
@@ -805,12 +815,12 @@ function assignmentProgress(
   now: Timestamp,
 ): StudentAssignmentProgress {
   const exercises = exercisesFor(inputs, assignment);
-  const counted = new Set(exercises.map((exercise) => exercise.id));
+  const counted = countedIds(exercises);
   const latest = liveAttempts(assignment, userId, inputs).at(-1);
   const answered = new Set(
     (latest === undefined ? [] : (inputs.submissions.get(latest.id) ?? []))
-      .map((submission) => submission.exerciseId)
-      .filter((id): id is string => id !== null && counted.has(id)),
+      .map((submission) => countedAs(submission, counted))
+      .filter((id) => id !== null),
   );
 
   return {
@@ -1628,7 +1638,7 @@ export class GradebookService {
     assignments: readonly Assignment[],
     known: KnownScoringReads,
   ): Promise<Map<AppId, readonly GradebookExercise[]>> {
-    const inHand = known.manifests ?? new Map<AppId, ManifestPoints[]>();
+    const inHand = known.manifests ?? new Map<AppId, ManifestEntry[]>();
     const toProject = [
       ...new Set(
         assignments.map((assignment) => assignment.contentRevisionId),
@@ -1636,7 +1646,7 @@ export class GradebookService {
     ].filter((revisionId) => !inHand.has(revisionId));
     const [projected, excuses] = await Promise.all([
       toProject.length === 0
-        ? new Map<AppId, ManifestPoints[]>()
+        ? new Map<AppId, ManifestEntry[]>()
         : this.options.stores.content
             .listManifestPoints(toProject)
             .then(parseManifestPoints),
@@ -1671,13 +1681,9 @@ export class GradebookService {
 
         return [
           assignment.id,
-          manifest
-            .filter((item) => excused === undefined || !excused.has(item.id))
-            .map((item) => ({
-              id: item.id,
-              points: item.nominalPoints,
-              title: item.title,
-            })),
+          countedExercises(manifest).filter(
+            (exercise) => excused === undefined || !excused.has(exercise.id),
+          ),
         ];
       }),
     );

@@ -124,7 +124,8 @@ The gradebook calculates scores from non-voided evidence:
 1. For each submission, use its latest manual evaluation if one exists;
    otherwise use its best automatic evaluation.
 2. Select the best result for each exercise across non-voided attempts,
-   applying the relevant score policy.
+   applying the relevant score policy. A [random block](carnap-markdown-v1.md#random-blocks)
+   is one exercise here: its result is the best on any of its exercises.
 3. Sum the selected exercise scores and current nominal points, excluding
    excused exercises.
 
@@ -192,8 +193,8 @@ Both CSV exports have one row per active student, in the gradebook's order:
 launch has supplied one), and `user_id`. Next come the points earned on each
 part, and last a `total` column summing them.
 
-- **An assignment's export** has one column per counted exercise, in content
-  order. Each column is headed `Title (id) /points`, or `id /points` if the
+- **An assignment's export** has one column per counted exercise, or per random
+  block, in content order. Each column is headed `Title (id) /points`, or `id /points` if the
   exercise has no title. An empty cell means no evaluated work; it is not a
   zero.
 - **The course export** has one column per published graded assignment,
