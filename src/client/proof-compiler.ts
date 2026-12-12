@@ -245,10 +245,13 @@ function headline(message: string): string {
 
 /**
  * The engine's codes for a line its cited rule does not fit. `@recover`
- * failing to find its hole is one: ∃I's conclusion is matched that way, so a
- * line ∃I does not give reports it rather than `UnifyMismatch`.
+ * failing is two of them: a quantifier rule's instance is matched that way,
+ * so a line ∀E or ∃I does not give reports finding no instance
+ * (`RecoverHoleNotFound`), or one that disagrees with itself, as `R(a, b)`
+ * from `∀x R(x, x)` (`RecoverConflict`), rather than `UnifyMismatch`.
  */
 const RULE_MISFITS: ReadonlySet<unknown> = new Set([
+  "RecoverConflict",
   "RecoverHoleNotFound",
   "RefCountMismatch",
   "UnifyMismatch",

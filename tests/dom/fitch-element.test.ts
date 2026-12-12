@@ -301,6 +301,15 @@ describe("the compiler's verdict", () => {
         rule: "imp_elim",
       }),
     ).toBe("This does not follow by imp_elim.");
+    // An instance that disagrees with itself, as `R(a, b)` from `∀x R(x, x)`.
+    expect(
+      await said({
+        error: "RecoverConflict",
+        message:
+          "@recover found inconsistent candidates for the target binder",
+        rule: "imp_elim",
+      }),
+    ).toBe("This does not follow by imp_elim.");
     expect(
       await said({
         error: "SorryLine",

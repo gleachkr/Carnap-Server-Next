@@ -281,6 +281,7 @@ export abstract class ProofExerciseElement<
           );
         }
         break;
+      case "RecoverConflict":
       case "RecoverHoleNotFound":
       case "UnifyMismatch":
         if (rule !== undefined) {

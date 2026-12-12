@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { readCompileResult } from "../src/client/proof-compiler";
+import { stripSyntaxAnnotations } from "@aufbau/syntax";
+import {
+  isRuleMisfit,
+  readCompileResult,
+} from "../src/client/proof-compiler";
+import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { engine } from "./helpers/engine";
 import { FITCH_THEORY_MM0 } from "./helpers/fitch-theory";
 
@@ -51,5 +56,47 @@ describe("where a rule's match broke", () => {
         "l2: $ a → b , a ⊢ b → b $ by imp_intro [l1]",
       ]),
     ).toEqual([{ clash: "conclusion", rule: "imp_intro" }]);
+  });
+});
+
+/**
+ * A quantifier rule's instance is found by `@recover`, so a line the rule
+ * does not give fails there rather than in matching, and under its own
+ * codes. Both must read as the rule not fitting, or the line gets neither
+ * the rule's shape nor a message in the student's terms.
+ */
+describe("a quantifier instance the rule does not give", () => {
+  const calgary = stripSyntaxAnnotations(
+    THEORY_SOURCES["forallx-calgary.mm0"] ?? "",
+  );
+
+  async function misfits(goal: string, line: string) {
+    const { problems } = readCompileResult(
+      (await engine()).compile(
+        `${calgary}\n${goal}\n`,
+        ["t", "----", line, ""].join("\n"),
+      ),
+    );
+    return problems
+      .filter(isRuleMisfit)
+      .map(({ error, rule }) => ({ error, rule }));
+  }
+
+  test("no instance at all", async () => {
+    expect(
+      await misfits(
+        "theorem t {x: var} {a: name}: $ emp ⊢ ∀ x P (x) $ > $ emp ; emp ⊢ Q (a) $;",
+        "l1: $ emp ; emp ⊢ Q (a) $ by all_elim [#1]",
+      ),
+    ).toEqual([{ error: "RecoverHoleNotFound", rule: "all_elim" }]);
+  });
+
+  test("an instance that disagrees with itself", async () => {
+    expect(
+      await misfits(
+        "theorem t {x: var} {a b: name}: $ emp ⊢ ∀ x R (x , x) $ > $ emp ; emp ⊢ R (a , b) $;",
+        "l1: $ emp ; emp ⊢ R (a , b) $ by all_elim [#1]",
+      ),
+    ).toEqual([{ error: "RecoverConflict", rule: "all_elim" }]);
   });
 });
