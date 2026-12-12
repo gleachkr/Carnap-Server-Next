@@ -4,7 +4,8 @@ import { ContentService } from "../src/worker/application/content";
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
 import {
   builtInTheoryHash,
-  sha256Id,
+  LESSON_COMPILER_VERSION,
+  lessonContentHash,
 } from "../src/worker/application/content/hash";
 import { mm0Meaning } from "../src/worker/application/content/mm0-text";
 import type { AppStores } from "../src/worker/application/stores";
@@ -239,7 +240,34 @@ ${CALGARY_LESSON.replace("forallx-calgary", "mine")}`);
       // Not the source alone: the same source over a changed built-in must
       // save as a new revision rather than be refused as a duplicate.
       expect(lesson.contentHash).not.toBe(
-        await sha256Id(`carnap-markdown-v1\n${CALGARY_LESSON}`),
+        await lessonContentHash(CALGARY_LESSON, {}),
+      );
+    });
+  });
+
+  test("a lesson's content hash covers the compiler that built it", async () => {
+    const version = LESSON_COMPILER_VERSION;
+
+    // The same source under the next compiler version is a different lesson,
+    // so a lesson saved before a raise can be saved again unchanged.
+    expect(await lessonContentHash(CALGARY_LESSON, {})).toBe(
+      await lessonContentHash(CALGARY_LESSON, {}, version),
+    );
+    expect(await lessonContentHash(CALGARY_LESSON, {}, version + 1)).not.toBe(
+      await lessonContentHash(CALGARY_LESSON, {}, version),
+    );
+
+    await withStorage(async (_storage, env) => {
+      const author = await login(env, "author@example.test");
+      const lesson = await save(
+        env,
+        author,
+        await createItem(env, author, "markdown"),
+        "# Plain\n",
+      );
+
+      expect(lesson.contentHash).toBe(
+        await lessonContentHash("# Plain\n", {}),
       );
     });
   });

@@ -67,6 +67,7 @@ interface SystemText {
  * rather than trusting a field's absence.
  */
 function systemText(
+  engineText: string,
   source: string,
   declaration: string,
   engineDeclaration: string,
@@ -75,9 +76,43 @@ function systemText(
     text.length === 0 ? "" : `\n${text}`;
 
   return {
-    mm0: `${stripSyntaxAnnotations(source)}${suffix(engineDeclaration)}`,
+    mm0: `${engineText}${suffix(engineDeclaration)}`,
     source: `${source}${suffix(declaration)}`,
   };
+}
+
+/**
+ * Each table's systems with their `@syntax` lines stripped, by key.
+ *
+ * Every exercise set in one system needs the same engine text, and stripping
+ * it once per exercise made a lesson of thirty proofs over a 30 KB theory
+ * scan and rebuild it thirty times. Keyed on the table object,
+ * which both read boundaries share across a document's exercises — the Worker
+ * walks one artifact's table, and the browser caches its parse per document —
+ * so the entry goes when the table does.
+ */
+const engineTextByTable = new WeakMap<CompiledSystems, Map<string, string>>();
+
+function engineTextOf(
+  systems: CompiledSystems,
+  key: string,
+  source: string,
+): string {
+  let stripped = engineTextByTable.get(systems);
+
+  if (stripped === undefined) {
+    stripped = new Map();
+    engineTextByTable.set(systems, stripped);
+  }
+
+  let text = stripped.get(key);
+
+  if (text === undefined) {
+    text = stripSyntaxAnnotations(source);
+    stripped.set(key, text);
+  }
+
+  return text;
 }
 
 /** What an exercise's `publicData` says about the system it is set in. */
@@ -113,7 +148,7 @@ export function withSystemText(
   const key = keyOf(publicData);
   const source = key === null ? undefined : systems?.[key];
 
-  if (source === undefined) {
+  if (key === null || systems === undefined || source === undefined) {
     return publicData;
   }
 
@@ -123,6 +158,7 @@ export function withSystemText(
   return {
     ...(publicData as Record<string, JsonValue>),
     ...systemText(
+      engineTextOf(systems, key, source),
       source,
       declaration,
       typeof goalEngineDecl === "string" ? goalEngineDecl : declaration,

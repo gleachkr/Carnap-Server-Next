@@ -1,3 +1,4 @@
+import type { CompiledSystemOrigins } from "../../domain/content";
 import { mm0Meaning } from "./mm0-text";
 
 const HASH_ALGORITHM = "SHA-256";
@@ -76,4 +77,43 @@ export function builtInTheoryHash(
   }
 
   return hash;
+}
+
+/**
+ * The version of what saving a lesson produces from its source. Raise it when
+ * a change to the compiler should reach lessons already saved — new markup
+ * in the stored document, a changed manifest, a fixed diagnostic — and a
+ * lesson saved before the change can then be saved again, unchanged, to take
+ * it up. Without it the save is refused as a duplicate of the revision built
+ * by the old compiler, and the author's only way through is a meaningless edit.
+ *
+ * Leave it alone for a change that reaches stored lessons without a re-save
+ * (rendering, grading, anything read from the artifact at request time): a
+ * raised version invites every author to make a new revision of every lesson,
+ * which is only worth it when that revision would differ.
+ */
+export const LESSON_COMPILER_VERSION = 1;
+
+/**
+ * A lesson revision's `contentHash`: over its source, the compiler version
+ * that built it, and the origins of the theories it froze when there are any.
+ *
+ * The source alone would refuse two saves that genuinely differ. The same
+ * source compiled against a changed `forallx-calgary` is a different lesson —
+ * its proofs are graded against other rules — and so is the same source
+ * compiled by a compiler that now emits something new. Saving is how an author
+ * takes up either change, so neither may be refused as a duplicate.
+ */
+export function lessonContentHash(
+  sourceText: string,
+  origins: CompiledSystemOrigins,
+  compilerVersion: number = LESSON_COMPILER_VERSION,
+): Promise<string> {
+  const text = `carnap-markdown-v1\n${sourceText}\n\u0000compiler ${compilerVersion}`;
+
+  return sha256Id(
+    Object.keys(origins).length === 0
+      ? text
+      : `${text}\n\u0000${stableJson(origins)}`,
+  );
 }

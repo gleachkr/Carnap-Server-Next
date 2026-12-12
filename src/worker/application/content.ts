@@ -32,9 +32,8 @@ import { canAuthorContent, requireContentAuthor } from "./authorization";
 import { compileCarnapMarkdown } from "./content/compiler";
 import {
   builtInTheoryHash,
+  lessonContentHash,
   mm0TextHash,
-  sha256Id,
-  stableJson,
 } from "./content/hash";
 import { compileTheorySource } from "./content/mm0";
 import { AppHttpError, badRequest } from "./errors";
@@ -166,22 +165,6 @@ function ownsItem(
   actor: AuthenticatedActor | null,
 ): boolean {
   return actor !== null && item.ownerUserId === actor.user.id;
-}
-
-/**
- * What a lesson revision's `contentHash` is taken over: its source, and the
- * origins of the theories it froze when there are any. A lesson with none
- * hashes as it always has.
- */
-function lessonHashInput(
-  sourceText: string,
-  origins: CompiledSystemOrigins,
-): string {
-  const text = `carnap-markdown-v1\n${sourceText}`;
-
-  return Object.keys(origins).length === 0
-    ? text
-    : `${text}\n\u0000${stableJson(origins)}`;
 }
 
 /**
@@ -959,19 +942,14 @@ export class ContentService {
     const nowDate = this.options.now?.() ?? new Date();
     const now = timestampNow(nowDate);
     // Namespaced by format, so that two items holding byte-identical text are
-    // not claimed to hold the same thing. Markdown's prefix is the one it has
-    // always had: it is stored on every revision ever saved, and rewriting it
-    // would make an existing revision's text look new when it was saved again.
-    //
-    // A lesson's hash also covers the theories it read from an address. The
-    // same source compiled against a changed `forallx-calgary` is a different
-    // lesson — its proofs are graded against other rules — and saving it is
-    // how an author takes up the change, so it must not be refused as a
-    // duplicate of the revision built on the old file.
+    // not claimed to hold the same thing. A theory's hash is its text's alone;
+    // a lesson's also covers the compiler version and the theories it read
+    // from an address (see `lessonContentHash`), since either changing makes
+    // the same source a different lesson.
     const { systemOrigins } = compiled;
     const contentHash = isMm0Format(item.sourceFormat)
       ? await mm0TextHash(sourceText)
-      : await sha256Id(lessonHashInput(sourceText, systemOrigins));
+      : await lessonContentHash(sourceText, systemOrigins);
 
     // The next number and the hash check come as one aggregate, not as the
     // item's revisions: a save used to read every one of them, artifacts and
