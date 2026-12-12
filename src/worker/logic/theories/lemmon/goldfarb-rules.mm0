@@ -46,5 +46,6 @@ axiom ug_same {x: var} (ga: ctx) (ph: wff x): $ ga ⊢ ph $ > $ ga ⊢ ∀ x ph 
 --| @recover y ps ph x
 --| @freshen ga y
 --| @fallback ug_same
-axiom UG {x y: var} (ga: ctx x) (ph: wff x):
+--| @syntax alias UG
+axiom ug {x y: var} (ga: ctx x) (ph: wff x):
   $ ga ⊢ ⟦ x / y ⟧ ph $ > $ ga ⊢ ∀ x ph $;

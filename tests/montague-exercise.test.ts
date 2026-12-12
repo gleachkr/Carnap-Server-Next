@@ -163,16 +163,19 @@ describe("aufbau-proof-montague box rules", () => {
   test("each built-in declares the rules that close its boxes, and only Hardegree lets any rule close one", () => {
     const of = (system: string) =>
       montagueBoxRules(THEORY_SOURCES[`${system}.mm0`]);
+    // By axiom: `cd` is the one CD names, `id_1` the one ID names.
     expect([...(of("carnap-book-prop")?.closers ?? [])].sort()).toEqual([
-      "CD",
       "DD",
+      "cd",
       "id_1",
     ]);
     expect(of("kalish-montague-sc")?.closers.has("id_nc_1")).toBe(true);
     expect(of("carnap-book-fol")?.closers).toEqual(
-      new Set(["CD", "DD", "ED", "UD", "id_1"]),
+      new Set(["cd", "DD", "ed", "UD", "id_1"]),
     );
-    expect(of("bonevac-sl")?.closers).toEqual(new Set(["CP", "DP", "IP"]));
+    expect(of("bonevac-sl")?.closers).toEqual(
+      new Set(["CP", "DP", "ip_neg"]),
+    );
     expect(of("hardegree-sl")?.closers.has("REP")).toBe(false);
     for (const system of [
       "carnap-book-prop",

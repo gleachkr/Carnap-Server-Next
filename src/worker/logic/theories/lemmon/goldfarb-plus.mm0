@@ -26,6 +26,7 @@ axiom eie_same {x: var} (ga: ctx) (ph: wff x) (ch: wff):
 --| @freshen ga y
 --| @freshen ch y
 --| @fallback eie_same
+--| @syntax alias EIE
 --| @syntax role lemmon.unflags
-axiom EIE {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x):
+axiom eie {x y: var} (ga: ctx x) (ph: wff x) (ch: wff x):
   $ ga ; ((∃ x ph) → ⟦ x / y ⟧ ph) ⊢ ch $ > $ ga ⊢ ch $;

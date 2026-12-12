@@ -112,7 +112,7 @@ const PROVED: Readonly<
     ],
     [
       "UG over another variable",
-      "theorem ug {x y: var}: $ AxAyFxy ⊢ AyAxFxy $",
+      "theorem ug_goal {x y: var}: $ AxAyFxy ⊢ AyAxFxy $",
       `[1] AxAyFxy P
        [1] AyFzy (1) UI
        [1] Fzw (2) UI
@@ -445,7 +445,7 @@ const REFUSED: Readonly<
   goldfarb: [
     [
       "UG on a variable free in a premise",
-      "theorem ug {x: var}: $ Fx ⊢ AxFx $",
+      "theorem ug_goal {x: var}: $ Fx ⊢ AxFx $",
       "[1] Fx P\n[1] AxFx (1) UG",
     ],
     [
@@ -462,12 +462,12 @@ const REFUSED: Readonly<
   "goldfarb-plus": [
     [
       "EIE to a conclusion with its variable free",
-      "theorem eie {x y: var}: $ ExFx ⊢ Fy $",
+      "theorem eie_goal {x y: var}: $ ExFx ⊢ Fy $",
       "[1] ExFx P\n[1,2] Fy (1)y EII\n[1] Fy [2](2) EIE",
     ],
     [
       "UG on a flagged variable",
-      "theorem ug {x: var}: $ ExFx ⊢ AxFx $",
+      "theorem ug_goal {x: var}: $ ExFx ⊢ AxFx $",
       "[1] ExFx P\n[1,2] Fa (1)a EII\n[1,2] AxFx (2) UG",
     ],
     [

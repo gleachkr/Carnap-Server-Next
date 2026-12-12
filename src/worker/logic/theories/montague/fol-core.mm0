@@ -444,13 +444,15 @@ axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph $;
 axiom mp_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ps $;
 --| @fallback mp_swap
-axiom MP (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MP
+axiom mp (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga ; de ; si ⊢ ps $;
 
 axiom mt_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ¬ ph $;
 --| @fallback mt_swap
-axiom MT (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MT
+axiom mt (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga ; de ; si ⊢ ¬ ph $;
 
 -- Double negation. `DN` is either direction, so it is its own pair rather
@@ -459,15 +461,17 @@ axiom DNE (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
 axiom DNI (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ¬ ¬ ph $;
 axiom dn_intro (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ¬ ¬ ph $;
 --| @fallback dn_intro
-axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
+--| @syntax alias DN
+axiom dn (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga ; de ⊢ ph $;
 
 -- Conditional derivation: discharge the box's assumption, or (the second
 -- variant) conclude a conditional whose antecedent was never assumed.
 axiom cd_vacuous (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
 --| @fallback cd_vacuous
+--| @syntax alias CD
 --| @syntax role montague.closes-box
-axiom CD (ga de: ctx) (ph ps: wff):
+axiom cd (ga de: ctx) (ph ps: wff):
   $ ga ; ph ⊢ ps $ > $ ga ; de ⊢ ph → ps $;
 
 -- Indirect derivation, constructive as the book's `Prop` has it: from a
@@ -504,18 +508,21 @@ axiom id_1_swap (ga de si: ctx) (ph ps: wff):
 axiom adj_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga ; de ; si ⊢ ph ∧ ps $;
 --| @fallback adj_swap
-axiom ADJ (ga de si: ctx) (ph ps: wff):
+--| @syntax alias ADJ
+axiom adj (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga ; de ; si ⊢ ph ∧ ps $;
 
 -- Simplification, to either conjunct.
 axiom s_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ps $;
 --| @fallback s_right
-axiom S (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ph $;
+--| @syntax alias S
+axiom s_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga ; de ⊢ ph $;
 
 -- Addition, on either side.
 axiom add_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ps ∨ ph $;
 --| @fallback add_left
-axiom ADD (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∨ ps $;
+--| @syntax alias ADD
+axiom add_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga ; de ⊢ ph ∨ ps $;
 
 -- Modus tollendo ponens: deny either disjunct, in either citation order.
 axiom mtp_right_swap (ga de si: ctx) (ph ps: wff):
@@ -527,20 +534,23 @@ axiom mtp_right (ga de si: ctx) (ph ps: wff):
 axiom mtp_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ph ∨ ps $ > $ ga ⊢ ¬ ph $ > $ ga ; de ; si ⊢ ps $;
 --| @fallback mtp_swap
-axiom MTP (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MTP
+axiom mtp (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ¬ ph $ > $ de ⊢ ph ∨ ps $ > $ ga ; de ; si ⊢ ps $;
 
 -- Biconditional to conditional, in either direction.
 axiom bc_converse (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ ps → ph $;
 --| @fallback bc_converse
-axiom BC (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ ph → ps $;
+--| @syntax alias BC
+axiom bc (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga ; de ⊢ ph → ps $;
 
 -- Conditionals to biconditional, in either citation order.
 axiom cb_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga ; de ; si ⊢ ph ↔ ps $;
 --| @fallback cb_swap
-axiom CB (ga de si: ctx) (ph ps: wff):
+--| @syntax alias CB
+axiom cb (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga ; de ; si ⊢ ph ↔ ps $;
 
 -- ## Quantifiers
@@ -564,7 +574,8 @@ axiom qn_3 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∃ x ¬ ph $ > $ ga ; 
 --| @fallback qn_3
 axiom qn_2 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ∀ x ¬ ph $ > $ ga ; de ⊢ ¬ ∃ x ph $;
 --| @fallback qn_2
-axiom QN {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ph $ > $ ga ; de ⊢ ∀ x ¬ ph $;
+--| @syntax alias QN
+axiom qn_1 {x: var} (ga de: ctx x) (ph: wff x): $ ga ⊢ ¬ ∃ x ph $ > $ ga ; de ⊢ ∀ x ¬ ph $;
 
 -- ## Identity
 --
@@ -617,7 +628,8 @@ axiom ll_swap (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
 --| @abstract ph ps ch z te ue
 --| @fresh z
 --| @fallback ll_swap
-axiom LL (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
+--| @syntax alias LL
+axiom ll (ga de si: ctx) {z: var} (te ue: tm) (ph: wff z):
   $ de ⊢ {z / te} ph $ > $ ga ⊢ te = ue $ > $ ga ; de ; si ⊢ {z / ue} ph $;
 
 -- Euclid's law: from `t = u`, a term with `t` in it is identical to the same
@@ -634,7 +646,8 @@ axiom el_swap (ga de: ctx) {z: var} (te ue: tm) (th: tm z):
 --| @abstract th le re z te ue
 --| @fresh z
 --| @fallback el_swap
-axiom EL (ga de: ctx) {z: var} (te ue: tm) (th: tm z):
+--| @syntax alias EL
+axiom el (ga de: ctx) {z: var} (te ue: tm) (th: tm z):
   $ ga ⊢ te = ue $ > $ ga ; de ⊢ (tsub z / te th) = (tsub z / ue th) $;
 
 -- Identity and symmetry.

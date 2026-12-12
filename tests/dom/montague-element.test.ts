@@ -136,7 +136,7 @@ describe("upgrading", () => {
     const lines = proof.split("\n").slice(2);
     expect(lines[0]).toBe("l2: $ ((P → Q) , (Q → R)) , P ⊢ P $ by AS []");
     expect(lines.at(-1)).toBe(
-      "l1: $ ((P → Q) , (Q → R)) ⊢ (P → R) $ by CD [l6]",
+      "l1: $ ((P → Q) , (Q → R)) ⊢ (P → R) $ by cd [l6]",
     );
   });
 

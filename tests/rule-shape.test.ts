@@ -62,6 +62,26 @@ describe("ruleShapeReader", () => {
     expect(labels("sc4_cond")).toEqual(["SC4"]);
   });
 
+  test("no built-in shows an axiom's own name for a rule cited by another", () => {
+    // A `@fallback` chain is one rule to the student, named by its alias; a
+    // chain with none would print each axiom's own name (`mp_swap` under MP).
+    const unnamed = Object.entries(THEORY_SOURCES).flatMap(
+      ([name, source]) => {
+        const read = ruleShapeReader(source, "sequent");
+        return [...source.matchAll(/^axiom\s+(\S+?)[\s({]/gm)].flatMap(
+          ([, rule = ""]) =>
+            (read(rule) ?? [])
+              .filter((_line, _index, lines) => lines.length > 1)
+              .filter(
+                (line) => line.label === line.rule && line.rule !== rule,
+              )
+              .map((line) => `${name}: ${rule} shows ${line.label}`),
+        );
+      },
+    );
+    expect(unnamed).toEqual([]);
+  });
+
   test("a linear proof names each axiom as it cites it", () => {
     expect(
       shapeOf(FORALLX_THEORY_SOURCE, "sequent", "and_elim_r", "axiom"),

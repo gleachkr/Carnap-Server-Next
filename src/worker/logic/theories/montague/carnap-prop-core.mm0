@@ -38,8 +38,9 @@
 -- them vacuous; ID is four) and every *order* of a line's citations
 -- (`MP 2,3` and `MP 3,2` alike). Neither search is the format's business here:
 -- a rule with several readings is several axioms chained by `@fallback`, the
--- book's name on the last of them, so the engine tries each in turn and the
--- certificate names the one that held. A fallback may only point backwards,
+-- book's name an `@syntax alias` on the last of them, so the engine tries each
+-- in turn and the certificate names the one that held. (Every axiom of a chain
+-- has a name of its own; the alias is what a student writes and reads.) A fallback may only point backwards,
 -- which is why each chain is declared from its last resort up.
 --
 -- `D-` derived rules, which the old Carnap read from a student's saved list,
@@ -225,13 +226,15 @@ axiom DD (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph $;
 axiom mp_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ps $;
 --| @fallback mp_swap
-axiom MP (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MP
+axiom mp (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ph $ > $ ga , de , si ⊢ ps $;
 
 axiom mt_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ¬ ps $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ¬ ph $;
 --| @fallback mt_swap
-axiom MT (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MT
+axiom mt (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ¬ ps $ > $ ga , de , si ⊢ ¬ ph $;
 
 -- Double negation. `DN` is either direction, so it is its own pair rather
@@ -240,15 +243,17 @@ axiom DNE (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
 axiom DNI (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ¬ ¬ ph $;
 axiom dn_intro (ga de: ctx) (ph: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ¬ ¬ ph $;
 --| @fallback dn_intro
-axiom DN (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
+--| @syntax alias DN
+axiom dn (ga de: ctx) (ph: wff): $ ga ⊢ ¬ ¬ ph $ > $ ga , de ⊢ ph $;
 
 -- Conditional derivation: discharge the box's assumption, or (the second
 -- variant) conclude a conditional whose antecedent was never assumed.
 axiom cd_vacuous (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 --| @fallback cd_vacuous
+--| @syntax alias CD
 --| @syntax role montague.closes-box
-axiom CD (ga de: ctx) (ph ps: wff):
+axiom cd (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ps $ > $ ga , de ⊢ ph → ps $;
 
 -- Indirect derivation, constructive as the book's `Prop` has it: from a
@@ -285,18 +290,21 @@ axiom id_1_swap (ga de si: ctx) (ph ps: wff):
 axiom adj_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps $ > $ ga ⊢ ph $ > $ ga , de , si ⊢ ph ∧ ps $;
 --| @fallback adj_swap
-axiom ADJ (ga de si: ctx) (ph ps: wff):
+--| @syntax alias ADJ
+axiom adj (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph $ > $ de ⊢ ps $ > $ ga , de , si ⊢ ph ∧ ps $;
 
 -- Simplification, to either conjunct.
 axiom s_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga , de ⊢ ps $;
 --| @fallback s_right
-axiom S (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga , de ⊢ ph $;
+--| @syntax alias S
+axiom s_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ∧ ps $ > $ ga , de ⊢ ph $;
 
 -- Addition, on either side.
 axiom add_left (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ps ∨ ph $;
 --| @fallback add_left
-axiom ADD (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph ∨ ps $;
+--| @syntax alias ADD
+axiom add_right (ga de: ctx) (ph ps: wff): $ ga ⊢ ph $ > $ ga , de ⊢ ph ∨ ps $;
 
 -- Modus tollendo ponens: deny either disjunct, in either citation order.
 axiom mtp_right_swap (ga de si: ctx) (ph ps: wff):
@@ -308,18 +316,21 @@ axiom mtp_right (ga de si: ctx) (ph ps: wff):
 axiom mtp_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ph ∨ ps $ > $ ga ⊢ ¬ ph $ > $ ga , de , si ⊢ ps $;
 --| @fallback mtp_swap
-axiom MTP (ga de si: ctx) (ph ps: wff):
+--| @syntax alias MTP
+axiom mtp (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ¬ ph $ > $ de ⊢ ph ∨ ps $ > $ ga , de , si ⊢ ps $;
 
 -- Biconditional to conditional, in either direction.
 axiom bc_converse (ga de: ctx) (ph ps: wff):
   $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ps → ph $;
 --| @fallback bc_converse
-axiom BC (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ph → ps $;
+--| @syntax alias BC
+axiom bc (ga de: ctx) (ph ps: wff): $ ga ⊢ ph ↔ ps $ > $ ga , de ⊢ ph → ps $;
 
 -- Conditionals to biconditional, in either citation order.
 axiom cb_swap (ga de si: ctx) (ph ps: wff):
   $ de ⊢ ps → ph $ > $ ga ⊢ ph → ps $ > $ ga , de , si ⊢ ph ↔ ps $;
 --| @fallback cb_swap
-axiom CB (ga de si: ctx) (ph ps: wff):
+--| @syntax alias CB
+axiom cb (ga de si: ctx) (ph ps: wff):
   $ ga ⊢ ph → ps $ > $ de ⊢ ps → ph $ > $ ga , de , si ⊢ ph ↔ ps $;

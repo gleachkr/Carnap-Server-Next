@@ -52,8 +52,9 @@ axiom ip (ga de: ctx) (ph ps: wff):
 axiom ip_neg_swap (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ~ ps $ > $ ga , ph ⊢ ps $ > $ ga , de ⊢ ~ ph $;
 --| @fallback ip_neg_swap
+--| @syntax alias IP
 --| @syntax role montague.closes-box
-axiom IP (ga de: ctx) (ph ps: wff):
+axiom ip_neg (ga de: ctx) (ph ps: wff):
   $ ga , ph ⊢ ps $ > $ ga , ph ⊢ ~ ps $ > $ ga , de ⊢ ~ ph $;
 
 -- Reiteration.
