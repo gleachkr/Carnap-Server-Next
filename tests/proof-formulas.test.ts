@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-
 import type { ProofFormulaShape } from "../src/worker/exercise-kit/proof/formulas";
 import {
   ENGINE_TEXT,
@@ -9,6 +8,7 @@ import {
   goalStatementText,
   hasTheoryText,
   proofFormulaReader,
+  proofText,
   proofTheoryText,
   readNodeFormulas,
   statementDisplayText,
@@ -48,18 +48,27 @@ const SCHEMATIC = "theorem mp (a b: wff): $ (a → b) ; a ⊢ b $;";
 const THEORY = { mm0: FORALLX_THEORY_MM0, source: FORALLX_THEORY_SOURCE };
 
 /**
- * The two texts one exercise over a theory ends up with, assembled the way the
- * compiler and the join assemble them: the theory becomes a table entry, and
- * the exercise's own declaration is appended when the two meet.
+ * What one exercise over a theory ends up with, assembled the way the
+ * compiler and the join assemble it: the theory becomes a table entry, the
+ * engine text gets the exercise's own declaration appended, and the source
+ * stays the theory alone beside it.
  */
 function frozenFor(
   theory: { readonly mm0: string; readonly source: string },
   theoremDecl: string,
-): { readonly mm0?: string; readonly source?: string } {
+): {
+  readonly goalDecl: string;
+  readonly mm0?: string;
+  readonly source?: string;
+} {
   return withSystemText(
     { goalDecl: theoremDecl, system: "t" },
     { t: theory.source },
-  ) as { readonly mm0?: string; readonly source?: string };
+  ) as {
+    readonly goalDecl: string;
+    readonly mm0?: string;
+    readonly source?: string;
+  };
 }
 
 /**
@@ -153,7 +162,7 @@ describe("proofFormulaReader", () => {
     // fine — which is why the gate is on the sort and not on language-hood
     // (#274). This is the whole behavioural claim of that change: the set of
     // theories that pass through is exactly the set that passed through before.
-    const gentzen = proofFormulaReader(GENTZEN, "sequent", "t");
+    const gentzen = proofFormulaReader(proofText(GENTZEN), "sequent", "t");
 
     expect(gentzen("Γ ==> Δ")).toMatchObject({ ok: true, text: "Γ ==> Δ" });
     expect(gentzen("this is not a formula")).toMatchObject({
@@ -172,7 +181,7 @@ describe("proofFormulaReader", () => {
 
 describe("goalBinderScope", () => {
   const scopeOf = (theoremDecl: string, goalName: string) =>
-    goalBinderScope(`${FORALLX_THEORY_SOURCE}\n${theoremDecl}`, goalName);
+    goalBinderScope(proofText(FORALLX_THEORY_SOURCE, theoremDecl), goalName);
 
   test("a binder group is one entry per name", () => {
     // `(a b: wff)` is two binders, not one — the shape a regular expression
@@ -226,7 +235,10 @@ describe("goalBinderScope", () => {
     // is misled by that: the scope only ever reaches `language.parse`, and
     // `proofFormulaReader` has already returned the pass-through above.
     expect(
-      goalBinderScope(`${GENTZEN}\ntheorem t (a b: wff): $ a ⊢ b $;`, "t"),
+      goalBinderScope(
+        proofText(GENTZEN, "theorem t (a b: wff): $ a ⊢ b $;"),
+        "t",
+      ),
     ).toEqual(
       new Map([
         ["a", "wff"],
@@ -260,7 +272,10 @@ describe("goalBinderScope", () => {
  */
 describe("goalStatementText", () => {
   const statementOf = (theoremDecl: string, goalName: string) =>
-    goalStatementText(`${FORALLX_THEORY_SOURCE}\n${theoremDecl}`, goalName);
+    goalStatementText(
+      proofText(FORALLX_THEORY_SOURCE, theoremDecl),
+      goalName,
+    );
 
   test("the theorem's name and binders are not part of the question", () => {
     expect(statementOf(SCHEMATIC, "mp")).toBe("(a → b) ; a ⊢ b");
@@ -293,7 +308,7 @@ describe("goalStatementText", () => {
     // what it was — what comes off is the name, the binders and the `$ … $`.
     expect(
       goalStatementText(
-        `${GENTZEN}\ntheorem t (a b: wff): $ a ==> b $;`,
+        proofText(GENTZEN, "theorem t (a b: wff): $ a ==> b $;"),
         "t",
       ),
     ).toBe("a ==> b");
@@ -310,7 +325,10 @@ describe("goalStatementText", () => {
  */
 describe("goalHypothesisTexts", () => {
   const hypothesesOf = (theoremDecl: string, goalName: string) =>
-    goalHypothesisTexts(`${FORALLX_THEORY_SOURCE}\n${theoremDecl}`, goalName);
+    goalHypothesisTexts(
+      proofText(FORALLX_THEORY_SOURCE, theoremDecl),
+      goalName,
+    );
 
   test("a binder hypothesis, then the chain, as the author wrote them", () => {
     expect(
@@ -333,7 +351,10 @@ describe("goalHypothesisTexts", () => {
 
 describe("goalBinderShadows", () => {
   const shadowsOf = (theoremDecl: string, goalName: string) =>
-    goalBinderShadows(`${FORALLX_THEORY_SOURCE}\n${theoremDecl}`, goalName);
+    goalBinderShadows(
+      proofText(FORALLX_THEORY_SOURCE, theoremDecl),
+      goalName,
+    );
 
   test("a binder over a lexicon variable of another sort", () => {
     // `a` is a name in this theory (`@vars a b c d e` at sort `name`) and a
@@ -375,7 +396,7 @@ describe("goalBinderShadows", () => {
     // warning is honest over any theory whose text reads, which is why it is
     // no longer skipped for the ones that name no sentence sort (#274).
     const shadowsOfGentzen = (theoremDecl: string) =>
-      goalBinderShadows(`${GENTZEN}\n${theoremDecl}`, "t");
+      goalBinderShadows(proofText(GENTZEN, theoremDecl), "t");
 
     expect(shadowsOfGentzen("theorem t (a b: wff): $ a ⊢ b $;")).toEqual([]);
     expect(shadowsOfGentzen("theorem t (P: wff): $ P ⊢ P $;")).toEqual([
@@ -456,10 +477,10 @@ describe("a schematic goal reads in its own binders", () => {
 describe("the systems table's text", () => {
   const theory = THEORY;
 
-  test("a concrete goal joins onto the artifact as written", () => {
-    const frozen = frozenFor(theory, CONCRETE);
-
-    expect(frozen.source).toBe(`${FORALLX_THEORY_SOURCE}\n${CONCRETE}`);
+  test("a concrete goal stays beside the theory, as written", () => {
+    expect(proofTheoryText(frozenFor(theory, CONCRETE)).source).toEqual(
+      proofText(FORALLX_THEORY_SOURCE, CONCRETE),
+    );
   });
 
   test("stripping the joined source gives back the engine input exactly", () => {
@@ -478,7 +499,7 @@ describe("the systems table's text", () => {
     // what made that unnecessary.
     expect(proofTheoryText(frozenFor(theory, SCHEMATIC))).toEqual({
       mm0: `${FORALLX_THEORY_MM0}\n${SCHEMATIC}`,
-      source: `${FORALLX_THEORY_SOURCE}\n${SCHEMATIC}`,
+      source: proofText(FORALLX_THEORY_SOURCE, SCHEMATIC),
     });
   });
 
@@ -490,13 +511,16 @@ describe("the systems table's text", () => {
     // that no reader trusts the field's absence. `proofLanguage` asks the spec
     // for a sentence sort and this one names none, so its lines are engine text
     // exactly as before.
-    const gentzen = { mm0: GENTZEN ?? "", source: GENTZEN ?? "" };
-    const frozen = frozenFor(gentzen, "theorem t: $ Γ ==> Δ $;");
+    const text = GENTZEN ?? "";
+    const gentzen = { mm0: text, source: text };
+    const decl = "theorem t: $ Γ ==> Δ $;";
+    const frozen = frozenFor(gentzen, decl);
 
-    expect(frozen.source).toBe(frozen.mm0);
-    expect(proofFormulaReader(frozen.source ?? null, "sentence", "t")).toBe(
-      ENGINE_TEXT,
-    );
+    expect(frozen.source).toBe(text);
+    expect(frozen.mm0).toBe(`${text}\n${decl}`);
+    expect(
+      proofFormulaReader(proofTheoryText(frozen).source, "sentence", "t"),
+    ).toBe(ENGINE_TEXT);
   });
 
   test("a pre-#250 artifact resolves to its own text and no language", () => {
@@ -633,7 +657,11 @@ describe("the translators, reading", () => {
 describe("statementDisplayText", () => {
   test("a statement is shown in the language's spellings", () => {
     expect(
-      statementDisplayText(FORALLX_THEORY_SOURCE, "emp ⊢ F (a , b)", []),
+      statementDisplayText(
+        proofText(FORALLX_THEORY_SOURCE),
+        "emp ⊢ F (a , b)",
+        [],
+      ),
     ).toBe("⊢ F(a,b)");
   });
 
@@ -642,7 +670,11 @@ describe("statementDisplayText", () => {
     // out, as a name's whole argument list. The printer refuses the rest,
     // and the caller falls back to the statement as written.
     expect(
-      statementDisplayText(FORALLX_THEORY_SOURCE, "emp ⊢ F (snil , b)", []),
+      statementDisplayText(
+        proofText(FORALLX_THEORY_SOURCE),
+        "emp ⊢ F (snil , b)",
+        [],
+      ),
     ).toBeNull();
   });
 });

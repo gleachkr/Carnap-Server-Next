@@ -23,10 +23,11 @@
  *
  *   bun run scripts/showcase-verify.ts
  */
-import { loadCompiler } from "@aufbau/compiler";
 
+import { loadCompiler } from "@aufbau/compiler";
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
 import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
+import type { ProofText } from "../src/worker/exercise-kit/proof/formulas";
 import {
   goalContextText,
   goalPremiseTexts,
@@ -194,7 +195,7 @@ function lowered(translation: Lowering): Lowered | null {
 function lower(
   assetId: string,
   publicData: ProofPublicData,
-  source: string | null,
+  source: ProofText | null,
 ): Lowered | null {
   if (assetId === AUFBAU_PROOF_COMPONENT_METADATA.assetId) {
     const data = publicData as AufbauProofPublicData;

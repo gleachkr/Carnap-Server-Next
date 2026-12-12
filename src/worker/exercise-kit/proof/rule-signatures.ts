@@ -37,6 +37,7 @@ import type {
 } from "@aufbau/syntax";
 import { parseStatement, printTerm } from "@aufbau/syntax";
 import { roleIndex, sortYieldedBy } from "../../logic/specs/roles";
+import type { ProofText } from "./formulas";
 import { theoryLanguage } from "./formulas";
 
 /** One formula a sequent's context assumes. */
@@ -97,7 +98,7 @@ const cache = new WeakMap<SurfaceLanguage, RuleSignatures | null>();
  * `null` where the theory will not read or names no sequent structure.
  */
 export function ruleSignatures(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): RuleSignatures | null {
   const language = theoryLanguage(source);
 

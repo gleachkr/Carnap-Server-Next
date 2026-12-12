@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { proofText } from "../../src/worker/exercise-kit/proof/formulas";
 import {
   ruleShapeReader,
   ruleShapeText,
@@ -56,7 +57,8 @@ await mockProofCompiler((_mm0: string, proof: string) => {
 await import("../../src/client/components/carnap-aufbau-proof-prawitz-v1");
 
 const SHAPE = ruleShapeText(
-  ruleShapeReader(MAGNUS_THEORY_SOURCE, "prawitz")("neg_intro") ?? [],
+  ruleShapeReader(proofText(MAGNUS_THEORY_SOURCE), "prawitz")("neg_intro") ??
+    [],
 );
 
 const PRAWITZ = [

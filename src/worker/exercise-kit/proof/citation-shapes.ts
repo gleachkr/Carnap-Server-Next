@@ -29,6 +29,7 @@
  * the status quo, never to a wrong proof.
  */
 
+import type { ProofText } from "./formulas";
 import type { RuleSignature } from "./rule-signatures";
 import { ruleSignatures } from "./rule-signatures";
 
@@ -66,7 +67,7 @@ export interface RuleCitationShape {
 
 const EMPTY: ReadonlyMap<string, RuleCitationShape> = new Map();
 
-/** Keyed by the exercise's frozen source, like the language cache it leans on. */
+/** Keyed by the theory alone, like the language cache it leans on: one entry per theory, not per exercise. */
 const tables = new Map<string, ReadonlyMap<string, RuleCitationShape>>();
 
 /**
@@ -75,26 +76,26 @@ const tables = new Map<string, ReadonlyMap<string, RuleCitationShape>>();
  * names no sequent structure.
  */
 export function ruleCitationShapes(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): ReadonlyMap<string, RuleCitationShape> {
   if (source === null || source === undefined) {
     return EMPTY;
   }
 
-  const cached = tables.get(source);
+  const cached = tables.get(source.theory);
 
   if (cached !== undefined) {
     return cached;
   }
 
   const table = deriveShapes(source);
-  tables.set(source, table);
+  tables.set(source.theory, table);
 
   return table;
 }
 
 function deriveShapes(
-  source: string,
+  source: ProofText,
 ): ReadonlyMap<string, RuleCitationShape> {
   const signatures = ruleSignatures(source);
 

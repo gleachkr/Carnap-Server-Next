@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { proofText } from "../src/worker/exercise-kit/proof/formulas";
 
 import {
   type RuleMismatch,
@@ -28,7 +29,7 @@ const shapeOf = (
   rule: string,
   naming?: RuleNaming,
 ): string | null => {
-  const shape = ruleShapeReader(source, style, naming)(rule);
+  const shape = ruleShapeReader(proofText(source), style, naming)(rule);
   return shape === null ? null : ruleShapeText(shape);
 };
 
@@ -55,7 +56,10 @@ describe("ruleShapeReader", () => {
   test("a chain through rules with names of their own shows only the named rule's part", () => {
     const hardegree = THEORY_SOURCES["hardegree-sl.mm0"];
     const labels = (rule: string) =>
-      ruleShapeReader(hardegree, "sequent")(rule)?.map(({ label }) => label);
+      ruleShapeReader(
+        proofText(hardegree),
+        "sequent",
+      )(rule)?.map(({ label }) => label);
     // SC4 falls back to its conditional form, then on to SC3, which has a
     // name of its own: the shape is SC4's two forms.
     expect(labels("sc4")).toEqual(["SC4", "SC4"]);
@@ -69,7 +73,7 @@ describe("ruleShapeReader", () => {
     // chain with none would print each axiom's own name (`mp_swap` under MP).
     const unnamed = Object.entries(THEORY_SOURCES).flatMap(
       ([name, source]) => {
-        const read = ruleShapeReader(source, "sequent");
+        const read = ruleShapeReader(proofText(source), "sequent");
         return [...source.matchAll(/^axiom\s+(\S+?)[\s({]/gm)].flatMap(
           ([, rule = ""]) =>
             (read(rule) ?? [])
@@ -176,7 +180,8 @@ describe("ruleShapeReader", () => {
 
   test("a Fitch subproof is marked as one, to be drawn as the editor's box", () => {
     const [line] =
-      ruleShapeReader(FORALLX_THEORY_SOURCE, "fitch")("or_elim") ?? [];
+      ruleShapeReader(proofText(FORALLX_THEORY_SOURCE), "fitch")("or_elim") ??
+      [];
     expect(line?.premises).toEqual([
       { hypotheses: [0], subproof: false, text: "𝒜 ∨ ℬ" },
       { hypotheses: [1], subproof: true, text: "𝒜 … 𝒞" },
@@ -214,7 +219,7 @@ describe("a rule's shape, marked where the match broke", () => {
     rule: string,
     mismatch: RuleMismatch,
   ): string =>
-    ruleShapeText(ruleShapeReader(source, style)(rule) ?? [], {
+    ruleShapeText(ruleShapeReader(proofText(source), style)(rule) ?? [], {
       ...mismatch,
       note: "(here)",
     });

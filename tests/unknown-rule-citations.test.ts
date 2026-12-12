@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-
 import {
   ENGINE_TEXT,
   proofRuleReader,
+  proofText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import type { ProofTreeNode } from "../src/worker/exercise-kit/proof/tree-parse";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
@@ -20,7 +20,7 @@ import { FORALLX_THEORY_SOURCE } from "./helpers/forallx-theory";
  * alias, a rule's own name, and the engine's `sorry!` are all known.
  */
 
-const readRule = proofRuleReader(FORALLX_THEORY_SOURCE);
+const readRule = proofRuleReader(proofText(FORALLX_THEORY_SOURCE));
 
 describe("a Fitch line citing a rule the theory lacks", () => {
   const translate = (lines: readonly string[]) =>

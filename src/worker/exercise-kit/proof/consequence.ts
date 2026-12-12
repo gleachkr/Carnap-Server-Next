@@ -26,6 +26,7 @@
 
 import type { SurfaceLanguage, Term } from "@aufbau/syntax";
 import { printTerm, substitute } from "@aufbau/syntax";
+import type { ProofText } from "./formulas";
 import { goalBinderScope } from "./formulas";
 import type { RuleSignature } from "./rule-signatures";
 import { ruleSignatures } from "./rule-signatures";
@@ -73,7 +74,7 @@ type Branch = ReadonlyMap<string, Term>;
 /** The theory's prover for a proof of `goalName`, or `null` where it states
  *  no such rule. */
 export function consequenceProver(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): ConsequenceProver | null {
   const signatures = ruleSignatures(source);

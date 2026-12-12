@@ -20,6 +20,7 @@ import {
   goalEngineDeclaration,
   proofFormulaReader,
   proofRuleReader,
+  proofText,
   proofTheoryText,
 } from "../../src/worker/exercise-kit/proof/formulas";
 import { withSystemText } from "../../src/worker/exercise-kit/systems/join";
@@ -61,7 +62,10 @@ export function magnusExercise(
     throw new Error(`no ${system} theory is registered`);
   }
 
-  const goal = goalEngineDeclaration(`${source}\n${theoremDecl}`, goalName);
+  const goal = goalEngineDeclaration(
+    proofText(source, theoremDecl),
+    goalName,
+  );
 
   if (goal !== null && !goal.ok) {
     throw new Error(

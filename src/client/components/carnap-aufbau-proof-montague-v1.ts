@@ -39,6 +39,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
+import type { ProofText } from "../../worker/exercise-kit/proof/formulas";
 import { goalContextText } from "../../worker/exercise-kit/proof/formulas";
 import { PROOF_HEADER_SEPARATOR } from "../../worker/exercise-kit/proof/proof-text";
 import { montagueBoxRules } from "../../worker/exercises/aufbau-proof-montague/box-rules";
@@ -317,7 +318,7 @@ class AufbauProofMontague extends LineProofElement<
 
   protected prepare(
     data: AufbauProofMontaguePublicData,
-    source: string | null,
+    source: ProofText | null,
   ): void {
     this.readRules(source, "sequent");
     this.boxRules = montagueBoxRules(source);

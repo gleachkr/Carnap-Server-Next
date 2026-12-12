@@ -19,8 +19,18 @@ import { parseSpec, SurfaceLanguage } from "@aufbau/syntax";
  * shipped specs are entered under their own text too, so the two namespaces
  * share one table and forallx named by id and forallx named by a block are
  * literally the same object.
+ *
+ * Bounded, least recently used out first. A read is several hundred KB for a
+ * theory the size of forallx, and the texts arriving here are not a fixed
+ * set: every hosted theory an instructor saves is a new one, and a server
+ * that runs for months would otherwise keep every language it ever read. A
+ * page or a grading request touches a handful, so the bound costs a re-read
+ * only when something long unused comes back.
  */
 const reads = new Map<string, LanguageRead>();
+
+/** How many languages stay read; see {@link reads}. */
+export const LANGUAGE_CACHE_LIMIT = 32;
 
 /**
  * What reading a spec's text produced: the language, or what was wrong with it.
@@ -60,6 +70,10 @@ export function readLanguage(source: string): LanguageRead {
   const cached = reads.get(source);
 
   if (cached !== undefined) {
+    // Re-inserted so the Map's order is recency: the oldest key is first out.
+    reads.delete(source);
+    reads.set(source, cached);
+
     return cached;
   }
 
@@ -83,7 +97,20 @@ export function readLanguage(source: string): LanguageRead {
 
   reads.set(source, read);
 
+  for (const oldest of reads.keys()) {
+    if (reads.size <= LANGUAGE_CACHE_LIMIT) {
+      break;
+    }
+
+    reads.delete(oldest);
+  }
+
   return read;
+}
+
+/** How many languages are held now; for tests. */
+export function languageCacheSize(): number {
+  return reads.size;
 }
 
 /**

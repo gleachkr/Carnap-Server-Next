@@ -32,7 +32,10 @@ import {
   type RuleCitationShape,
   ruleCitationShapes,
 } from "../../worker/exercise-kit/proof/citation-shapes";
-import type { ProofRuleReader } from "../../worker/exercise-kit/proof/formulas";
+import type {
+  ProofRuleReader,
+  ProofText,
+} from "../../worker/exercise-kit/proof/formulas";
 import { ENGINE_RULE } from "../../worker/exercise-kit/proof/formulas";
 import {
   type AufbauProofFitchStringId,
@@ -259,7 +262,7 @@ class AufbauProofFitch extends LineProofElement<
 
   protected prepare(
     data: AufbauProofFitchPublicData,
-    source: string | null,
+    source: ProofText | null,
   ): void {
     this.citationShapes = ruleCitationShapes(source);
     this.readRules(source, "fitch");

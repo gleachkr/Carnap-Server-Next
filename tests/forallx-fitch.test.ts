@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-
 import { compileCarnapMarkdown } from "../src/worker/application/content/compiler";
 import {
   proofRuleReader,
   proofRuleSpellings,
+  proofText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { FORALLX_CASES } from "./helpers/forallx-cases";
@@ -283,7 +283,7 @@ describe("fitchToAuf — first-order rules", () => {
 
 describe("forallx: Calgary rule aliases", () => {
   test("the theory names each textbook citation, a paired one on its fallback axiom", () => {
-    const readRule = proofRuleReader(FORALLX_THEORY_SOURCE);
+    const readRule = proofRuleReader(proofText(FORALLX_THEORY_SOURCE));
 
     expect(readRule("∧I")).toBe("and_intro");
     expect(readRule("/\\I")).toBe("and_intro");
@@ -343,27 +343,21 @@ describe("forallx: Calgary rule aliases", () => {
   test("the assumption rule's spellings are what the review page is handed", () => {
     // The assumption axiom carries the book's own name and one alias, the
     // tradition's other name for the same rule.
-    expect(proofRuleSpellings(FORALLX_THEORY_SOURCE, "AS")).toEqual([
-      "AS",
-      "PR",
-    ]);
+    expect(
+      proofRuleSpellings(proofText(FORALLX_THEORY_SOURCE), "AS"),
+    ).toEqual(["AS", "PR"]);
     // Asked by alias, the same set, the asked spelling first.
-    expect(proofRuleSpellings(FORALLX_THEORY_SOURCE, "PR")).toEqual([
-      "PR",
-      "AS",
-    ]);
+    expect(
+      proofRuleSpellings(proofText(FORALLX_THEORY_SOURCE), "PR"),
+    ).toEqual(["PR", "AS"]);
     // The unaliased side of a pair, its aliased sibling, and a name the
     // theory never mentions.
-    expect(proofRuleSpellings(FORALLX_THEORY_SOURCE, "and_elim_l")).toEqual([
-      "and_elim_l",
-    ]);
-    expect(proofRuleSpellings(FORALLX_THEORY_SOURCE, "and_elim_r")).toEqual([
-      "and_elim_r",
-      "∧E",
-      "/\\E",
-      "&E",
-      "^E",
-    ]);
+    expect(
+      proofRuleSpellings(proofText(FORALLX_THEORY_SOURCE), "and_elim_l"),
+    ).toEqual(["and_elim_l"]);
+    expect(
+      proofRuleSpellings(proofText(FORALLX_THEORY_SOURCE), "and_elim_r"),
+    ).toEqual(["and_elim_r", "∧E", "/\\E", "&E", "^E"]);
     expect(proofRuleSpellings(null, "AS")).toEqual(["AS"]);
   });
 });

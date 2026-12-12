@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { printTerm } from "@aufbau/syntax";
-import { proofRuleReader } from "../src/worker/exercise-kit/proof/formulas";
+import {
+  proofRuleReader,
+  proofText,
+} from "../src/worker/exercise-kit/proof/formulas";
 import { languageById } from "../src/worker/logic/specs";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { certifiesLemmon, lemmonExercise } from "./helpers/lemmon";
@@ -27,7 +30,9 @@ const RULES: Readonly<Record<string, string>> = {
 describe("the old Carnap's names for rules", () => {
   for (const [system, names] of Object.entries(RULES)) {
     test(system, () => {
-      const readRule = proofRuleReader(THEORY_SOURCES[`${system}.mm0`]);
+      const readRule = proofRuleReader(
+        proofText(THEORY_SOURCES[`${system}.mm0`]),
+      );
       expect(
         names.split(" ").filter((name) => readRule(name) === null),
       ).toEqual([]);

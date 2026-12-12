@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
 import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-shapes";
+import { proofText } from "../src/worker/exercise-kit/proof/formulas";
 import { fitchToAuf } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { FORALLX_THEORY_SOURCE } from "./helpers/forallx-theory";
@@ -21,7 +21,7 @@ import { MAGNUS_THEORY_SOURCE } from "./helpers/magnus-theory";
  */
 
 const slotsOf = (source: string, rule: string) => {
-  const shape = ruleCitationShapes(source).get(rule);
+  const shape = ruleCitationShapes(proofText(source)).get(rule);
 
   return shape === undefined
     ? undefined
@@ -91,13 +91,15 @@ describe("ruleCitationShapes — classification", () => {
     // plain lowering it has today. Its rule *statements* are read like any
     // other theory's; what is missing is the role that says which term is the
     // turnstile, so the walk has nothing to walk (#274).
-    expect(ruleCitationShapes(THEORY_SOURCES["gentzen-lk.mm0"]).size).toBe(0);
+    expect(
+      ruleCitationShapes(proofText(THEORY_SOURCES["gentzen-lk.mm0"])).size,
+    ).toBe(0);
     expect(ruleCitationShapes(null).size).toBe(0);
   });
 });
 
 describe("fitchToAuf — grouped range lowering", () => {
-  const shapes = ruleCitationShapes(MAGNUS_THEORY_SOURCE);
+  const shapes = ruleCitationShapes(proofText(MAGNUS_THEORY_SOURCE));
 
   const translate = (lines: readonly string[]) =>
     fitchToAuf(lines.join("\n"), "g", "AS", "⊢", ";", undefined, shapes);
@@ -197,7 +199,7 @@ describe("fitchToAuf — grouped range lowering", () => {
  * so it is in every line's context.
  */
 describe("fitchToAuf — citations name the subproofs their rules want", () => {
-  const shapes = ruleCitationShapes(FORALLX_THEORY_SOURCE);
+  const shapes = ruleCitationShapes(proofText(FORALLX_THEORY_SOURCE));
 
   const problems = (...lines: readonly string[]) =>
     fitchToAuf(
@@ -253,7 +255,7 @@ describe("fitchToAuf — citations name the subproofs their rules want", () => {
   });
 
   test("one ref per premise is held to its premise's kind", () => {
-    const magnus = ruleCitationShapes(MAGNUS_THEORY_SOURCE);
+    const magnus = ruleCitationShapes(proofText(MAGNUS_THEORY_SOURCE));
     const translate = (refs: string) =>
       fitchToAuf(
         ["p  :AS", "~p  :AS", `~p  :neg_intro ${refs}`].join("\n"),

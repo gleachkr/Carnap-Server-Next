@@ -44,6 +44,7 @@ import type {
   NodeRuleProblem,
   ProofFormulaReader,
   ProofRuleReader,
+  ProofText,
 } from "../../worker/exercise-kit/proof/formulas";
 import {
   ENGINE_RULE,
@@ -913,9 +914,12 @@ function Editor(props: {
 // ---------------------------------------------------------------------------
 
 class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
-  /** The frozen theory: with the goal appended for an ordinary exercise, and
-   *  bare for a playground, whose goal is appended per compile. */
-  private theory: { readonly mm0: string; readonly source: string | null } = {
+  /** The frozen theory: the engine text with the goal appended and the
+   *  readers' text with it beside, or bare for a playground until it has one. */
+  private theory: {
+    readonly mm0: string;
+    readonly source: ProofText | null;
+  } = {
     mm0: "",
     source: null,
   };
@@ -1004,7 +1008,10 @@ class AufbauProofTree extends ProofExerciseElement<AufbauProofTreeStringId> {
     // which declares the same goal and reads the same way.
     this.hypotheses = this.playground
       ? []
-      : goalHypothesisTexts(theory.source ?? theory.mm0, data.goalName);
+      : goalHypothesisTexts(
+          theory.source ?? { goalDecl: "", theory: theory.mm0 },
+          data.goalName,
+        );
 
     const container = root.querySelector<HTMLElement>(".proof-tree");
     if (container === null) {

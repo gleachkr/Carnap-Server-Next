@@ -14,6 +14,7 @@
  */
 
 import { ruleCitationShapes } from "../../worker/exercise-kit/proof/citation-shapes";
+import type { ProofText } from "../../worker/exercise-kit/proof/formulas";
 import { goalPremiseTexts } from "../../worker/exercise-kit/proof/formulas";
 import { LEMMON_DIAGNOSTIC_MESSAGES } from "../../worker/exercises/aufbau-proof-lemmon/diagnostic-messages";
 import { readLemmonLine } from "../../worker/exercises/aufbau-proof-lemmon/lines";
@@ -61,7 +62,7 @@ class AufbauProofLemmon extends LineProofElement<
 
   protected prepare(
     data: AufbauProofLemmonPublicData,
-    source: string | null,
+    source: ProofText | null,
   ): void {
     // A rule's discharged assumption is drawn in brackets, as Prawitz has it.
     this.readRules(source, "prawitz");

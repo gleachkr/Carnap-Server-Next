@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-
-import { proofFormulaTidier } from "../src/worker/exercise-kit/proof/formulas";
+import {
+  proofFormulaTidier,
+  proofText,
+} from "../src/worker/exercise-kit/proof/formulas";
 import { formulaReplacement } from "../src/worker/exercise-kit/proof/indented-lines";
 import { fitchFormulaSpan } from "../src/worker/exercises/aufbau-proof-fitch/translate";
 import { readLemmonLine } from "../src/worker/exercises/aufbau-proof-lemmon/lines";
@@ -57,18 +59,18 @@ describe("proofFormulaTidier", () => {
   const source = `${CALGARY}\n${GOAL}`;
 
   test("reads a line in the goal's binder scope", () => {
-    const tidy = proofFormulaTidier(source, "sentence", "g");
+    const tidy = proofFormulaTidier(proofText(source), "sentence", "g");
     expect(tidy?.("a -> b")).toBe("a → b");
   });
 
   test("sets a sequent out as the proof views do, its context listed", () => {
-    const tidy = proofFormulaTidier(source, "sequent", "g");
+    const tidy = proofFormulaTidier(proofText(source), "sequent", "g");
     expect(tidy?.("P; P -> Q :|-: Q")).toBe("P; P → Q ⊢ Q");
   });
 
   test("is absent where the theory names no sort to read at", () => {
     const lk = THEORY_SOURCES["gentzen-lk.mm0"] ?? "";
-    expect(proofFormulaTidier(lk, "sentence", "g")).toBeNull();
+    expect(proofFormulaTidier(proofText(lk), "sentence", "g")).toBeNull();
     expect(proofFormulaTidier(null, "sentence", "g")).toBeNull();
   });
 });

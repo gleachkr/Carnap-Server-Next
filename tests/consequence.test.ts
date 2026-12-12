@@ -3,6 +3,7 @@ import { stripSyntaxAnnotations } from "@aufbau/syntax";
 import { consequenceProver } from "../src/worker/exercise-kit/proof/consequence";
 import {
   proofFormulaReader,
+  proofText,
   proofTheoryText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
@@ -17,7 +18,7 @@ import { engine } from "./helpers/engine";
 
 const SOURCE = THEORY_SOURCES["goldfarb.mm0"] ?? "";
 
-const prover = consequenceProver(SOURCE, "none");
+const prover = consequenceProver(proofText(SOURCE), "none");
 const reader = proofFormulaReader(
   proofTheoryText({ mm0: "", source: SOURCE }).source,
   "sentence",
@@ -195,7 +196,9 @@ describe("truth-functional consequence", () => {
   });
 
   test("is nothing where the theory has no rules for it", () => {
-    expect(consequenceProver(THEORY_SOURCES["lemmon.mm0"], "g")).toBeNull();
+    expect(
+      consequenceProver(proofText(THEORY_SOURCES["lemmon.mm0"]), "g"),
+    ).toBeNull();
     expect(consequenceProver(null, "g")).toBeNull();
   });
 });

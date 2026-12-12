@@ -1,6 +1,7 @@
 import type { CompileResult, LoadedCompiler } from "@aufbau/compiler";
 import type { CorrectnessMarkState } from "../../worker/exercise-kit/correctness-mark";
 import type { ProofEngineStringId } from "../../worker/exercise-kit/proof/engine-strings";
+import type { ProofText } from "../../worker/exercise-kit/proof/formulas";
 import type { ProofGoalRow } from "../../worker/exercise-kit/proof/goal-row";
 import {
   type PlaygroundGoal,
@@ -208,7 +209,7 @@ export abstract class ProofExerciseElement<
    * can be read — a prompt to write one (gh #39).
    */
   protected playgroundGoalRow(
-    source: string | null,
+    source: ProofText | null,
     goal: PlaygroundGoal | null,
   ): ProofGoalRow {
     return goal === null
@@ -224,7 +225,7 @@ export abstract class ProofExerciseElement<
    * shape in `style` and naming a rule as the proof cites it.
    */
   protected readRules(
-    source: string | null | undefined,
+    source: ProofText | null | undefined,
     style: RuleShapeStyle,
     naming: RuleNaming = "alias",
   ): void {

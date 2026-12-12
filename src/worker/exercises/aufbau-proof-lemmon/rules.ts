@@ -6,6 +6,7 @@
 
 import type { ConsequenceProver } from "../../exercise-kit/proof/consequence";
 import { consequenceProver } from "../../exercise-kit/proof/consequence";
+import type { ProofText } from "../../exercise-kit/proof/formulas";
 import { theoryLanguage } from "../../exercise-kit/proof/formulas";
 import { roleIndex } from "../../logic/specs/roles";
 
@@ -32,7 +33,7 @@ export interface LemmonRules {
 /** `source` as {@link consequenceProver} takes it: the goal's declaration and
  *  all. */
 export function lemmonRules(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): LemmonRules {
   const language = theoryLanguage(source);

@@ -61,6 +61,7 @@ import type {
 import {
   binderShadows,
   freeVariables,
+  parseStatements,
   printTerm,
   statementScope,
   stripSyntaxAnnotations,
@@ -122,6 +123,27 @@ export type ProofFormulaReading =
 /** Surface text in, engine text out. */
 export type ProofFormulaReader = (text: string) => ProofFormulaReading;
 
+/**
+ * A proof exercise's theory and its goal declaration, kept apart.
+ *
+ * The engine wants the two as one text — a certificate is verified against
+ * the theory with the theorem appended — but reading the theory as a language
+ * does not: a theorem declares no syntax, and the goal is needed only for the
+ * binders its proof's lines are read in the scope of. Joining them for the
+ * reader made every exercise's text a different cache key, so each one parsed
+ * the whole theory again and kept the result: a few milliseconds and over half
+ * a megabyte per distinct exercise on forallx, never released. Kept apart,
+ * the theory is parsed once however many exercises are set in it, and the
+ * goal, one statement, is read on its own.
+ *
+ * `goalDecl` is empty where there is no goal yet — a playground before its
+ * proof states anything.
+ */
+export interface ProofText {
+  readonly goalDecl: string;
+  readonly theory: string;
+}
+
 /** A theory read as a language, and the sort it calls a sentence if it says. */
 interface ProofLanguage {
   readonly language: SurfaceLanguage;
@@ -129,18 +151,7 @@ interface ProofLanguage {
   readonly sentence: string | undefined;
 }
 
-/**
- * The sentence sort, once per language object. The parse itself is
- * `readLanguage`'s, memoized on the text — which carries the *goal
- * declaration* appended to the theory, so two exercises over one theory do
- * not in fact share an entry, and a page setting several from the same
- * artifact parses it once each. That is the price of the goal being part of
- * the text rather than beside it, which is also what {@link goalBinderScope}
- * reads it back out of. The document's systems table shares the theory
- * itself (see `../systems/join.ts`); what is not shared is the parse. Worth
- * revisiting if a lesson ever gets big enough for it to show; nothing
- * measured says it does.
- */
+/** The sentence sort, once per language object. */
 const sentences = new WeakMap<SurfaceLanguage, ProofLanguage>();
 
 /**
@@ -158,8 +169,13 @@ const sentences = new WeakMap<SurfaceLanguage, ProofLanguage>();
  * does not read as a spec, or the caller had no source to offer (a pre-#250
  * artifact, which froze only the stripped engine text).
  */
-function proofLanguage(source: string): ProofLanguage | null {
-  const language = languageFromSource(source);
+function proofLanguage(
+  source: ProofText | null | undefined,
+): ProofLanguage | null {
+  const language =
+    source === null || source === undefined
+      ? null
+      : languageFromSource(source.theory);
 
   if (language === null) {
     return null;
@@ -216,12 +232,11 @@ export const ENGINE_TEXT: ProofFormulaReader = (text) => ({ ok: true, text });
  * the parse still succeeds, against the wrong vocabulary.
  */
 export function proofFormulaReader(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   shape: ProofFormulaShape,
   goalName: string,
 ): ProofFormulaReader {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
   const sort = read === null ? undefined : sortFor(read, shape);
 
   if (read === null || sort === undefined) {
@@ -259,12 +274,11 @@ export function proofFormulaReader(
  * sequent is set out as the proof views set it, its context listed.
  */
 export function proofFormulaTidier(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   shape: ProofFormulaShape,
   goalName: string,
 ): ((text: string) => string | null) | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
   const sort = read === null ? undefined : sortFor(read, shape);
 
   if (read === null || sort === undefined) {
@@ -397,10 +411,9 @@ export function unionVariables(
  * goal may bind — or `null` where the text will not read as a spec.
  */
 export function theoryVarsPools(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): ReadonlyMap<string, ReadonlySet<string>> | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
 
   if (read === null) {
     return null;
@@ -435,11 +448,10 @@ export function theoryVarsPools(
  * and this is asked only where there was none.
  */
 export function statementVariables(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   statement: string,
 ): readonly ProofVariable[] | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
   const sort = read === null ? undefined : statementSort(read);
 
   if (read === null || sort === undefined) {
@@ -476,12 +488,11 @@ export function statementVariables(
  * than re-set by a printer with nothing to go on.
  */
 export function statementDisplayText(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   statement: string,
   binders: readonly ProofVariable[],
 ): string | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
   const sort = read === null ? undefined : sortFor(read, "sequent");
 
   if (read === null || sort === undefined) {
@@ -593,10 +604,9 @@ const ADMIT_RULE = "sorry!";
  * exists. {@link ENGINE_RULE} where there is no source or it will not read.
  */
 export function proofRuleReader(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): ProofRuleReader {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
 
   return read === null ? ENGINE_RULE : languageRuleReader(read.language);
 }
@@ -679,11 +689,10 @@ export function nodeRuleReader(readRule: ProofRuleReader): {
  * needs in order to recognize the assumption rule however a proof cited it.
  */
 export function proofRuleSpellings(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   rule: string,
 ): readonly string[] {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
   const spec = read?.language.spec;
   const name = spec?.ruleAliases.get(rule) ?? rule;
   const aliases = spec?.rules.get(name)?.aliases ?? [];
@@ -692,37 +701,34 @@ export function proofRuleSpellings(
 }
 
 /**
- * The two texts a proof exercise's `publicData` can hold, resolved.
+ * The texts a proof exercise's `publicData` holds, resolved: what the engine
+ * reads, and what the language readers read.
  *
- * `source` is the artifact as written and as `/theories/…` serves it; `mm0` is
- * what a certificate is verified against, and the engine rejects an annotation
- * that is not its own. They differ by the `@syntax` lines and nothing else, so
- * only `source` is frozen and the engine text comes back out by stripping —
- * `stripSyntaxAnnotations` drops whole lines, which is what lets the goal
- * declaration be appended to either one and give the same answer. Freezing
- * both would put a second copy of a 30 KB artifact in the page for every
- * exercise set from it.
+ * `mm0` is what a certificate is verified against — the theory with the goal
+ * appended, `@syntax` lines stripped, since the engine rejects an annotation
+ * that is not its own. The join builds it with the goal in engine text
+ * (`goalEngineDecl`); a payload without one is an artifact frozen before the
+ * table, whose text was engine text throughout, and stripping its `source`
+ * gives the same answer because `stripSyntaxAnnotations` drops whole lines.
  *
- * Where both arrive, `mm0` wins, and that is the join's doing rather than a
- * frozen duplicate: `withSystemText` builds it with the goal declaration in
- * engine text (`goalEngineDecl`) while `source` keeps the declaration as
- * written, and stripping the one would not give the other. A `source` alone
- * is an artifact frozen before the table, whose declaration was engine text
- * to begin with.
- *
- * A `source` of `null` is the honest state of an artifact compiled before
- * `source` existed, which froze the stripped text and nothing else; there is
- * no language to read it in and it goes on as engine text. Every artifact
- * since carries a source, whatever its theory does or does not declare.
+ * `source` is the theory as written and the goal as written, kept apart (see
+ * {@link ProofText}): the readers parse the theory once and read the goal on
+ * its own. `null` is the honest state of an artifact compiled before `source`
+ * existed, which froze the stripped text and nothing else; there is no
+ * language to read it in and it goes on as engine text.
  */
 export function proofTheoryText(data: {
+  readonly goalDecl?: unknown;
   readonly mm0?: string;
   readonly source?: string;
-}): { readonly mm0: string; readonly source: string | null } {
+}): { readonly mm0: string; readonly source: ProofText | null } {
   if (data.source !== undefined) {
     return {
       mm0: data.mm0 ?? stripSyntaxAnnotations(data.source),
-      source: data.source,
+      source: {
+        goalDecl: typeof data.goalDecl === "string" ? data.goalDecl : "",
+        theory: data.source,
+      },
     };
   }
 
@@ -917,37 +923,43 @@ export function withoutBlankPremises<
  * nobody asked.
  */
 export function theoryLanguage(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): SurfaceLanguage | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
 
   return read === null ? null : read.language;
 }
 
 /**
- * The theory with one exercise's goal declaration appended — what the compiler
- * itself needs, having the theory and the declaration in hand and no table yet
- * to join against.
- *
- * A join and nothing else, deliberately: every reader in this module takes the
- * text and asks the spec what it can do with it, so an author's diagnostic and
- * the student's squiggle come from one text rather than from two decisions
- * that could disagree. It builds the same text `systemText` in
- * `../systems/join.ts` builds at the join — the same source, the same
- * newline, the same declaration — since that is what the widget is handed
- * later, and the caches here are keyed on it.
+ * The theory and one exercise's goal declaration — what the compiler reads,
+ * having the theory and the declaration in hand and no table yet to join
+ * against. The same pair {@link proofTheoryText} hands the widget later, so
+ * an author's diagnostic and the student's squiggle come from one reading.
+ * A playground's declaration is empty until its proof states something.
  */
 export function theoryLanguageSource(
   theory: { readonly source: string },
   theoremDecl: string,
-): string {
-  // No declaration, no newline: a playground exercise appends its goal only
-  // once the proof has one, and until then the text is the theory's alone —
-  // the same bytes the join hands the widget, so the caches key alike.
-  return theoremDecl.length === 0
-    ? theory.source
-    : `${theory.source}\n${theoremDecl}`;
+): ProofText {
+  return proofText(theory.source, theoremDecl);
+}
+
+/**
+ * A {@link ProofText}: a theory, and the goal declared over it if any. No
+ * theory, no text — `null`, which every reader takes as "no language".
+ */
+export function proofText(theory: string, goalDecl?: string): ProofText;
+export function proofText(
+  theory: string | null | undefined,
+  goalDecl?: string,
+): ProofText | null;
+export function proofText(
+  theory: string | null | undefined,
+  goalDecl = "",
+): ProofText | null {
+  return theory === null || theory === undefined
+    ? null
+    : { goalDecl, theory };
 }
 
 /**
@@ -981,11 +993,10 @@ export function hasTheoryText(value: unknown): boolean {
  * it quantifies over.
  */
 export function goalBinderShadows(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): readonly BinderShadow[] {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
+  const read = proofLanguage(source);
 
   return read === null
     ? []
@@ -998,31 +1009,69 @@ export function goalBinderShadows(
  *
  * A theorem's binders shadow the file's declarations for the length of that
  * theorem, in the engine's math parser and so in the student's line too. The
- * binder list is not re-parsed here: `source` is the theory *with the goal
- * declaration appended*, so the spec reader has already read it, and reading
- * the statement it produced is both cheaper and more honest than a regular
- * expression over the same text — it splits `(a b: wff)` into two binders,
- * takes the head of a dependent sort (`(ph: wff x)`), strips a dummy's dot
- * (`{.y: var}`), and leaves a hypothesis binder (`(h: $ … $)`, which carries a
- * formula rather than a type, and introduces no vocabulary) alone.
- *
- * The *last* declaration of the name wins, which is the one appended.
+ * binders come from the declaration read as an MM0 statement (see
+ * {@link goalIn}), which is more honest than a regular expression over the
+ * same text — it splits `(a b: wff)` into two binders, takes the head of a
+ * dependent sort (`(ph: wff x)`), strips a dummy's dot (`{.y: var}`), and
+ * leaves a hypothesis binder (`(h: $ … $)`, which carries a formula rather
+ * than a type, and introduces no vocabulary) alone.
  */
 export function goalBinderScope(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): Scope {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
-  const goal =
-    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const read = proofLanguage(source);
+  const goal = read === null ? null : goalIn(source, read, goalName);
 
   return goal === null ? new Map() : statementScope(goal);
 }
 
 /**
- * The last statement declaring `goalName` — last, because the goal declaration
- * is appended to the theory and a name it collides with was declared earlier.
+ * The goal named `goalName`: from the exercise's own declaration where that
+ * declares it, else from the theory, which is where a goal stated in a theory
+ * block lives. The declaration wins because it is the one the exercise wrote;
+ * the theory may declare the same name for something else.
+ */
+function goalIn(
+  source: ProofText | null | undefined,
+  read: ProofLanguage,
+  goalName: string,
+): AssertStatement | null {
+  return goalWithText(source, read, goalName)?.goal ?? null;
+}
+
+/**
+ * {@link goalIn}, with the text the goal was read from — the declaration or
+ * the theory — which its spans index into.
+ */
+function goalWithText(
+  source: ProofText | null | undefined,
+  read: ProofLanguage,
+  goalName: string,
+): { readonly goal: AssertStatement; readonly text: string } | null {
+  if (source === null || source === undefined) {
+    return null;
+  }
+
+  const declared = findGoal(goalStatements(source.goalDecl), goalName);
+
+  if (declared !== null) {
+    return { goal: declared, text: source.goalDecl };
+  }
+
+  const inTheory = findGoal(read.language.spec.statements, goalName);
+
+  return inTheory === null ? null : { goal: inTheory, text: source.theory };
+}
+
+/** One goal declaration read as statements; MM0's grammar, so no language. */
+function goalStatements(goalDecl: string): readonly Statement[] {
+  return goalDecl.length === 0 ? [] : parseStatements(goalDecl).statements;
+}
+
+/**
+ * The last statement declaring `goalName` — last, because a later declaration
+ * of a name shadows an earlier one.
  */
 function findGoal(
   statements: readonly Statement[],
@@ -1064,13 +1113,11 @@ function findGoal(
  * around them comes off.
  */
 export function goalStatementText(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): string | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
-  const goal =
-    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const read = proofLanguage(source);
+  const goal = read === null ? null : goalIn(source, read, goalName);
 
   if (goal === null) {
     return null;
@@ -1099,13 +1146,11 @@ export function goalStatementText(
  * whatever the citation names.
  */
 export function goalHypothesisTexts(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): readonly string[] {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
-  const goal =
-    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const read = proofLanguage(source);
+  const goal = read === null ? null : goalIn(source, read, goalName);
 
   if (goal === null) {
     return [];
@@ -1142,7 +1187,7 @@ export function goalHypothesisTexts(
  * against it.
  */
 export function goalContextText(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): string | null {
   const goal = goalContext(source, goalName);
@@ -1159,7 +1204,7 @@ export function goalContextText(
  * line stating it; `[]` for a goal with none.
  */
 export function goalPremiseTexts(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): readonly string[] | null {
   const goal = goalContext(source, goalName);
@@ -1173,13 +1218,11 @@ export function goalPremiseTexts(
 
 /** A sequent goal's context, read; `null` where it is not a sequent. */
 function goalContext(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): { readonly context: Term; readonly language: SurfaceLanguage } | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
-  const goal =
-    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const read = proofLanguage(source);
+  const goal = read === null ? null : goalIn(source, read, goalName);
   const judgement = read === null ? undefined : sortFor(read, "sequent");
 
   if (read === null || goal === null || judgement === undefined) {
@@ -1284,25 +1327,18 @@ export type GoalDeclarationReading =
  * students typing engine text by definition.
  */
 export function goalEngineDeclaration(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goalName: string,
 ): GoalDeclarationReading | null {
-  const read =
-    source === null || source === undefined ? null : proofLanguage(source);
-  const goal =
-    read === null ? null : findGoal(read.language.spec.statements, goalName);
+  const read = proofLanguage(source);
+  const found = read === null ? null : goalWithText(source, read, goalName);
   const judgement = read === null ? undefined : sortFor(read, "sequent");
 
-  if (
-    source === null ||
-    source === undefined ||
-    read === null ||
-    goal === null ||
-    judgement === undefined
-  ) {
+  if (read === null || found === null || judgement === undefined) {
     return null;
   }
 
+  const { goal, text } = found;
   const { language } = read;
   const turnstile = roleIndex(language).termFor("turnstile");
   const scope = statementScope(goal);
@@ -1319,7 +1355,7 @@ export function goalEngineDeclaration(
   for (const formula of goalFormulas(goal)) {
     const reading = readAtSorts(language, formula.text, scope, sorts);
 
-    declaration += source.slice(cursor, formula.span.start);
+    declaration += text.slice(cursor, formula.span.start);
 
     if (reading.ok) {
       declaration += `$ ${reading.text} $`;
@@ -1336,13 +1372,13 @@ export function goalEngineDeclaration(
       for (const error of reading.errors) {
         problems.push({ error, formula: formula.text.trim() });
       }
-      declaration += source.slice(formula.span.start, formula.span.end);
+      declaration += text.slice(formula.span.start, formula.span.end);
     }
 
     cursor = formula.span.end;
   }
 
-  declaration += source.slice(cursor, goal.span.end);
+  declaration += text.slice(cursor, goal.span.end);
 
   return problems.length > 0 || unbound.size > 0
     ? { ok: false, problems, unbound: [...unbound.values()] }

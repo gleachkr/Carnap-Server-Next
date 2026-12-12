@@ -34,7 +34,7 @@
  * at its pool sort, and the statement must stay inside its math string.
  */
 
-import type { ProofVariable } from "./formulas";
+import type { ProofText, ProofVariable } from "./formulas";
 import {
   proofTheoryText,
   statementDisplayText,
@@ -98,7 +98,7 @@ export function isPlaygroundGoal(value: unknown): value is PlaygroundGoal {
  * to read it at.
  */
 export function playgroundGoal(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   statement: ProofStatement,
 ): PlaygroundGoal | null {
   const binders =
@@ -122,21 +122,24 @@ export function playgroundDeclaration(goal: PlaygroundGoal): string {
 }
 
 /**
- * The theory with the goal appended — the two texts an ordinary exercise's
- * join produces, built here from the answer instead of the artifact. Takes
- * the theory as `proofTheoryText` resolves it. The declaration is engine
- * text already, so both get the same one.
+ * The texts an ordinary exercise's join produces — the engine's with the goal
+ * appended, the readers' with it beside the theory — built here from the
+ * answer instead of the artifact. Takes the theory as `proofTheoryText`
+ * resolves it. The declaration is engine text already, so both get the same
+ * one.
  */
 export function playgroundTheoryText(
-  theory: { readonly mm0: string; readonly source: string | null },
+  theory: { readonly mm0: string; readonly source: ProofText | null },
   goal: PlaygroundGoal,
-): { readonly mm0: string; readonly source: string | null } {
+): { readonly mm0: string; readonly source: ProofText | null } {
   const declaration = playgroundDeclaration(goal);
 
   return {
     mm0: `${theory.mm0}\n${declaration}`,
     source:
-      theory.source === null ? null : `${theory.source}\n${declaration}`,
+      theory.source === null
+        ? null
+        : { goalDecl: declaration, theory: theory.source.theory },
   };
 }
 
@@ -165,7 +168,7 @@ const ESCAPES_MATH_STRING = /[$\x00-\x1f\x7f]/;
  * engine parses and the certificate has to prove.
  */
 export function checkPlaygroundGoal(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goal: PlaygroundGoal,
 ): PlaygroundGoalProblem | null {
   const pools = theoryVarsPools(source);
@@ -266,7 +269,7 @@ export function verificationText(
  * sort for the shape).
  */
 export function playgroundGoalText(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   goal: PlaygroundGoal,
 ): string {
   return (

@@ -15,6 +15,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { proofText } from "../src/worker/exercise-kit/proof/formulas";
 import { montagueBoxRules } from "../src/worker/exercises/aufbau-proof-montague/box-rules";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { montagueMarks } from "./helpers/montague-diagnosis";
@@ -711,7 +712,8 @@ for (const [name, cases] of [
 describe("montague.old-unless-boxed-or-cancelled", () => {
   test("Hardegree's systems declare it, and Kalish and Montague's do not", () => {
     const old = (file: string) =>
-      montagueBoxRules(THEORY_SOURCES[file])?.oldUnlessBoxedOrCancelled;
+      montagueBoxRules(proofText(THEORY_SOURCES[file]))
+        ?.oldUnlessBoxedOrCancelled;
     for (const file of [
       "hardegree-k.mm0",
       "hardegree-l.mm0",

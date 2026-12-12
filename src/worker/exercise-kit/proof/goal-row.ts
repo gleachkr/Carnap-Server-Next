@@ -1,5 +1,6 @@
 import { escapeHtml } from "../../application/content/render-support";
 import type { Translator } from "../../i18n/translator";
+import type { ProofText } from "./formulas";
 import { goalStatementText } from "./formulas";
 import {
   isPlaygroundExercise,
@@ -48,7 +49,7 @@ export function goalDeclaration(mm0: string): string {
  * no such goal at all, where showing the line beats showing nothing.
  */
 export function goalText(
-  theory: { readonly mm0: string; readonly source: string | null },
+  theory: { readonly mm0: string; readonly source: ProofText | null },
   goalName: string,
 ): string {
   return (
@@ -66,7 +67,7 @@ export function reviewGoalRow(
   i18n: Translator,
   publicData: unknown,
   answerGoal: PlaygroundGoal | undefined,
-  theory: { readonly source: string | null },
+  theory: { readonly source: ProofText | null },
   fixedStatement: string,
 ): ProofGoalRow | null {
   if (isPlaygroundExercise(publicData)) {

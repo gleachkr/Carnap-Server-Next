@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { proofText } from "../../src/worker/exercise-kit/proof/formulas";
 import {
   ruleShapeReader,
   ruleShapeText,
@@ -66,7 +67,8 @@ const TREE = [
 ].join("\n");
 
 const SHAPE = ruleShapeText(
-  ruleShapeReader(MAGNUS_THEORY_SOURCE, "sequent")("imp_elim") ?? [],
+  ruleShapeReader(proofText(MAGNUS_THEORY_SOURCE), "sequent")("imp_elim") ??
+    [],
   { at: 1, note: "(does not match)", rule: "imp_elim" },
 );
 

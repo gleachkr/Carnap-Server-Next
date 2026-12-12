@@ -111,14 +111,20 @@ describe("the document's systems table", () => {
     expect(parseContentArtifact(stored(artifact), "rev-1")).toEqual(artifact);
   });
 
-  test("the joined source is the theory with this exercise's goal appended", async () => {
+  test("the joined source is the theory alone, the same for every exercise in it", async () => {
+    // The goal stays beside it in `goalDecl`. Appending it made each
+    // exercise's text different, and the language cache, keyed on text,
+    // parse the whole theory again for every one.
     const artifact = await compile(
-      `${THEORY_BLOCK}\n\n${fitch("ex1", "andcomm")}`,
+      `${THEORY_BLOCK}\n\n${fitch("ex1", "andcomm")}\n\n${fitch("ex2", "andcomm2")}`,
     );
     const read = parseContentArtifact(stored(artifact), "rev-1");
-    const data = publicDataOf(read, "ex1");
+    const first = publicDataOf(read, "ex1");
+    const second = publicDataOf(read, "ex2");
 
-    expect(data.source).toBe(`${FORALLX_SOURCE}\n${data.goalDecl as string}`);
+    expect(first.source).toBe(FORALLX_SOURCE);
+    expect(second.source).toBe(FORALLX_SOURCE);
+    expect(first.goalDecl).not.toBe(second.goalDecl);
   });
 
   test("the join hands the engine the goal it froze in engine text, and everyone else the written one", () => {
@@ -130,9 +136,7 @@ describe("the document's systems table", () => {
     ) as { readonly mm0: string; readonly source: string };
 
     expect(joined.mm0).toBe(`sort wff;\n${engine}`);
-    expect(joined.source).toBe(
-      `--| @syntax role sentence\nsort wff;\n${written}`,
-    );
+    expect(joined.source).toBe("--| @syntax role sentence\nsort wff;");
 
     // With nothing frozen beside it — a theory that reads nothing — the
     // written declaration is what the engine gets.

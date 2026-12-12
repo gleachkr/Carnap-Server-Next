@@ -49,6 +49,7 @@ import {
   type Term,
   UnprintableTermError,
 } from "@aufbau/syntax";
+import type { ProofText } from "./formulas";
 import { displayStatement, theoryLanguage } from "./formulas";
 import {
   type RulePremise,
@@ -138,7 +139,7 @@ export const NO_RULE_SHAPES: RuleShapeReader = () => null;
  * sequents.
  */
 export function ruleShapeReader(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   style: RuleShapeStyle,
   naming: RuleNaming = "alias",
 ): RuleShapeReader {
@@ -173,7 +174,7 @@ export const ENGINE_RULE_NAMES: RuleNameReader = (rule) => rule;
  * proof, which cites axioms, its own.
  */
 export function ruleNameReader(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
   naming: RuleNaming = "alias",
 ): RuleNameReader {
   const language = naming === "alias" ? theoryLanguage(source) : null;

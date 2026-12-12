@@ -19,6 +19,7 @@ import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-sh
 import {
   proofFormulaReader,
   proofRuleReader,
+  proofText,
   proofTheoryText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import {
@@ -34,6 +35,9 @@ import {
   MAGNUS_THEORY_SOURCE,
   magnusExercise,
 } from "../tests/helpers/magnus-theory";
+
+/** The theory as the readers take it, no goal yet. */
+const MAGNUS_TEXT = proofText(MAGNUS_THEORY_SOURCE);
 
 const wasmBytes = await Bun.file(
   "node_modules/@aufbau/compiler/compiler.wasm",
@@ -138,18 +142,14 @@ for (const [name, fitch] of PLAYGROUND_CASES) {
     "AS",
     "⊢",
     ";",
-    proofFormulaReader(
-      MAGNUS_THEORY_SOURCE,
-      "sentence",
-      PLAYGROUND_GOAL_NAME,
-    ),
-    ruleCitationShapes(MAGNUS_THEORY_SOURCE),
-    proofRuleReader(MAGNUS_THEORY_SOURCE),
+    proofFormulaReader(MAGNUS_TEXT, "sentence", PLAYGROUND_GOAL_NAME),
+    ruleCitationShapes(MAGNUS_TEXT),
+    proofRuleReader(MAGNUS_TEXT),
   );
   const goal =
     translation.statement === null
       ? null
-      : playgroundGoal(MAGNUS_THEORY_SOURCE, translation.statement);
+      : playgroundGoal(MAGNUS_TEXT, translation.statement);
 
   if (
     goal === null ||
@@ -178,7 +178,7 @@ for (const [name, fitch] of PLAYGROUND_CASES) {
   }
 
   console.log(
-    `✓ playground: ${name}  proves ${playgroundGoalText(MAGNUS_THEORY_SOURCE, goal)}`,
+    `✓ playground: ${name}  proves ${playgroundGoalText(MAGNUS_TEXT, goal)}`,
   );
   playgroundPassed += 1;
 }

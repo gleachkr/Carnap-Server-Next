@@ -77,7 +77,9 @@ export async function compileAufbauProofMontague(
   }
 
   // A mistyped `montague.*` role would quietly change the layout.
-  for (const { name, role } of unknownMontagueRoles(theory.source)) {
+  for (const { name, role } of unknownMontagueRoles(
+    theoryLanguageSource(theory, ""),
+  )) {
     diagnostics.push(
       diagnostic(
         block.line,

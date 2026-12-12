@@ -5,7 +5,10 @@
  */
 
 import { ruleCitationShapes } from "../../src/worker/exercise-kit/proof/citation-shapes";
-import { goalPremiseTexts } from "../../src/worker/exercise-kit/proof/formulas";
+import {
+  goalPremiseTexts,
+  proofText,
+} from "../../src/worker/exercise-kit/proof/formulas";
 import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
 import { lemmonRules } from "../../src/worker/exercises/aufbau-proof-lemmon/rules";
 import {
@@ -66,14 +69,16 @@ export function lemmonExercise(
   );
   const source = `${THEORY_SOURCES[`${system}.mm0`]}\n${theoremDecl}`;
 
-  const rules = lemmonRules(source, goalName);
+  const rules = lemmonRules(proofText(source), goalName);
 
   return {
     mm0,
     translate: (text, playground = false) =>
       lemmonToAuf(text, goalName, notations, {
-        citationShapes: ruleCitationShapes(source),
-        premises: playground ? null : goalPremiseTexts(source, goalName),
+        citationShapes: ruleCitationShapes(proofText(source)),
+        premises: playground
+          ? null
+          : goalPremiseTexts(proofText(source), goalName),
         readFormula: readers.readFormula,
         readRule: readers.readRule,
         rules,

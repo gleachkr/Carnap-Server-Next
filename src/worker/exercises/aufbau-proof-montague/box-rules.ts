@@ -56,6 +56,7 @@
 
 import type { SurfaceLanguage } from "@aufbau/syntax";
 import { printTerm } from "@aufbau/syntax";
+import type { ProofText } from "../../exercise-kit/proof/formulas";
 import {
   languageRuleReader,
   theoryLanguage,
@@ -107,23 +108,23 @@ const cache = new Map<string, MontagueBoxRules | null>();
 
 /** The box rules of the theory `source`, or `null` where it will not read. */
 export function montagueBoxRules(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): MontagueBoxRules | null {
   if (source === null || source === undefined) {
     return null;
   }
 
-  if (cache.has(source)) {
-    return cache.get(source) ?? null;
+  if (cache.has(source.theory)) {
+    return cache.get(source.theory) ?? null;
   }
 
   const rules = readBoxRules(source);
-  cache.set(source, rules);
+  cache.set(source.theory, rules);
 
   return rules;
 }
 
-function readBoxRules(source: string): MontagueBoxRules | null {
+function readBoxRules(source: ProofText): MontagueBoxRules | null {
   const signatures = ruleSignatures(source);
 
   if (signatures === null) {
@@ -327,7 +328,7 @@ export interface UnknownMontagueRole {
  * and the format would quietly lay the proof out another way.
  */
 export function unknownMontagueRoles(
-  source: string | null | undefined,
+  source: ProofText | null | undefined,
 ): readonly UnknownMontagueRole[] {
   const language = theoryLanguage(source);
 

@@ -327,11 +327,13 @@ describe("a goal written the way the lines are", () => {
     );
     expect(data.goalEngineDecl).toBe(engine);
 
-    // The join hands the engine the read form and everyone else the written
-    // one: the student sees the goal as the author typed it.
+    // The join hands the engine the read form, appended to the theory, and
+    // everyone else the written one beside it: the student sees the goal as
+    // the author typed it, and the theory is read once for every exercise.
     const theory = proofTheoryText(data);
     expect(theory.mm0.endsWith(`\n${engine}`)).toBe(true);
-    expect(theory.source?.endsWith(`\n${data.goalDecl}`)).toBe(true);
+    expect(theory.source?.goalDecl).toBe(data.goalDecl);
+    expect(theory.source?.theory).not.toContain(data.goalDecl);
   });
 
   test("a quantifier touching its variable is read apart from it", async () => {

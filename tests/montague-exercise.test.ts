@@ -8,6 +8,7 @@ import {
   goalContextText,
   proofFormulaReader,
   proofRuleReader,
+  proofText,
   proofTheoryText,
 } from "../src/worker/exercise-kit/proof/formulas";
 import { withSystemText } from "../src/worker/exercise-kit/systems/join";
@@ -128,18 +129,22 @@ async function submission(
 describe("aufbau-proof-montague box rules", () => {
   test("a theory opts into case boxes with a role on the sort its turnstile yields", () => {
     expect(
-      montagueBoxRules(THEORY_SOURCES["hardegree-sl.mm0"])?.caseBoxes,
+      montagueBoxRules(proofText(THEORY_SOURCES["hardegree-sl.mm0"]))
+        ?.caseBoxes,
     ).toBe(true);
     for (const system of ["carnap-book-prop", "bonevac-sl"]) {
       expect(
-        montagueBoxRules(THEORY_SOURCES[`${system}.mm0`])?.caseBoxes,
+        montagueBoxRules(proofText(THEORY_SOURCES[`${system}.mm0`]))
+          ?.caseBoxes,
       ).toBe(false);
     }
   });
 
   test("a theory naming one closing style takes only that one; both or neither, both", () => {
     const styles = (system: string) => {
-      const rules = montagueBoxRules(THEORY_SOURCES[`${system}.mm0`]);
+      const rules = montagueBoxRules(
+        proofText(THEORY_SOURCES[`${system}.mm0`]),
+      );
       return [rules?.closingLines, rules?.ruleOnShow];
     };
     for (const system of [
@@ -156,13 +161,13 @@ describe("aufbau-proof-montague box rules", () => {
       "provable sort judgement;",
       "--| @syntax role montague.closing-lines\n--| @syntax role montague.rule-on-show\nprovable sort judgement;",
     );
-    const rules = montagueBoxRules(both);
+    const rules = montagueBoxRules(proofText(both));
     expect([rules?.closingLines, rules?.ruleOnShow]).toEqual([true, true]);
   });
 
   test("each built-in declares the rules that close its boxes, and only Hardegree lets any rule close one", () => {
     const of = (system: string) =>
-      montagueBoxRules(THEORY_SOURCES[`${system}.mm0`]);
+      montagueBoxRules(proofText(THEORY_SOURCES[`${system}.mm0`]));
     // By axiom: `cd` is the one CD names, `id_1` the one ID names.
     expect([...(of("carnap-book-prop")?.closers ?? [])].sort()).toEqual([
       "DD",
@@ -196,11 +201,13 @@ describe("aufbau-proof-montague box rules", () => {
       "hardegree-sl",
     ]) {
       expect(
-        montagueBoxRules(THEORY_SOURCES[`${system}.mm0`])?.premisesAtTop,
+        montagueBoxRules(proofText(THEORY_SOURCES[`${system}.mm0`]))
+          ?.premisesAtTop,
       ).toBe(false);
     }
     expect(
-      montagueBoxRules(THEORY_SOURCES["bonevac-sl.mm0"])?.premisesAtTop,
+      montagueBoxRules(proofText(THEORY_SOURCES["bonevac-sl.mm0"]))
+        ?.premisesAtTop,
     ).toBe(true);
   });
 });
@@ -208,7 +215,10 @@ describe("aufbau-proof-montague box rules", () => {
 describe("aufbau-proof-montague role lint", () => {
   test("no built-in theory carries a montague role the format does not read", () => {
     for (const [file, source] of Object.entries(THEORY_SOURCES)) {
-      expect({ file, unknown: unknownMontagueRoles(source) }).toEqual({
+      expect({
+        file,
+        unknown: unknownMontagueRoles(proofText(source)),
+      }).toEqual({
         file,
         unknown: [],
       });
@@ -222,7 +232,7 @@ sort extra;
 --| @syntax role montague.closes-box
 sort other;
 `;
-    expect(unknownMontagueRoles(source)).toEqual([
+    expect(unknownMontagueRoles(proofText(source))).toEqual([
       { name: "extra", role: "montague.case-box" },
       { name: "other", role: "montague.closes-box" },
     ]);

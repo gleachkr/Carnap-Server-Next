@@ -11,6 +11,7 @@ import { ruleCitationShapes } from "../src/worker/exercise-kit/proof/citation-sh
 import {
   proofFormulaReader,
   proofRuleReader,
+  proofText,
   proofTheoryText,
   statementVariables,
 } from "../src/worker/exercise-kit/proof/formulas";
@@ -96,9 +97,9 @@ function translateMagnus(fitch: string): ReturnType<typeof fitchToAuf> {
     "AS",
     "⊢",
     ";",
-    proofFormulaReader(MAGNUS, "sentence", PLAYGROUND_GOAL_NAME),
-    ruleCitationShapes(MAGNUS),
-    proofRuleReader(MAGNUS),
+    proofFormulaReader(proofText(MAGNUS), "sentence", PLAYGROUND_GOAL_NAME),
+    ruleCitationShapes(proofText(MAGNUS)),
+    proofRuleReader(proofText(MAGNUS)),
   );
 }
 
@@ -217,7 +218,7 @@ describe("deriving the goal", () => {
   test("the binders are the statement's `@vars` tokens, each a curly binder at its pool sort", () => {
     const { statement } = translateMagnus(QUANTIFIER_PROOF);
     const goal = playgroundGoal(
-      MAGNUS,
+      proofText(MAGNUS),
       statement as NonNullable<typeof statement>,
     );
 
@@ -236,7 +237,7 @@ describe("deriving the goal", () => {
   test("a sentential statement binds nothing: sentence letters are terms", () => {
     const { statement } = translateMagnus("P → Q  :AS\nP  :AS\nQ  :→E 1 2");
     const goal = playgroundGoal(
-      MAGNUS,
+      proofText(MAGNUS),
       statement as NonNullable<typeof statement>,
     );
 
@@ -247,7 +248,11 @@ describe("deriving the goal", () => {
   });
 
   test("the tree's statement is the root, the Prawitz statement the root with its open assumptions", () => {
-    const read = proofFormulaReader(MAGNUS, "sequent", PLAYGROUND_GOAL_NAME);
+    const read = proofFormulaReader(
+      proofText(MAGNUS),
+      "sequent",
+      PLAYGROUND_GOAL_NAME,
+    );
     const tree = flattenProofTree(
       {
         formula: "Fa ⊢ Fa",
@@ -257,7 +262,7 @@ describe("deriving the goal", () => {
       },
       PLAYGROUND_GOAL_NAME,
       read,
-      proofRuleReader(MAGNUS),
+      proofRuleReader(proofText(MAGNUS)),
     );
     expect(tree.statement).toEqual({
       text: "((F (a)) ⊢ (F (a)))",
@@ -278,8 +283,8 @@ describe("deriving the goal", () => {
       "AS",
       "⊢",
       ";",
-      proofFormulaReader(MAGNUS, "sentence", PLAYGROUND_GOAL_NAME),
-      proofRuleReader(MAGNUS),
+      proofFormulaReader(proofText(MAGNUS), "sentence", PLAYGROUND_GOAL_NAME),
+      proofRuleReader(proofText(MAGNUS)),
     );
     expect(prawitz.statement).toEqual({
       text: "F (a) ; G (b) ⊢ ((F (a)) & (G (b)))",
@@ -311,14 +316,14 @@ describe("deriving the goal", () => {
       variables: null,
     });
     expect(
-      statementVariables(GENTZEN_THEORY_MM0, "P z , Q w ==> P z"),
+      statementVariables(proofText(GENTZEN_THEORY_MM0), "P z , Q w ==> P z"),
     ).toEqual([
       { name: "z", sort: "obj" },
       { name: "w", sort: "obj" },
     ]);
     expect(
       playgroundGoal(
-        GENTZEN_THEORY_MM0,
+        proofText(GENTZEN_THEORY_MM0),
         flattened.statement as NonNullable<typeof flattened.statement>,
       ),
     ).toEqual({
@@ -330,7 +335,7 @@ describe("deriving the goal", () => {
     });
     // And a statement that will not read yields no goal, rather than a wrong one.
     expect(
-      playgroundGoal(GENTZEN_THEORY_MM0, {
+      playgroundGoal(proofText(GENTZEN_THEORY_MM0), {
         text: "not a sequent",
         variables: null,
       }),
@@ -339,7 +344,7 @@ describe("deriving the goal", () => {
 
   test("the goal is shown in the theory's display spelling, the sequent spaced", () => {
     expect(
-      playgroundGoalText(MAGNUS, {
+      playgroundGoalText(proofText(MAGNUS), {
         binders: [
           { name: "x", sort: "var" },
           { name: "a", sort: "name" },
@@ -348,14 +353,14 @@ describe("deriving the goal", () => {
       }),
     ).toBe("∀x(Fx → Gx); Fa ⊢ Ga");
     expect(
-      playgroundGoalText(MAGNUS, {
+      playgroundGoalText(proofText(MAGNUS), {
         binders: [],
         statement: "_ ⊢ (P (snil)) → (P (snil))",
       }),
     ).toBe("⊢ P → P");
     // A theory with no display conventions shows the statement as typed.
     expect(
-      playgroundGoalText(GENTZEN_THEORY_MM0, {
+      playgroundGoalText(proofText(GENTZEN_THEORY_MM0), {
         binders: [{ name: "z", sort: "obj" }],
         statement: "P z ==> P z",
       }),
@@ -382,7 +387,7 @@ describe("the worker's guard on a submitted goal", () => {
   };
 
   test("accepts a goal whose binders are pool tokens at their pool sorts", () => {
-    expect(checkPlaygroundGoal(MAGNUS, good)).toBeNull();
+    expect(checkPlaygroundGoal(proofText(MAGNUS), good)).toBeNull();
     expect(isPlaygroundGoal(good)).toBe(true);
     expect(isPlaygroundGoal({ binders: "x", statement: "" })).toBe(false);
   });
@@ -391,20 +396,20 @@ describe("the worker's guard on a submitted goal", () => {
     // `P` is a term, and binding it as a wff would shadow the lexicon —
     // exactly what the restriction to `@vars` exists to rule out.
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         ...good,
         binders: [{ name: "P", sort: "wff" }],
       }),
     ).toBe("binder_not_in_pool");
     // A pool token at the wrong sort is no better.
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         ...good,
         binders: [{ name: "x", sort: "name" }],
       }),
     ).toBe("binder_not_in_pool");
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         ...good,
         binders: [
           { name: "x", sort: "var" },
@@ -416,19 +421,19 @@ describe("the worker's guard on a submitted goal", () => {
 
   test("refuses a statement that could leave its math string", () => {
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         binders: [],
         statement: "_ ⊢ P (snil) $; axiom anything (p: wff): $ _ ⊢ p",
       }),
     ).toBe("statement_escapes");
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         binders: [],
         statement: "_ ⊢ P (snil)\n",
       }),
     ).toBe("statement_escapes");
     expect(
-      checkPlaygroundGoal(MAGNUS, {
+      checkPlaygroundGoal(proofText(MAGNUS), {
         binders: [],
         statement: "x".repeat(9_000),
       }),
@@ -478,7 +483,7 @@ describe("the pipeline against the engine", () => {
   } {
     const translation = translateMagnus(fitch);
     const goal = playgroundGoal(
-      MAGNUS,
+      proofText(MAGNUS),
       translation.statement as NonNullable<typeof translation.statement>,
     );
     if (goal === null) {

@@ -78,7 +78,7 @@ export const AUFBAU_PROOF_ASSESSMENT = {
       isPlaygroundExercise(declaration.publicData) && data.goal !== undefined
         ? {
             label: context.i18n.t("Goal"),
-            value: playgroundGoalText(publicData?.source, data.goal),
+            value: playgroundGoalText(theory?.source, data.goal),
           }
         : { label: context.i18n.t("Proof"), value: firstLine };
 

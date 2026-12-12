@@ -44,40 +44,40 @@ interface SystemText {
 
 /**
  * The two texts a system yields an exercise, given that exercise's own
- * declaration to append.
+ * declaration in engine form to append.
  *
  * The engine text is derived from the stored source by stripping rather than
- * stored beside it — `stripSyntaxAnnotations` drops whole lines, which is what
- * lets the declaration be appended before or after and give the same answer —
- * so a system costs one copy in the table, not two.
+ * stored beside it, so a system costs one copy in the table, not two.
  *
- * The declaration is the one place the two texts part company: `source` gets
- * it as the author wrote it, which is what the readers and the student see,
- * and `mm0` gets the engine form the compiler froze beside it
- * (`goalEngineDecl`, see `goalEngineDeclaration`) where the theory reads —
- * the same declaration otherwise.
+ * Only `mm0` carries the declaration: a certificate is verified against the
+ * theory with the theorem appended, and the compiler froze that theorem in
+ * engine form beside the exercise (`goalEngineDecl`, see
+ * `goalEngineDeclaration`) where the theory reads. `source` is the theory
+ * alone, the same string for every exercise set in it, and the goal as the
+ * author wrote it stays in `goalDecl` — the readers take the two as a pair
+ * (`ProofText`, via `proofTheoryText`). Appending the goal here too made
+ * every exercise's `source` a different text, and the language cache, keyed
+ * on text, parse the whole theory again for each one and keep it.
  *
- * Both fields always arrive, and that is deliberate: the three shaped proof
- * types read `source` through `proofTheoryText` and get surface formulas, while
- * the plain `aufbau-proof` type reads `mm0` and goes on being written in engine
- * text. Which text an exercise is at is a fact about its *type*, not about its
- * theory, and this is where the two stopped being conflated. A theory that is
- * no language costs the duplicate and nothing else: with no `@syntax` to strip
- * the two are the same bytes, and every reader that could care re-asks the spec
- * rather than trusting a field's absence.
+ * Both fields always arrive, and that is deliberate: the shaped proof types
+ * read `source` and get surface formulas, while the plain `aufbau-proof` type
+ * reads `mm0` and goes on being written in engine text. Which text an exercise
+ * is at is a fact about its *type*, not about its theory. A theory that is no
+ * language costs the duplicate and nothing else: with no `@syntax` to strip
+ * the two are the same bytes, and every reader that could care re-asks the
+ * spec rather than trusting a field's absence.
  */
 function systemText(
   engineText: string,
   source: string,
-  declaration: string,
   engineDeclaration: string,
 ): SystemText {
-  const suffix = (text: string): string =>
-    text.length === 0 ? "" : `\n${text}`;
-
   return {
-    mm0: `${engineText}${suffix(engineDeclaration)}`,
-    source: `${source}${suffix(declaration)}`,
+    mm0:
+      engineDeclaration.length === 0
+        ? engineText
+        : `${engineText}\n${engineDeclaration}`,
+    source,
   };
 }
 
@@ -160,7 +160,6 @@ export function withSystemText(
     ...systemText(
       engineTextOf(systems, key, source),
       source,
-      declaration,
       typeof goalEngineDecl === "string" ? goalEngineDecl : declaration,
     ),
   };
