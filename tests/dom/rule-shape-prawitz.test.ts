@@ -24,7 +24,7 @@ import { mockProofCompiler } from "./proof-compiler-mock";
  * way the tree editor does (`rule-shape-tree.test.ts`): once, into the hidden
  * note a line is described by, copied from there to the problem line F8
  * leaves and the popup a hover floats. Prawitz shows a premise's fresh
- * assumption as a discharge, `[ph] … ch`.
+ * assumption as a discharge, `[𝒜] … 𝒞`.
  *
  * The compiler is mocked to reject the proof's last line the way the engine
  * does, naming an axiom it could not match: Magnus's ¬I, which discharges
@@ -79,7 +79,7 @@ describe("a rule's shape in the Prawitz editor", () => {
     typeInto(field, "P");
 
     // Read as text — what a screen reader hears on the line.
-    expect(SHAPE).toBe("¬I: [ph] … ps, [ph] … ¬ps ∴ ¬ph");
+    expect(SHAPE).toBe("¬I: [𝒜] … ℬ, [𝒜] … ¬ℬ ∴ ¬𝒜");
     await until(
       () => field.getAttribute("data-problem") === `${SAID}\n${SHAPE}`,
     );
@@ -97,7 +97,7 @@ describe("a rule's shape in the Prawitz editor", () => {
         pinned?.querySelectorAll(".rule-shape-premise") ?? [],
         (box) => box.textContent,
       ),
-    ).toEqual(["[ph] … ps", "[ph] … ¬ps"]);
+    ).toEqual(["[𝒜] … ℬ", "[𝒜] … ¬ℬ"]);
     expect(pinned?.querySelector("[id]")).toBeNull();
 
     // A hover floats the same drawing.

@@ -100,9 +100,20 @@
 --| @syntax display drop-outer-parens
 delimiter $ ( ) $ $ ( ) , $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the modal notes' script 𝒜, ℬ for formulas (on to
+-- 𝒢, as in Symbolic Logic), italic 𝑖, 𝑗, 𝑘 for indices and 𝑚, 𝑛 for the
+-- numerals appended to them, as in "𝒜 /𝑖+𝑚" (Modal Logic, ch. 4–5). Contexts
+-- and lines keep their binder names. Delimiters, though nothing reads them, so
+-- a shown rule sets them tight.
+--| @syntax delimiter $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 𝑖 𝑗 𝑘 𝑚 𝑛 $
+
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
 sort wff;
 --| @vars w1 w2 w3 w4 w11 w12 w13 w14 w21 w22 w23 w24 w31 w32 w33 w34 w41 w42 w43 w44 w111 w112 w113 w114 w121 w122 w123 w124 w131 w132 w133 w134 w141 w142 w143 w144 w211 w212 w213 w214 w221 w222 w223 w224 w231 w232 w233 w234 w241 w242 w243 w244 w311 w312 w313 w314 w321 w322 w323 w324 w331 w332 w333 w334 w341 w342 w343 w344 w411 w412 w413 w414 w421 w422 w423 w424 w431 w432 w433 w434 w441 w442 w443 w444
+--| @syntax metavariables $ 𝑚 𝑛 $
 sort num;
+--| @syntax metavariables $ 𝑖 𝑗 𝑘 $
 sort idx;
 -- A line is what the student writes and what a context holds. An implicit
 -- box's hypothesis is a named unknown of this sort (`?h3`).

@@ -31,10 +31,19 @@
 --| @syntax display drop-outer-parens
 delimiter $ ( ) $ $ ( ) , $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the modal notes' script 𝒜, ℬ for formulas (on to
+-- 𝒢, as in Symbolic Logic) and italic 𝑖, 𝑗, 𝑘 for index points (Modal Logic,
+-- ch. 3). Contexts and lines keep their binder names. Delimiters, though
+-- nothing reads them, so a shown rule sets them tight.
+--| @syntax delimiter $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 𝑖 𝑗 𝑘 $
+
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
 sort wff;
 -- A world: `0`, the actual one, or a numeral, which is a variable to the
 -- engine (`2` is `w2`), so a world is new exactly when its variable is.
 --| @vars w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20
+--| @syntax metavariables $ 𝑖 𝑗 𝑘 $
 sort idx;
 -- A line is what the student writes and what a context holds. An implicit
 -- box's hypothesis is a named unknown of this sort (`?h3`).

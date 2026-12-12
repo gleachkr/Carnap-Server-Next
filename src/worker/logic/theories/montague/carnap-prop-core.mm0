@@ -81,7 +81,15 @@
 -- the printer lays a context out `P, Q ⊢ R`.
 delimiter $ ( ) $ $ ( ) , $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): φ, ψ and χ for formulas, which both books this
+-- text serves write (The Carnap Book, ch. 3; Kalish, Montague and Mar, ch. I).
+-- Neither names sets of premises, so contexts keep their binder names.
+-- Delimiters, though nothing reads them, so a shown rule sets them tight.
+--| @syntax delimiter $ φ ψ χ $
+
 --| @syntax role sentence
+--| @syntax metavariables $ φ ψ χ $
 provable sort wff;
 sort ctx;
 -- A box closes with a closing line at its Show line's indentation (`:CD 4`),

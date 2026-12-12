@@ -11,6 +11,9 @@
 --| @syntax elab $ [ ] $ => $ □ $ input-only
 --| @syntax delimiter $ !? _|_ ⊥ ⨳ $
 --| @syntax delimiter $ / @ ∀ ∃ $
+-- The substitution brackets, which no student writes, so a shown rule sets
+-- them tight: `⟦x := 𝑖⟧𝒜`.
+--| @syntax delimiter $ ⟦ ⟧ $
 --| @syntax elab $ A ?x:var $ => $ ∀ ?x $ input-only
 --| @syntax elab $ E ?x:var $ => $ ∃ ?x $ input-only
 --| @syntax elab $ 1 $ => $ c1 $
@@ -37,11 +40,21 @@
 --| @syntax display drop-outer-parens
 delimiter $ ( ) [ ] { } $ $ ( ) [ ] { } , $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): script 𝒜, ℬ (on to 𝒢) for formulas and italic 𝑖,
+-- 𝑗, 𝑘 for indices, as in "[𝒜 / 𝑖]" (Modal Logic, ch. 3). The notes give no
+-- schematic letters for the index variables and numerals a quantifier rule
+-- binds, so those, and contexts, keep their binder names. Unlike the other
+-- Hardegree systems, the letters are not delimiters: a shown rule set tight
+-- around 𝑖 but spaced around an unlettered variable would read lopsided
+-- (`⟦x :=𝑖⟧`), so the letters print loose instead: `⟦x := 𝑖⟧𝒜`, `∀x 𝒜`.
+
 -- An implicit box's hypothesis is a formula too, written as a named unknown
 -- of this sort (`?h3`) that the opening line fills.
 --| @syntax role sentence
 --| @unknown ?
 --| @syntax role montague.implicit-hypothesis
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
 provable sort wff;
 sort ctx;
 -- The layout of `hardegree-sl.mm0`, and the book's "old".
@@ -54,6 +67,7 @@ provable sort judgement;
 sort var;
 --| @vars c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20
 sort name;
+--| @syntax metavariables $ 𝑖 𝑗 𝑘 $
 sort idx;
 
 term v2i (x: var): idx;

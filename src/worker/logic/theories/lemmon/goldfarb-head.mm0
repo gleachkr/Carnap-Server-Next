@@ -57,12 +57,23 @@ delimiter $ ( ) [ ] $ $ ( ) [ ] , ; $;
 --| @syntax elab $ ( ∃ ?x:var ) $ => $ ∃ ?x $
 --| @syntax elab $ ( ∀ ?x:var ) $ => $ ∀ ?x $
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the book's italic 𝑅 and 𝑆 for schemata and 𝑢 and
+-- 𝑣 for variables, as "Rule UG allows us to pass from a schema 𝑅 to a schema
+-- (∀𝑢)𝑅" (Deductive Logic, §34). The book's letter for the term UI
+-- instantiates with is not known here, so terms, like contexts, keep their
+-- binder names. Delimiters, though nothing reads them, so a shown rule sets
+-- them tight.
+--| @syntax delimiter $ 𝑅 𝑆 𝑢 𝑣 $
+
 --| @syntax role sentence
+--| @syntax metavariables $ 𝑅 𝑆 $
 provable sort wff;
 sort ctx;
 provable sort judgement;
 
 --| @vars a b c d e f g h i j k l m n o p q r s t u w x y z
+--| @syntax metavariables $ 𝑢 𝑣 $
 sort var;
 -- Goldfarb has no names; the shared text has a sort for them.
 sort name;

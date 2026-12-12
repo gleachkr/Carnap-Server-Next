@@ -1,5 +1,8 @@
 -- The text shared by `carnap-book-fol` and `kalish-montague-qc`; each one's
--- header comes before it and its own rules after. See either header.
+-- header comes before it and its own rules after. See either header. The
+-- headers declare `wff`, `var`, `name`, `tm` and `seq`, since the two books
+-- write their rules' variables and terms with different letters, and a sort's
+-- letters sit on the line above its declaration.
 
 --| @syntax delimiter $ A E F G H I J K L M N O P Q R S T U V W $
 --| @syntax delimiter $ a b c d e f g h v w x y z $
@@ -27,19 +30,6 @@ sort ctx;
 --| @syntax role montague.closing-lines
 provable sort judgement;
 
---| @vars v w x y z
-sort var;
---| @vars a b c d e
-sort name;
--- `individual` names the sort a model's domain interprets; `var` and `name`
--- reach it by coercion, so a symbol over any of the three is first-order.
---| @syntax role individual
-sort tm;
--- `argument-list` tells the model and translation readers that a symbol's
--- single `seq` binder is a variadic argument list to flatten, not one
--- argument; how the list is built is read off its constructors below.
---| @syntax role argument-list
-sort seq;
 
 term v2t (x: var): tm;
 coercion v2t: var > tm;

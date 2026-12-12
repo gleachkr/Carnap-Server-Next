@@ -48,6 +48,14 @@
 -- `montague.arbitrary`: neither is needed for soundness, which the engine's
 -- eigenvariable conditions secure.
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the book's φ, ψ, χ for formulas, α and β for
+-- variables, and ζ, η, δ for terms, as its UI is `⋀αφ_α ∴ φ_ζ` and its EI
+-- `⋁αφ_α ∴ φ_β` (Kalish, Montague and Mar, ch. III and VII). It names no sets
+-- of premises, so contexts keep their binder names. Delimiters, though nothing
+-- reads them, so a shown rule sets them tight.
+--| @syntax delimiter $ φ ψ χ α β ζ η δ $
+
 -- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which
 -- sort *this application* reads student input at. An implicit box's
 -- hypothesis is a formula too, written as a named unknown of this sort (`?h3`)
@@ -55,4 +63,20 @@
 --| @syntax role sentence
 --| @unknown ?
 --| @syntax role montague.implicit-hypothesis
+--| @syntax metavariables $ φ ψ χ $
 provable sort wff;
+--| @vars v w x y z
+--| @syntax metavariables $ α β $
+sort var;
+--| @vars a b c d e
+sort name;
+-- `individual` names the sort a model's domain interprets; `var` and `name`
+-- reach it by coercion, so a symbol over any of the three is first-order.
+--| @syntax role individual
+--| @syntax metavariables $ ζ η δ $
+sort tm;
+-- `argument-list` tells the model and translation readers that a symbol's
+-- single `seq` binder is a variadic argument list to flatten, not one
+-- argument; how the list is built is read off its constructors below.
+--| @syntax role argument-list
+sort seq;

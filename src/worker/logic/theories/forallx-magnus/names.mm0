@@ -7,8 +7,15 @@
 -- imports `language.mm0` after. Magnus has no function letters: every
 -- lowercase letter but x, y and z is a name.
 --| @syntax delimiter $ a b c d e f g h i j k l m n o p q r s t u v w x y z $
+-- A rule shown to a student writes its variables and names 𝑥 and 𝑐
+-- (`@syntax metavariables`): the book's 𝓍 and 𝒸, in math italic as
+-- Calgary's are, which reads at a lowercase letter's size where script does
+-- not. Delimiters, like the letters, so a shown rule sets them tight.
+--| @syntax delimiter $ 𝑥 𝑐 𝑑 $
 
 --| @vars x y z
+--| @syntax metavariables $ 𝑥 $
 sort var;
 --| @vars a b c d e f g h i j k l m n o p q r s t u v w
+--| @syntax metavariables $ 𝑐 𝑑 $
 sort name;

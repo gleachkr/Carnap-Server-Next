@@ -9,7 +9,16 @@
 --| @syntax display drop-outer-parens
 delimiter $ ( ) $ $ ( ) , $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the book's script 𝒜, ℬ, 𝒞 for formulas (Symbolic
+-- Logic, ch. 5), on to 𝒢 for SC and ∨D's many cases, as "the script letters
+-- stand for arbitrary formulas". It names no sets of premises, so contexts
+-- keep their binder names. Delimiters, though nothing reads them, so a shown
+-- rule sets them tight.
+--| @syntax delimiter $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
+
 --| @syntax role sentence
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
 provable sort wff;
 sort ctx;
 -- The layout above: a box closes by the rule on its Show line, never by a

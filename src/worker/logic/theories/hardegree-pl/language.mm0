@@ -13,11 +13,21 @@
 --| @syntax display drop-outer-parens
 delimiter $ ( ) [ ] { } $ $ ( ) [ ] { } , ; $;
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the book's script 𝒜, ℬ, 𝒞, on to 𝒢, for formulas,
+-- and in the quantifier rules its bold sans 𝘃 for a variable, 𝗮 for any name
+-- and 𝗻 for a new one (Symbolic Logic, ch. 8 and its rules appendix). Those
+-- rules write their formula F[𝘃]; a sort has one list, so they show 𝒜. It
+-- names no sets of premises, so contexts keep their binder names. Delimiters,
+-- though nothing reads them, so a shown rule sets them tight.
+--| @syntax delimiter $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 𝘃 𝗻 𝗮 $
+
 -- An implicit box's hypothesis is a formula too, written as a named unknown
 -- of this sort (`?h3`) that the opening line fills.
 --| @syntax role sentence
 --| @unknown ?
 --| @syntax role montague.implicit-hypothesis
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ ℱ 𝒢 $
 provable sort wff;
 sort ctx;
 -- The layout: as in `hardegree-sl.mm0`, a box closes by the rule on its Show
@@ -29,13 +39,16 @@ sort ctx;
 --| @syntax role montague.old-unless-boxed-or-cancelled
 provable sort judgement;
 --| @vars t u v w x y z
+--| @syntax metavariables $ 𝘃 $
 sort var;
 --| @vars a b c d e f g h i j k l m n o p q r s
+--| @syntax metavariables $ 𝗻 $
 sort name;
 
 -- `individual` names the sort a model's domain interprets; `var` and `name`
 -- reach it by coercion, so a symbol over any of the three is first-order.
 --| @syntax role individual
+--| @syntax metavariables $ 𝗮 $
 sort tm;
 -- `argument-list` tells the model and translation readers that a symbol's
 -- single `seq` binder is a variadic argument list to flatten, not one

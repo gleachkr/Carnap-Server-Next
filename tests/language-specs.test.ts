@@ -136,8 +136,9 @@ describe("language specs", () => {
       // Hardegree's PL is Magnus's first-order layer.
       "hardegree-pl": PROOF_THEORY_NOTATIONS,
       // World theory substitutes indices, with `⟦ x := i ⟧`, since `/` is a
-      // connective there.
-      "hardegree-wtl": ["0", "isub", ":=", "⟦", "⟧", "_", "⟺", "≐", "≜", "⟚"],
+      // connective there. Its brackets are delimiters, so a shown rule sets
+      // them tight (`⟦x := 𝑖⟧𝒜`); `:=` is not.
+      "hardegree-wtl": ["0", "isub", ":=", "_", "⟺", "≐", "≜", "⟚"],
       // MPL: PL's layer with that substitution spelling, over K's lines.
       "hardegree-mpl": [
         "tsub",

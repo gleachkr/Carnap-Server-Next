@@ -16,7 +16,8 @@ import { MAGNUS_THEORY_SOURCE } from "./helpers/magnus-theory";
  * widget's idiom (gh #36): sequents for the tree and linear widgets, a
  * subproof for Fitch, a discharge for Prawitz. The metavariables are the
  * letters the theory's `@syntax metavariables` give their sorts — Calgary's
- * 𝒜, Γ, 𝒸 — and otherwise the axiom's binder names (Magnus). Read here
+ * 𝒜, Γ, 𝑐 — and otherwise the axiom's binder names (Magnus's contexts,
+ * which its book never names: `ga ⊢ ∀𝑥𝒜`). Read here
  * as text, which is how F8 says it; how it is drawn is the widgets' (the
  * Fitch DOM test).
  */
@@ -114,6 +115,46 @@ describe("ruleShapeReader", () => {
     );
   });
 
+  test("each built-in whose book's letters are known prints its rules in them", () => {
+    // The letters the books' own rule statements use; where a book has none
+    // for a sort (Magnus's contexts, the Carnap Book's second term), the
+    // binder keeps its name. Where that name would sit inside a notation the
+    // letters set tight, the theory leaves its letters off the delimiters and
+    // prints loose throughout (the Carnap Book's `∀𝑥 φ`).
+    const shown = (theory: string, style: RuleShapeStyle, rule: string) =>
+      shapeOf(THEORY_SOURCES[`${theory}.mm0`], style, rule);
+    expect(shown("forallx-magnus", "fitch", "eq_replace")).toBe(
+      "=E: 𝑐 = 𝑑, {𝑥/𝑐}𝒜 ∴ {𝑥/𝑑}𝒜",
+    );
+    expect(shown("forallx-magnus", "sequent", "all_elim")).toBe(
+      "∀E: ga ⊢ ∀𝑥𝒜 ∴ ga; de ⊢ {𝑥/𝑐}𝒜",
+    );
+    expect(shown("carnap-book-fol", "sequent", "UI")).toBe(
+      "UI: ga ⊢ ∀𝑥 φ ∴ ga; de ⊢ {𝑥 / 𝑐}φ",
+    );
+    expect(shown("kalish-montague-qc", "sequent", "UI")).toBe(
+      "UI: ga ⊢ ∀αφ ∴ ga; de ⊢ {α/ζ}φ",
+    );
+    expect(shown("kalish-montague-sc", "sequent", "mp")).toBe(
+      "MP: de ⊢ φ, ga ⊢ φ → ψ ∴ ga, de, si ⊢ ψ\nMP: ga ⊢ φ → ψ, de ⊢ φ ∴ ga, de, si ⊢ ψ",
+    );
+    expect(shown("hardegree-pl", "sequent", "all_o")).toBe(
+      "∀O: ga ⊢ ∀𝘃𝒜 ∴ ga; de ⊢ {𝘃/𝗮}𝒜",
+    );
+    expect(shown("hardegree-k", "sequent", "box_o")).toBe(
+      "□O: ga ⊢ □𝒜 / 𝑖, de ⊢ ℬ / 𝑖.𝑚 ∴ ga, de, si ⊢ 𝒜 / 𝑖.𝑚",
+    );
+    expect(shown("hardegree-mpl", "sequent", "all_o")).toBe(
+      "∀O: ga ⊢ ∀ν𝒜 / 𝑖 ∴ ga, de ⊢ ⟦ν:=𝑎⟧𝒜 / 𝑖",
+    );
+    expect(shown("hardegree-wtl", "sequent", "all_o")).toBe(
+      "∀O: ga ⊢ ∀x 𝒜 ∴ ga, de ⊢ ⟦x := 𝑖⟧𝒜",
+    );
+    expect(shown("goldfarb", "sequent", "ug")).toBe(
+      "UG: ga ⊢ 𝑅 ∴ ga ⊢ ∀𝑢𝑅\nUG: ga ⊢ ⟦𝑢/𝑣⟧𝑅 ∴ ga ⊢ ∀𝑢𝑅",
+    );
+  });
+
   test("a linear proof names each axiom as it cites it", () => {
     expect(
       shapeOf(FORALLX_THEORY_SOURCE, "sequent", "and_elim_r", "axiom"),
@@ -126,10 +167,10 @@ describe("ruleShapeReader", () => {
     // Magnus's ¬I cites one range whose last two lines are ψ and ¬ψ; Prawitz
     // cites each premise on its own.
     expect(shapeOf(MAGNUS_THEORY_SOURCE, "fitch", "neg_intro")).toBe(
-      "¬I: ph … ps … ¬ps ∴ ¬ph",
+      "¬I: 𝒜 … ℬ … ¬ℬ ∴ ¬𝒜",
     );
     expect(shapeOf(MAGNUS_THEORY_SOURCE, "prawitz", "neg_intro")).toBe(
-      "¬I: [ph] … ps, [ph] … ¬ps ∴ ¬ph",
+      "¬I: [𝒜] … ℬ, [𝒜] … ¬ℬ ∴ ¬𝒜",
     );
   });
 
@@ -200,7 +241,7 @@ describe("a rule's shape, marked where the match broke", () => {
           at,
           rule: "neg_intro",
         }),
-      ).toBe("¬I: ph … ps … ¬ps (here) ∴ ¬ph");
+      ).toBe("¬I: 𝒜 … ℬ … ¬ℬ (here) ∴ ¬𝒜");
     }
   });
 

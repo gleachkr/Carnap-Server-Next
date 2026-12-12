@@ -2258,9 +2258,31 @@ terms needs this to show `∀𝑥 𝒜 ∴ {𝑥 / 𝑡}𝒜` rather than drawin
 one list. The printer spaces a metavariable off its neighbours unless a
 delimiter separates them, so list the letters in a `@syntax delimiter`
 too, as a theory does its one-letter names, for `∀𝑥𝒜` and `{𝑥/𝑐}𝒜`
-rather than `∀𝑥 𝒜` and `{𝑥 / 𝑐}𝒜`. Forallx Calgary declares the book's letters, with 𝓍 and 𝒸
-written in math italic (𝑥, 𝑐) to read at a lowercase letter's size; the
-other built-ins do not yet.
+rather than `∀𝑥 𝒜` and `{𝑥 / 𝑐}𝒜`.
+
+A built-in declares letters only where its book's own rule statements show
+them, and only for the sorts they cover:
+
+- forallx Calgary and Magnus: 𝒜 ℬ 𝒞 for sentences, 𝑥 for variables, 𝑐 𝑑
+  for names and terms. The books' script 𝓍 and 𝒸 are written in math italic
+  to read at a lowercase letter's size. Calgary's Γ Δ name contexts; Magnus
+  names none.
+- The Carnap Book: φ ψ χ, 𝑥 and 𝑐. Kalish and Montague: φ ψ χ, α β for
+  variables, and ζ η δ for terms.
+- Hardegree: script 𝒜 ℬ 𝒞 onward for formulas. Predicate logic adds bold
+  sans 𝘃, 𝗮 (any name) and 𝗻 (a new one). The modal systems add 𝑖 𝑗 𝑘 for
+  indices and 𝑚 𝑛 for numerals; MPL also has ν, 𝑎 and 𝑛.
+- Goldfarb: 𝑅 𝑆 for schemata and 𝑢 𝑣 for variables.
+
+A theory where an unlettered binder would sit inside a notation beside a
+lettered one leaves its letters off the delimiters, so a shown rule prints
+evenly loose rather than half tight. The Carnap Book has no second term
+letter, so it shows `∀𝑥 φ` and `{𝑥 / 𝑐}φ`. Hardegree's WTL has no letter
+for its index variables, so it shows `⟦x := 𝑖⟧𝒜`.
+
+The rest print the axiom's own names. Lemmon's A, B, v and t are letters
+its language already uses. Bonevac's, Tomassi's and Lande's letters were not
+found. LK, and the truth-tree theories, show no rule shapes.
 
 The shaped proof interfaces also read structural roles from the theory:
 

@@ -43,8 +43,35 @@
 -- order: each order is its own axiom in the chain, as each of the old
 -- Carnap's two ED variants is.
 
+-- The metavariables a rule shown to a student writes
+-- (`@syntax metavariables`): the book's φ, ψ, χ for formulas, and 𝑥 and 𝑐 for
+-- a variable and a constant, as its UI is `∀xφ_x ⊢ φ_x(c)` and its UD and ED
+-- take a fresh constant 𝑐 (The Carnap Book, ch. 12). It names no sets of
+-- premises, so contexts keep their binder names. Unlike Calgary's, the
+-- letters are not delimiters: the book gives no second term letter, so its
+-- identity rules show one term by binder name, and a shown rule set tight
+-- around 𝑐 but spaced around that name would read lopsided (`{𝑥/ ue}`). Loose
+-- throughout instead: `∀𝑥 φ`, `{𝑥 / ue}φ`.
+
 -- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
 -- *this application* reads student input at, so the reader can name it instead
 -- of guessing from declaration order. See the note on `provable` in the header.
 --| @syntax role sentence
+--| @syntax metavariables $ φ ψ χ $
 provable sort wff;
+--| @vars v w x y z
+--| @syntax metavariables $ 𝑥 $
+sort var;
+--| @vars a b c d e
+--| @syntax metavariables $ 𝑐 $
+sort name;
+-- `individual` names the sort a model's domain interprets; `var` and `name`
+-- reach it by coercion, so a symbol over any of the three is first-order.
+--| @syntax role individual
+--| @syntax metavariables $ 𝑐 $
+sort tm;
+-- `argument-list` tells the model and translation readers that a symbol's
+-- single `seq` binder is a variadic argument list to flatten, not one
+-- argument; how the list is built is read off its constructors below.
+--| @syntax role argument-list
+sort seq;
