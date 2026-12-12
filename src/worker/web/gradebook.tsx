@@ -455,12 +455,7 @@ export function renderCourseGradebook(
       // leaving "Gradebook" and "Grades" to carry the distinction alone.
       title: i18n.t("Course gradebook"),
     },
-    <Sheet
-      description={i18n.t(
-        "Practice scores are on each practice assignment's own page.",
-      )}
-      title={i18n.t("Course gradebook")}
-    >
+    <Sheet title={i18n.t("Course gradebook")}>
       <CourseGradebookTable courseId={courseId} gradebook={gradebook} />
     </Sheet>,
   );

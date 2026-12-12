@@ -4805,10 +4805,6 @@ msgid "Practice scores and submission review, not counted toward the course tota
 msgstr "Übungspunkte und Durchsicht der Abgaben, nicht in der Kursgesamtwertung"
 
 #: src/worker/web/gradebook.tsx
-msgid "Practice scores are on each practice assignment's own page."
-msgstr "Übungspunktzahlen stehen auf der Seite der jeweiligen Übung."
-
-#: src/worker/web/gradebook.tsx
 msgid "Practice scores are recorded, and do not count toward the course total."
 msgstr "Übungspunkte werden erfasst und zählen nicht zur Gesamtpunktzahl des Kurses."
 
