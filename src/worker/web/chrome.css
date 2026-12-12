@@ -1345,11 +1345,9 @@ td > .create-bar {
   align-items: center;
 }
 
-/* The members roster's second copy of an address, for the phone list below:
-   off everywhere else. `.phone-only` is the same device for a row's other
-   pieces — a revision's sharing, moved to the line under its name — with
-   `.wide-only` on the copy the phone list hides. */
-.member-detail,
+/* A row's piece that the phone list moves to the line under its name — a
+   revision's sharing — off everywhere else, with `.wide-only` on the copy the
+   phone list hides. */
 .phone-only {
   display: none;
 }
@@ -1470,28 +1468,6 @@ td > .create-bar {
      name was left no width at all. */
   table.phone-flat td:first-child {
     flex-basis: 100%;
-  }
-
-  /* A member's role and address share the line under their name: the
-     roster's address moves from the name cell to the role cell's copy of it
-     (see the members table), so one of the two is displayed at any width. */
-  table.phone-list .member-user :is(br, .small) {
-    display: none;
-  }
-
-  /* The line reads address, role, then any badges: the address is what
-     tells two members apart, and a badge, the exception, comes last as it
-     does after any other values. The cell is a flex row (below), so order
-     moves the pieces, and the dot follows the address instead of leading it. */
-  table.phone-list .member-detail {
-    display: inline;
-    order: -1;
-  }
-
-  table.phone-list .member-detail::after {
-    color: var(--ink-muted);
-    content: "·" / "";
-    margin-inline: 0.4em;
   }
 
   table.phone-list td:not(:first-child, :last-child) > .status-badge,

@@ -497,11 +497,11 @@ describe("native web workflow", () => {
     });
   });
 
-  test("the members roster ships what its columns sort by", async () => {
+  test("the members roster names staff by role and students by address alone", async () => {
     await withStorage(async (storage, env) => {
       const instructor = await webLogin(env, "instructor@example.test");
-      // Two students and a promotion, so every column below has more than one
-      // value in it.
+      // Two students and a promotion, so the roster holds the owner, a TA and
+      // a student.
       const zoe = await webLogin(env, "zoe@example.test");
       const aaron = await webLogin(env, "aaron@example.test");
 
@@ -599,36 +599,38 @@ describe("native web workflow", () => {
 
       expect(start).toBeGreaterThan(-1);
 
-      // Two of the three headings are sortable; the actions column has
-      // nothing in it to sort by. The browser turns these into buttons — a
-      // reader with no script sees no control, because there is none.
-      expect(roster.match(/<th data-sort="" scope="col">/g)?.length).toBe(2);
+      // One column to sort by, the user; the actions column has nothing in
+      // it to sort by. The browser turns the heading into a button — a reader
+      // with no script sees no control, because there is none.
+      expect(roster.match(/<th data-sort="" scope="col">/g)?.length).toBe(1);
       expect(roster).toContain('<th scope="col">Actions</th>');
       expect(roster).not.toContain("aria-sort");
+      // There is no Role column: it said "Student" on nearly every row.
+      expect(roster).not.toContain('scope="col">Role</th>');
 
-      // What the columns sort by travels with the cells. The user column
-      // carries the one name a reader looks a member up under, since the cell
-      // itself holds two lines.
-      expect(roster).toContain(
-        '<td class="member-user" data-sort-value="zoe@example.test">',
-      );
-      // Roles carry their rank, not their words: sorting the labels would
-      // order the roster differently in every language. The status's rank
-      // rides underneath, and active is first among them, so an active member
-      // sorts at the head of their role and carries no badge.
-      // The instructor who made the course is its owner, and the role says
-      // so in a word, ranked with the instructors.
-      expect(roster).toContain('<td data-sort-value="20">Owner</td>');
-      expect(roster).toContain(
-        '<td data-sort-value="10">Teaching assistant</td>',
-      );
-      // There is no status column. The one member who is not active says so
-      // beside their role, and sorts after the active members of that role.
+      // A staff member's role leads the line under their name, and staff come
+      // first, most privileged first. The instructor who made the course is
+      // its owner. Neither has a name, so the address is the name and the
+      // role is the whole line.
+      const owner =
+        '<td class="member-user" data-sort-value="instructor@example.test">' +
+        'instructor@example.test<br/><span class="small">Owner</span></td>';
+      const assistant =
+        '<td class="member-user" data-sort-value="zoe@example.test">' +
+        'zoe@example.test<br/><span class="small">Teaching assistant</span></td>';
+      // A student's line is the address alone. The one member who is not
+      // active says so beside their name, as no status column does.
+      const student =
+        '<td class="member-user" data-sort-value="aaron@example.test">' +
+        'aaron@example.test <span class="status-badge status-badge-danger">' +
+        "Suspended</span></td>";
+
+      expect(roster).toContain(owner);
+      expect(roster).toContain(assistant);
+      expect(roster).toContain(student);
+      expect(roster.indexOf(owner)).toBeLessThan(roster.indexOf(assistant));
+      expect(roster.indexOf(assistant)).toBeLessThan(roster.indexOf(student));
       expect(roster).not.toContain('scope="col">Status</th>');
-      expect(roster).toContain(
-        '<td data-sort-value="1">Student <span class="status-badge ' +
-          'status-badge-danger">Suspended</span></td>',
-      );
       expect(roster.match(/<span class="status-badge/g)?.length).toBe(1);
     });
   });
@@ -771,8 +773,8 @@ describe("native web workflow", () => {
 
       expect(coursePage.status).toBe(200);
       expect(html).toContain("Create enrollment link");
-      // The course's creator is named in the Role column, as its owner.
-      expect(html).toContain('<td data-sort-value="20">Owner</td>');
+      // The course's creator is named as its owner, under their name.
+      expect(html).toContain('<br/><span class="small">Owner</span></td>');
       expect(html).toContain("Accommodations for");
       expect(html).toContain('data-dialog-target="accommodations-');
       expect(html).toContain('/accommodations" method="post"');

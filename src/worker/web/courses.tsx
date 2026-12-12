@@ -72,7 +72,7 @@ import { type PageStatus, renderShell, useI18n } from "./layout";
 import { ProseEditor } from "./prose-editor";
 import { StudentAssignmentsTable } from "./student-course";
 import { SortHeader } from "./table-sort";
-import { UserLabel, userDetail, userDisplayName } from "./users";
+import { userDetail, userDisplayName } from "./users";
 
 const MEMBERSHIP_STATUS_TONES: Record<
   Exclude<CourseMembership["status"], "active">,
@@ -83,9 +83,10 @@ const MEMBERSHIP_STATUS_TONES: Record<
 };
 
 /**
- * A membership's status, shown beside its role only when it is not the usual
- * one. Nearly every row is active, and a column saying so on each of them
- * buried the suspended or dropped member it was there to point out.
+ * A membership's status, shown beside the member's name (or, in a course
+ * list, the reader's role) only when it is not the usual one. Nearly every
+ * row is active, and a column saying so on each of them buried the suspended
+ * or dropped member it was there to point out.
  */
 const MembershipStatusBadge: FC<{
   readonly status: CourseMembership["status"];
@@ -493,7 +494,7 @@ const AccommodationDialogControl: FC<{
 
 /**
  * A badge flagging that a member has custom accommodations, shown beside their
- * role. Members on the default accommodation carry no badge.
+ * name. Members on the default accommodation carry no badge.
  */
 const AccommodationBadge: FC<{
   readonly accommodation: CourseAccommodation | null;
@@ -657,61 +658,45 @@ const MembersTable: FC<{
       directory.get(membership.userId) ?? null,
       membership.userId,
     );
+  // Staff first, most privileged first, then everyone by name: the few rows
+  // that are not students are the ones a reader cannot find by scanning for a
+  // name, since the role is no longer a column to sort on.
+  const rank = (membership: CourseMembership): number =>
+    COURSE_ROLE_ORDER.length - COURSE_ROLE_ORDER.indexOf(membership.role);
+  const ordered = [...memberships].sort(
+    (left, right) =>
+      rank(left) - rank(right) ||
+      nameOf(left).localeCompare(nameOf(right), i18n.locale),
+  );
+
   return (
     <TableScroll phoneList>
       <thead>
         <tr>
-          {/* Roles carry their rank as the sort value, not the word:
-              "Instructor" outranking "Student" is a fact about the course,
-              and sorting the labels would order the roster differently in
-              every language. */}
           <SortHeader aside={filter} label={i18n.t("User")} />
-          <SortHeader label={i18n.t("Role")} />
           <th scope="col">{i18n.t("Actions")}</th>
         </tr>
       </thead>
       <tbody>
-        {memberships.map((membership) => {
-          const detail = userDetail(
-            i18n,
-            directory.get(membership.userId) ?? null,
-            membership.userId,
-          );
+        {ordered.map((membership) => {
+          const accommodation =
+            accommodationsByUserId.get(membership.userId) ?? null;
 
           return (
             <tr>
               {/* Two lines in the cell; the one name a reader looks for it
                   under is what it sorts by. */}
               <td class="member-user" data-sort-value={nameOf(membership)}>
-                <UserLabel directory={directory} userId={membership.userId} />
-              </td>
-              {/* The address again, for the phone list, which reads the role
-                  and the address as one line under the name and can only put
-                  a cell's contents there. Only one copy is ever displayed
-                  (chrome.css), so a screen reader hears it once. */}
-              <td data-sort-value={membershipSortValue(membership)}>
-                {membership.userId === course.createdById &&
-                membership.role === "instructor"
-                  ? i18n.t("Owner", undefined, {
-                      comment:
-                        "In the members roster's Role column, for the instructor who created the course.",
-                    })
-                  : courseRoleLabel(i18n, membership.role)}
-                <MembershipStatusBadge status={membership.status} />
-                <AccommodationBadge
-                  accommodation={
-                    accommodationsByUserId.get(membership.userId) ?? null
-                  }
+                <MemberLabel
+                  accommodation={accommodation}
+                  course={course}
+                  directory={directory}
+                  membership={membership}
                 />
-                {detail === null ? null : (
-                  <span class="member-detail">{detail}</span>
-                )}
               </td>
               <td>
                 <AccommodationDialogControl
-                  accommodation={
-                    accommodationsByUserId.get(membership.userId) ?? null
-                  }
+                  accommodation={accommodation}
                   context={context}
                   courseId={course.id}
                   directory={directory}
@@ -729,6 +714,49 @@ const MembersTable: FC<{
         })}
       </tbody>
     </TableScroll>
+  );
+};
+
+/**
+ * A member's name, any exceptions beside it, and the line under it. The roster
+ * has no Role column: it said "Student" on nearly every row. A staff member's
+ * role leads the line under the name instead, before the address, and a
+ * student's line is the address alone — the same line the phone list reads.
+ */
+const MemberLabel: FC<{
+  readonly accommodation: CourseAccommodation | null;
+  readonly course: Course;
+  readonly directory: UserDirectory;
+  readonly membership: CourseMembership;
+}> = ({ accommodation, course, directory, membership }) => {
+  const i18n = useI18n();
+  const user = directory.get(membership.userId) ?? null;
+  const role =
+    membership.role === "student"
+      ? null
+      : membership.userId === course.createdById &&
+          membership.role === "instructor"
+        ? i18n.t("Owner", undefined, {
+            comment:
+              "In the members roster, under an instructor's name: the instructor who created the course.",
+          })
+        : courseRoleLabel(i18n, membership.role);
+  const line = [role, userDetail(i18n, user, membership.userId)].filter(
+    (part) => part !== null,
+  );
+
+  return (
+    <>
+      {userDisplayName(i18n, user, membership.userId)}
+      <MembershipStatusBadge status={membership.status} />
+      <AccommodationBadge accommodation={accommodation} />
+      {line.length === 0 ? null : (
+        <>
+          <br />
+          <span class="small">{line.join(" · ")}</span>
+        </>
+      )}
+    </>
   );
 };
 

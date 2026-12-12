@@ -4650,7 +4650,7 @@ msgstr "Abweichung gesetzt, keine Felder weichen ab"
 msgid "Overrides are only available for graded assignments."
 msgstr "Abweichungen sind nur bei bewerteten Aufgaben verfügbar."
 
-#. In the members roster's Role column, for the instructor who created the course.
+#. In the members roster, under an instructor's name: the instructor who created the course.
 #: src/worker/web/courses.tsx
 msgid "Owner"
 msgstr "Inhaber"
