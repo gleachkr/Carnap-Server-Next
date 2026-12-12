@@ -62,6 +62,9 @@ export type RuleNaming = "alias" | "axiom";
 
 /** One premise, as the citation names it. */
 export interface RuleShapePremise {
+  /** The rule's hypotheses it stands for, by 0-based position: one, except
+   *  a Fitch subproof that supplies several (Magnus's ¬I, `ps … ¬ps`). */
+  readonly hypotheses: readonly number[];
   readonly text: string;
   /** A Fitch subproof, `ph … ch`: drawn as a box, as the editor draws one. */
   readonly subproof: boolean;
@@ -72,6 +75,49 @@ export interface RuleShapeLine {
   readonly conclusion: string;
   readonly label: string;
   readonly premises: readonly RuleShapePremise[];
+  /** The axiom, by the name the engine reports it by. */
+  readonly rule: string;
+}
+
+/**
+ * Where a line's match against the rule it cited broke, as the engine says:
+ * the rule's conclusion, or its hypothesis at a 0-based position, which is
+ * also the premise's place in the citation.
+ */
+export type RuleClash = "conclusion" | number;
+
+/** A clash, on the axiom the engine matched against. */
+export interface RuleMismatch {
+  readonly at: RuleClash;
+  readonly rule: string;
+}
+
+/** A clash as shown: the part is marked, and `note` ("(does not match)")
+ *  follows it for a reader of the text. */
+export interface ShapeMismatch extends RuleMismatch {
+  readonly note: string;
+}
+
+/**
+ * Which part of `line` a mismatch is at: `"conclusion"`, the index of the
+ * premise box standing for the hypothesis, or `null` where it is on another
+ * line of a `@fallback` pair or none at all.
+ */
+export function mismatchedPart(
+  line: RuleShapeLine,
+  mismatch: RuleMismatch | undefined,
+): "conclusion" | number | null {
+  if (mismatch === undefined || mismatch.rule !== line.rule) {
+    return null;
+  }
+  if (mismatch.at === "conclusion") {
+    return "conclusion";
+  }
+  const { at } = mismatch;
+  const box = line.premises.findIndex(({ hypotheses }) =>
+    hypotheses.includes(at),
+  );
+  return box === -1 ? null : box;
 }
 
 /** A rule's shape: a line per side of a `@fallback` pair, otherwise one. */
@@ -141,13 +187,22 @@ export function ruleNameReader(
  * drawn shape carries for a reader that meets it as text — where a comma
  * between premises is a pause, not a parse.
  */
-export function ruleShapeText(shape: RuleShape): string {
+export function ruleShapeText(
+  shape: RuleShape,
+  mismatch?: ShapeMismatch,
+): string {
   return shape
-    .map(({ conclusion, label, premises }) =>
-      premises.length === 0
-        ? `${label}: ${conclusion}`
-        : `${label}: ${premises.map(({ text }) => text).join(", ")} ∴ ${conclusion}`,
-    )
+    .map((line) => {
+      const part = mismatchedPart(line, mismatch);
+      const noted = (text: string, here: boolean) =>
+        here && mismatch !== undefined ? `${text} ${mismatch.note}` : text;
+      const conclusion = noted(line.conclusion, part === "conclusion");
+      return line.premises.length === 0
+        ? `${line.label}: ${conclusion}`
+        : `${line.label}: ${line.premises
+            .map(({ text }, box) => noted(text, part === box))
+            .join(", ")} ∴ ${conclusion}`;
+    })
     .join("\n");
 }
 
@@ -166,6 +221,7 @@ function readShape(
     .map((signature) => ({
       ...shapeLine(signatures, signature, style),
       label: naming === "alias" ? (alias ?? signature.name) : signature.name,
+      rule: signature.name,
     }));
 
   return lines.length === 0 ? null : lines;
@@ -225,7 +281,7 @@ function shapeLine(
   signatures: RuleSignatures,
   signature: RuleSignature,
   style: RuleShapeStyle,
-): Omit<RuleShapeLine, "label"> {
+): Omit<RuleShapeLine, "label" | "rule"> {
   const { language } = signatures;
   // Engine text can spell what display text cannot (an elided term); such a
   // term is shown as the axiom spells it.
@@ -243,7 +299,8 @@ function shapeLine(
     };
   const print = orEngine((term) => printTerm(language, term, "display"));
   const sequent = orEngine((term) => displayStatement(language, term));
-  const plain = (text: string): RuleShapePremise => ({
+  const plain = (text: string, hypothesis: number): RuleShapePremise => ({
+    hypotheses: [hypothesis],
     subproof: false,
     text,
   });
@@ -255,8 +312,8 @@ function shapeLine(
   if (style === "sequent" || (style === "fitch" && !fitchable)) {
     return {
       conclusion: sequent(signature.conclusion.term),
-      premises: signature.premises.map((premise) =>
-        plain(sequent(premise.sequent.term)),
+      premises: signature.premises.map((premise, hypothesis) =>
+        plain(sequent(premise.sequent.term), hypothesis),
       ),
     };
   }
@@ -266,13 +323,15 @@ function shapeLine(
     premises:
       style === "fitch"
         ? fitchPremises(signature.premises, print)
-        : signature.premises.map(({ fresh, sequent: { consequent } }) =>
-            plain(
-              [
-                ...fresh.map((assumption) => `[${print(assumption.term)}]`),
-                print(consequent),
-              ].join(" … "),
-            ),
+        : signature.premises.map(
+            ({ fresh, sequent: { consequent } }, hypothesis) =>
+              plain(
+                [
+                  ...fresh.map((assumption) => `[${print(assumption.term)}]`),
+                  print(consequent),
+                ].join(" … "),
+                hypothesis,
+              ),
           ),
   };
 }
@@ -286,31 +345,45 @@ function fitchPremises(
   premises: readonly RulePremise[],
   print: (term: Term) => string,
 ): readonly RuleShapePremise[] {
-  const boxes = new Map<string, string[]>();
-  const slots: { readonly lines: string[]; readonly subproof: boolean }[] =
-    [];
+  interface Slot {
+    readonly hypotheses: number[];
+    readonly lines: string[];
+    readonly subproof: boolean;
+  }
+  const boxes = new Map<string, Slot>();
+  const slots: Slot[] = [];
 
-  for (const { fresh, sequent } of premises) {
+  for (const [hypothesis, { fresh, sequent }] of premises.entries()) {
     const [assumption] = fresh;
     const consequent = print(sequent.consequent);
 
     if (assumption === undefined) {
-      slots.push({ lines: [consequent], subproof: false });
+      slots.push({
+        hypotheses: [hypothesis],
+        lines: [consequent],
+        subproof: false,
+      });
       continue;
     }
 
     const box = boxes.get(assumption.key);
 
     if (box === undefined) {
-      const opened = [print(assumption.term), consequent];
+      const opened: Slot = {
+        hypotheses: [hypothesis],
+        lines: [print(assumption.term), consequent],
+        subproof: true,
+      };
       boxes.set(assumption.key, opened);
-      slots.push({ lines: opened, subproof: true });
+      slots.push(opened);
     } else {
-      box.push(consequent);
+      box.hypotheses.push(hypothesis);
+      box.lines.push(consequent);
     }
   }
 
-  return slots.map(({ lines, subproof }) => ({
+  return slots.map(({ hypotheses, lines, subproof }) => ({
+    hypotheses,
     subproof,
     text: lines.join(" … "),
   }));

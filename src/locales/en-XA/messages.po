@@ -139,6 +139,10 @@ msgstr ""
 msgid "“{word}” is not a shape or size this world knows."
 msgstr ""
 
+#: src/worker/exercise-kit/proof/engine-strings.ts
+msgid "(does not match)"
+msgstr ""
+
 #: src/worker/web/assignment-detail.tsx
 msgid "{answered} of {questions} answered"
 msgstr ""

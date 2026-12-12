@@ -57,3 +57,12 @@
 .rule-shape-therefore {
   color: color-mix(in srgb, currentColor 72%, transparent);
 }
+/* The part the match broke at (#407): the line's own squiggle, and a full
+   border, so the mark is not colour alone. Its "(does not match)" follows
+   it, visually hidden, for a reader of the text. */
+.rule-shape-premise.is-mismatch,
+.rule-shape-conclusion.is-mismatch {
+  border-color: currentColor;
+  text-decoration: underline wavy var(--_incorrect);
+  text-decoration-skip-ink: none;
+}

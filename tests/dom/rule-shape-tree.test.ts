@@ -19,7 +19,8 @@ import { treeExercise, treeRootField, treeRootRule } from "./tree-widget";
  * The compiler is mocked to reject any proof citing →E the way the engine
  * does, naming the axiom it could not match — and to warn on the same line,
  * as an admitted `sorry!` would where the exercise allows it, so the line has
- * a problem on each field.
+ * a problem on each field. Its note says the match broke at →E's second
+ * premise, as the engine's does by kind (#407), so that box is marked.
  */
 
 const MESSAGE =
@@ -40,6 +41,7 @@ await mockProofCompiler((mm0: string, proof: string) => {
       {
         error: "UnifyMismatch",
         message: `${MESSAGE}\nrule: imp_elim`,
+        notes: [{ kind: "premise_hypothesis_mismatch", number: 2 }],
         rule: "imp_elim",
         severity: "error",
         ...span,
@@ -65,6 +67,7 @@ const TREE = [
 
 const SHAPE = ruleShapeText(
   ruleShapeReader(MAGNUS_THEORY_SOURCE, "sequent")("imp_elim") ?? [],
+  { at: 1, note: "(does not match)", rule: "imp_elim" },
 );
 
 /** Rest the mouse on `field`, and the popup it floats. */
@@ -109,6 +112,11 @@ describe("a rule's shape in the tree editor", () => {
     expect(line?.hidden).toBe(false);
     const boxes = line?.querySelectorAll(".rule-shape-premise") ?? [];
     expect(boxes.length).toBeGreaterThan(0);
+    // The box the match broke at, and only that one.
+    expect(
+      Array.from(boxes, (box) => box.classList.contains("is-mismatch")),
+    ).toEqual([false, true]);
+    expect(line?.querySelectorAll(".is-mismatch").length).toBe(1);
     // A copy, not the note itself: its ids stay with the original.
     expect(line?.querySelector("[id]")).toBeNull();
 

@@ -1,6 +1,8 @@
 import {
+  mismatchedPart,
   type RuleShape,
   ruleShapeText,
+  type ShapeMismatch,
 } from "../../worker/exercise-kit/proof/rule-shape";
 import styles from "./rule-shape.css" with { type: "text" };
 
@@ -16,6 +18,9 @@ import styles from "./rule-shape.css" with { type: "text" };
  * islands share it. Read as text — the hidden note a tree line is described
  * by, what F8 says, a copy — it is {@link problemText}: the separators the
  * boxes stand in for are in the drawing too, visually hidden.
+ *
+ * Where the engine says which part of the rule the match broke at (#407),
+ * that box is marked, and its note follows it in the text.
  */
 
 export const RULE_SHAPE_STYLES = styles;
@@ -26,6 +31,9 @@ export interface ProblemText {
    *  does not read as a typo: its text, and where it starts in `message`. */
   readonly name?: { readonly at: number; readonly text: string };
   readonly shape: RuleShape | null;
+  /** The part of `shape` the match broke at, and what a reader of the text
+   *  meets after it, since the mark is drawn: "(does not match)". */
+  readonly mismatch?: ShapeMismatch;
 }
 
 /** Each tree or Prawitz node's problems, by node id, in the order said. */
@@ -40,7 +48,7 @@ export function plainProblem(message: string): ProblemText {
 export function problemText(problem: ProblemText): string {
   return problem.shape === null
     ? problem.message
-    : `${problem.message}\n${ruleShapeText(problem.shape)}`;
+    : `${problem.message}\n${ruleShapeText(problem.shape, problem.mismatch)}`;
 }
 
 /** Several problems on one place as text, a line apart. */
@@ -61,7 +69,7 @@ export function problemNodes(problem: ProblemText): Node[] {
   const message = messageNodes(problem);
   return problem.shape === null
     ? message
-    : [...message, ruleShapeElement(problem.shape)];
+    : [...message, ruleShapeElement(problem.shape, problem.mismatch)];
 }
 
 function messageNodes({ message, name }: ProblemText): Node[] {
@@ -110,11 +118,31 @@ function separator(text: string): HTMLSpanElement {
   return span("visually-hidden", text);
 }
 
-function ruleShapeElement(shape: RuleShape): HTMLElement {
+/** A part of the shape, marked where the match broke. */
+function part(
+  className: string,
+  text: string,
+  mismatch: ShapeMismatch | undefined,
+  here: boolean,
+): HTMLElement[] {
+  if (!here || mismatch === undefined) {
+    return [span(className, text)];
+  }
+  return [
+    span(`${className} is-mismatch`, text),
+    separator(` ${mismatch.note}`),
+  ];
+}
+
+function ruleShapeElement(
+  shape: RuleShape,
+  mismatch: ShapeMismatch | undefined,
+): HTMLElement {
   const drawn = document.createElement("span");
   drawn.className = "rule-shape";
 
   for (const line of shape) {
+    const at = mismatchedPart(line, mismatch);
     const row = document.createElement("span");
     row.className = "rule-shape-line";
     // The newline its text starts with: the shape stands under its message,
@@ -122,16 +150,18 @@ function ruleShapeElement(shape: RuleShape): HTMLElement {
     row.append(separator("\n"), span("rule-shape-label", line.label));
     row.append(separator(": "));
 
-    for (const [at, premise] of line.premises.entries()) {
-      if (at > 0) {
+    for (const [index, premise] of line.premises.entries()) {
+      if (index > 0) {
         row.append(separator(", "));
       }
       row.append(
-        span(
+        ...part(
           premise.subproof
             ? "rule-shape-premise is-subproof"
             : "rule-shape-premise",
           premise.text,
+          mismatch,
+          at === index,
         ),
       );
     }
@@ -143,7 +173,14 @@ function ruleShapeElement(shape: RuleShape): HTMLElement {
         separator(" "),
       );
     }
-    row.append(span("rule-shape-conclusion", line.conclusion));
+    row.append(
+      ...part(
+        "rule-shape-conclusion",
+        line.conclusion,
+        mismatch,
+        at === "conclusion",
+      ),
+    );
     drawn.append(row);
   }
 

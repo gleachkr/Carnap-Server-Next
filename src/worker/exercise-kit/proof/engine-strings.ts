@@ -93,6 +93,12 @@ export function buildProofEngineStrings(i18n: Translator) {
       placeholders("rule"),
     ),
     /**
+     * Visually hidden after the part of a rule's drawn shape where the line
+     * stopped matching the rule (#407), which is marked; read aloud with the
+     * shape, and in a copy of it.
+     */
+    "(does not match)": i18n.t("(does not match)"),
+    /**
      * A rule's condition on a name broken: ∀I's eigenvariable occurs in an
      * assumption the line depends on, say. `{name}` is the name, drawn in
      * code type.

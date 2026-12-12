@@ -254,7 +254,24 @@ export abstract class ProofExerciseElement<
         : null;
     const rule =
       problem.rule === undefined ? undefined : this.ruleNames(problem.rule);
-    const said = (message: string): ProblemText => ({ message, shape });
+    // Which box the match broke at (#407), marked in the shape.
+    const mismatch =
+      shape !== null &&
+      problem.rule !== undefined &&
+      problem.clash !== undefined
+        ? {
+            mismatch: {
+              at: problem.clash,
+              note: this.t("(does not match)"),
+              rule: problem.rule,
+            },
+          }
+        : {};
+    const said = (message: string): ProblemText => ({
+      message,
+      shape,
+      ...mismatch,
+    });
 
     switch (problem.error) {
       case "RefCountMismatch":
@@ -283,6 +300,7 @@ export abstract class ProofExerciseElement<
             message: `${before}${problem.name}${after}`,
             name: { at: before.length, text: problem.name },
             shape,
+            ...mismatch,
           };
         }
         break;

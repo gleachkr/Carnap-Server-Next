@@ -1,4 +1,5 @@
 import type { CompileResult, LoadedCompiler } from "@aufbau/compiler";
+import type { RuleClash } from "../worker/exercise-kit/proof/rule-shape";
 
 /**
  * The one Aufbau compiler a page gets, and the one place its language is chosen.
@@ -91,6 +92,10 @@ export interface CompileDiagnostic {
    *  breaks (`DepViolation`). The engine's own name for it, the axiom, not
    *  the alias the student wrote. */
   readonly rule?: string;
+  /** Where the match against `rule` broke, on a line it does not fit: the
+   *  rule's conclusion, or its hypothesis at this 0-based position (see
+   *  `clashOf`). */
+  readonly clash?: RuleClash;
   /** The name a rule's restriction is about (`DepViolation`, or
    *  `AlphaRewriteSearchFailed` where the rule may rename): ∀I's
    *  eigenvariable, say, which occurs where the rule forbids it. The engine's
@@ -292,6 +297,43 @@ function restrictedName(detail: unknown): { readonly name?: string } {
   return typeof name === "string" ? { name } : {};
 }
 
+/**
+ * Where the engine says a failed match broke, as a field to spread, or
+ * nothing. It says so in a note's kind, which is data, not in the note's
+ * prose: `premise_hypothesis_mismatch` with the hypothesis's 1-based
+ * `number`, or `conclusion_replay_mismatch`. The match runs through the
+ * premises in order and then the conclusion, so this is where the clash
+ * showed given what the parts before it fixed — not always the part the
+ * student got wrong. A cited `∧I` whose first premise is wrong but has the
+ * form the rule wants breaks at the conclusion.
+ */
+function clashOf(notes: unknown): { readonly clash?: RuleClash } {
+  if (!Array.isArray(notes)) {
+    return {};
+  }
+  for (const note of notes) {
+    if (typeof note !== "object" || note === null) {
+      continue;
+    }
+    const { kind, number } = note as {
+      readonly kind?: unknown;
+      readonly number?: unknown;
+    };
+    if (kind === "conclusion_replay_mismatch") {
+      return { clash: "conclusion" };
+    }
+    if (
+      kind === "premise_hypothesis_mismatch" &&
+      typeof number === "number" &&
+      Number.isInteger(number) &&
+      number >= 1
+    ) {
+      return { clash: number - 1 };
+    }
+  }
+  return {};
+}
+
 /** The undeclared token an `unknown_math_token` detail names, as a field to
  *  spread, or nothing. */
 function unknownToken(detail: unknown): { readonly token?: string } {
@@ -324,6 +366,7 @@ export function readCompileResult(
         readonly error?: unknown;
         readonly lineLabel?: unknown;
         readonly message?: unknown;
+        readonly notes?: unknown;
         readonly rule?: unknown;
         readonly severity?: unknown;
         readonly spanEnd?: unknown;
@@ -358,6 +401,9 @@ export function readCompileResult(
           DEPENDENCY_VIOLATIONS.has(record.error)) &&
         typeof record.rule === "string"
           ? { rule: record.rule }
+          : {}),
+        ...(RULE_MISFITS.has(record.error) && typeof record.rule === "string"
+          ? clashOf(record.notes)
           : {}),
         severity,
         ...(typeof record.lineLabel === "string"

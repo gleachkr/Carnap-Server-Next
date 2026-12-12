@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  type RuleMismatch,
   type RuleNaming,
   type RuleShapeStyle,
   ruleShapeReader,
@@ -84,9 +85,9 @@ describe("ruleShapeReader", () => {
     const [line] =
       ruleShapeReader(FORALLX_THEORY_SOURCE, "fitch")("or_elim") ?? [];
     expect(line?.premises).toEqual([
-      { subproof: false, text: "ph ∨ ps" },
-      { subproof: true, text: "ph … ch" },
-      { subproof: true, text: "ps … ch" },
+      { hypotheses: [0], subproof: false, text: "ph ∨ ps" },
+      { hypotheses: [1], subproof: true, text: "ph … ch" },
+      { hypotheses: [2], subproof: true, text: "ps … ch" },
     ]);
   });
 
@@ -105,5 +106,69 @@ describe("ruleShapeReader", () => {
       null,
     );
     expect(shapeOf(null, "fitch", "or_elim")).toBe(null);
+  });
+});
+
+/**
+ * The part of the rule a line stopped matching at (#407), as the engine
+ * reports it: the conclusion, or a hypothesis by position. Its note follows
+ * that part in the text, as it follows the marked box in the drawing.
+ */
+describe("a rule's shape, marked where the match broke", () => {
+  const marked = (
+    source: string,
+    style: RuleShapeStyle,
+    rule: string,
+    mismatch: RuleMismatch,
+  ): string =>
+    ruleShapeText(ruleShapeReader(source, style)(rule) ?? [], {
+      ...mismatch,
+      note: "(here)",
+    });
+
+  test("a premise by its hypothesis, and the conclusion", () => {
+    expect(
+      marked(FORALLX_THEORY_SOURCE, "fitch", "or_elim", {
+        at: 2,
+        rule: "or_elim",
+      }),
+    ).toBe("∨E: ph ∨ ps, ph … ch, ps … ch (here) ∴ ch");
+    expect(
+      marked(FORALLX_THEORY_SOURCE, "prawitz", "or_elim", {
+        at: "conclusion",
+        rule: "or_elim",
+      }),
+    ).toBe("∨E: ph ∨ ps, [ph] … ch, [ps] … ch ∴ ch (here)");
+  });
+
+  test("a Fitch subproof is marked for any premise it supplies", () => {
+    for (const at of [0, 1]) {
+      expect(
+        marked(MAGNUS_THEORY_SOURCE, "fitch", "neg_intro", {
+          at,
+          rule: "neg_intro",
+        }),
+      ).toBe("¬I: ph … ps … ¬ps (here) ∴ ¬ph");
+    }
+  });
+
+  test("only the side of a @fallback pair the engine matched against", () => {
+    expect(
+      marked(FORALLX_THEORY_SOURCE, "sequent", "and_elim_r", {
+        at: "conclusion",
+        rule: "and_elim_r",
+      }),
+    ).toBe(
+      "∧E: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ph\n∧E: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ps (here)",
+    );
+  });
+
+  test("nothing marked for a position the rule does not have", () => {
+    expect(
+      marked(FORALLX_THEORY_SOURCE, "fitch", "or_elim", {
+        at: 5,
+        rule: "or_elim",
+      }),
+    ).toBe("∨E: ph ∨ ps, ph … ch, ps … ch ∴ ch");
   });
 });

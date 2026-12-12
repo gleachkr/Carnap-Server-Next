@@ -139,6 +139,10 @@ msgstr "“{value}” is not something “{field}” can contain."
 msgid "“{word}” is not a shape or size this world knows."
 msgstr "“{word}” is not a shape or size this world knows."
 
+#: src/worker/exercise-kit/proof/engine-strings.ts
+msgid "(does not match)"
+msgstr "(does not match)"
+
 #: src/worker/web/assignment-detail.tsx
 msgid "{answered} of {questions} answered"
 msgstr "{answered} of {questions} answered"
