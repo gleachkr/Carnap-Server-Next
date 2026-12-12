@@ -15,7 +15,8 @@ import { MAGNUS_THEORY_SOURCE } from "./helpers/magnus-theory";
  * The rule a proof line did not fit, printed from its own axiom in each
  * widget's idiom (gh #36): sequents for the tree and linear widgets, a
  * subproof for Fitch, a discharge for Prawitz. The metavariables are the
- * axiom's binder names until a theory can say how to print them. Read here
+ * letters the theory's `@syntax metavariables` give their sorts — Calgary's
+ * 𝒜, Γ, 𝒸 — and otherwise the axiom's binder names (Magnus). Read here
  * as text, which is how F8 says it; how it is drawn is the widgets' (the
  * Fitch DOM test).
  */
@@ -33,20 +34,20 @@ const shapeOf = (
 describe("ruleShapeReader", () => {
   test("gh #36: ∨E shows both subproofs ending in the conclusion", () => {
     expect(shapeOf(FORALLX_THEORY_SOURCE, "fitch", "or_elim")).toBe(
-      "∨E: ph ∨ ps, ph … ch, ps … ch ∴ ch",
+      "∨E: 𝒜 ∨ ℬ, 𝒜 … 𝒞, ℬ … 𝒞 ∴ 𝒞",
     );
     expect(shapeOf(FORALLX_THEORY_SOURCE, "prawitz", "or_elim")).toBe(
-      "∨E: ph ∨ ps, [ph] … ch, [ps] … ch ∴ ch",
+      "∨E: 𝒜 ∨ ℬ, [𝒜] … 𝒞, [ℬ] … 𝒞 ∴ 𝒞",
     );
     expect(shapeOf(FORALLX_THEORY_SOURCE, "sequent", "or_elim")).toBe(
-      "∨E: ga ⊢ ph ∨ ps, de; ph ⊢ ch, si; ps ⊢ ch ∴ ga; de; si; ta ⊢ ch",
+      "∨E: Γ ⊢ 𝒜 ∨ ℬ, Δ; 𝒜 ⊢ 𝒞, Σ; ℬ ⊢ 𝒞 ∴ Γ; Δ; Σ; Π ⊢ 𝒞",
     );
   });
 
   test("a @fallback pair shows both sides, in declaration order", () => {
     // The engine reports the axiom carrying the alias and the fallback.
     expect(shapeOf(FORALLX_THEORY_SOURCE, "fitch", "and_elim_r")).toBe(
-      "∧E: ph ∧ ps ∴ ph\n∧E: ph ∧ ps ∴ ps",
+      "∧E: 𝒜 ∧ ℬ ∴ 𝒜\n∧E: 𝒜 ∧ ℬ ∴ ℬ",
     );
   });
 
@@ -82,11 +83,42 @@ describe("ruleShapeReader", () => {
     expect(unnamed).toEqual([]);
   });
 
+  test("each binder takes its sort's next letter, in the order the rule meets them", () => {
+    // Two sorts sharing letters: a letter the rule has used is skipped, and a
+    // binder past the end of its list keeps its own name.
+    // Calgary's contexts given a short list that shares 𝒜 with its sentences.
+    const source = FORALLX_THEORY_SOURCE.replace(
+      "--| @syntax metavariables $ Γ Δ Σ Π $",
+      "--| @syntax metavariables $ 𝒜 Γ $",
+    ).replace("Γ Δ Σ Π 𝑐 𝑑 𝑒 $", "Γ 𝑐 𝑑 𝑒 $");
+    expect(source).not.toBe(FORALLX_THEORY_SOURCE);
+    expect(shapeOf(source, "sequent", "or_elim")).toBe(
+      "∨E: 𝒜 ⊢ ℬ ∨ 𝒞, Γ; ℬ ⊢ 𝒟, si; 𝒞 ⊢ 𝒟 ∴ 𝒜; Γ; si; ta ⊢ 𝒟",
+    );
+  });
+
+  test("a {x: s} binder takes its sort's bound letters, a (t: s) binder its regular ones", () => {
+    // ∀I's eigen-name `{a: name}` binds and its `(ph: wff x)` does not;
+    // each sort given two lists shows which list each binder drew from.
+    const source = FORALLX_THEORY_SOURCE.replace(
+      "--| @syntax metavariables $ 𝑐 𝑑 𝑒 $\nsort name;",
+      "--| @syntax metavariables $ 𝑒 $ $ 𝑐 𝑑 $\nsort name;",
+    ).replace(
+      "--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ $",
+      "--| @syntax metavariables $ 𝒳 $ $ 𝒜 ℬ 𝒞 𝒟 ℰ $",
+    );
+    expect(source).not.toContain("$ 𝑐 𝑑 𝑒 $\nsort name;");
+    expect(source).toContain("$ 𝒳 $ $ 𝒜");
+    expect(shapeOf(source, "sequent", "all_intro")).toBe(
+      "∀I: Γ ⊢ {𝑥/𝑒}𝒜 ∴ Γ; Δ ⊢ ∀𝑥𝒜",
+    );
+  });
+
   test("a linear proof names each axiom as it cites it", () => {
     expect(
       shapeOf(FORALLX_THEORY_SOURCE, "sequent", "and_elim_r", "axiom"),
     ).toBe(
-      "and_elim_l: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ph\nand_elim_r: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ps",
+      "and_elim_l: Γ ⊢ 𝒜 ∧ ℬ ∴ Γ; Δ ⊢ 𝒜\nand_elim_r: Γ ⊢ 𝒜 ∧ ℬ ∴ Γ; Δ ⊢ ℬ",
     );
   });
 
@@ -105,15 +137,15 @@ describe("ruleShapeReader", () => {
     const [line] =
       ruleShapeReader(FORALLX_THEORY_SOURCE, "fitch")("or_elim") ?? [];
     expect(line?.premises).toEqual([
-      { hypotheses: [0], subproof: false, text: "ph ∨ ps" },
-      { hypotheses: [1], subproof: true, text: "ph … ch" },
-      { hypotheses: [2], subproof: true, text: "ps … ch" },
+      { hypotheses: [0], subproof: false, text: "𝒜 ∨ ℬ" },
+      { hypotheses: [1], subproof: true, text: "𝒜 … 𝒞" },
+      { hypotheses: [2], subproof: true, text: "ℬ … 𝒞" },
     ]);
   });
 
   test("a rule with no premises is its conclusion alone", () => {
     expect(shapeOf(FORALLX_THEORY_SOURCE, "fitch", "eq_intro_nd")).toBe(
-      "=I: te = te",
+      "=I: 𝑐 = 𝑐",
     );
   });
 
@@ -152,13 +184,13 @@ describe("a rule's shape, marked where the match broke", () => {
         at: 2,
         rule: "or_elim",
       }),
-    ).toBe("∨E: ph ∨ ps, ph … ch, ps … ch (here) ∴ ch");
+    ).toBe("∨E: 𝒜 ∨ ℬ, 𝒜 … 𝒞, ℬ … 𝒞 (here) ∴ 𝒞");
     expect(
       marked(FORALLX_THEORY_SOURCE, "prawitz", "or_elim", {
         at: "conclusion",
         rule: "or_elim",
       }),
-    ).toBe("∨E: ph ∨ ps, [ph] … ch, [ps] … ch ∴ ch (here)");
+    ).toBe("∨E: 𝒜 ∨ ℬ, [𝒜] … 𝒞, [ℬ] … 𝒞 ∴ 𝒞 (here)");
   });
 
   test("a Fitch subproof is marked for any premise it supplies", () => {
@@ -178,9 +210,7 @@ describe("a rule's shape, marked where the match broke", () => {
         at: "conclusion",
         rule: "and_elim_r",
       }),
-    ).toBe(
-      "∧E: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ph\n∧E: ga ⊢ ph ∧ ps ∴ ga; de ⊢ ps (here)",
-    );
+    ).toBe("∧E: Γ ⊢ 𝒜 ∧ ℬ ∴ Γ; Δ ⊢ 𝒜\n∧E: Γ ⊢ 𝒜 ∧ ℬ ∴ Γ; Δ ⊢ ℬ (here)");
   });
 
   test("nothing marked for a position the rule does not have", () => {
@@ -189,6 +219,6 @@ describe("a rule's shape, marked where the match broke", () => {
         at: 5,
         rule: "or_elim",
       }),
-    ).toBe("∨E: ph ∨ ps, ph … ch, ps … ch ∴ ch");
+    ).toBe("∨E: 𝒜 ∨ ℬ, 𝒜 … 𝒞, ℬ … 𝒞 ∴ 𝒞");
   });
 });

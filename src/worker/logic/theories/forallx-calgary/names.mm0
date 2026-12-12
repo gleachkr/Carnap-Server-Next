@@ -7,7 +7,14 @@
 -- imports `language.mm0` after. A letter here cannot also be a function
 -- letter: the engine refuses a `@vars` token that is also a declared term.
 --| @syntax delimiter $ a b c d e s t u v w x y z $
+-- A rule shown to a student writes its variables and names 𝑥 and 𝑐
+-- (`@syntax metavariables`): the book's 𝓍 and 𝒸, in math italic, which
+-- reads at a lowercase letter's size where script does not. Delimiters, like
+-- the letters, so a shown rule sets them tight.
+--| @syntax delimiter $ 𝑥 𝑦 𝑧 𝑐 𝑑 𝑒 $
 --| @vars s t u v w x y z
+--| @syntax metavariables $ 𝑥 𝑦 𝑧 $
 sort var;
 --| @vars a b c d e
+--| @syntax metavariables $ 𝑐 𝑑 𝑒 $
 sort name;

@@ -2233,6 +2233,35 @@ reported on its line as "There is no rule called …", by the name as typed,
 and nothing is compiled until it is fixed. A starter that cites one saves
 with a warning.
 
+When a line does not fit the rule it cites, the editors show that rule
+under the message, from its axiom. `@syntax metavariables` on a sort says
+what letters the rule's binders of that sort print as there, since a
+binder's own name is ASCII (`ph`, `ga`):
+
+```mm0
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ $
+provable sort wff;
+--| @syntax metavariables $ Γ Δ Σ Π $
+sort ctx;
+```
+
+Calgary's `∨E` then reads `𝒜 ∨ ℬ, 𝒜 … 𝒞, ℬ … 𝒞 ∴ 𝒞`. Each binder takes
+its sort's next letter, in the order the shown rule meets them; two sorts
+may share letters, since a letter the rule already uses is skipped. A sort
+without the annotation, or a binder past the end of the list, prints as
+the axiom names it.
+
+A second list, as in `$ 𝑥 𝑦 𝑧 $ $ 𝑡 𝑢 𝑣 $`, splits a sort's letters by
+binder kind: the first for the rule's bound `{x: obj}` binders, the second
+for its regular `(t: obj)` ones. A theory with one sort for variables and
+terms needs this to show `∀𝑥 𝒜 ∴ {𝑥 / 𝑡}𝒜` rather than drawing both from
+one list. The printer spaces a metavariable off its neighbours unless a
+delimiter separates them, so list the letters in a `@syntax delimiter`
+too, as a theory does its one-letter names, for `∀𝑥𝒜` and `{𝑥/𝑐}𝒜`
+rather than `∀𝑥 𝒜` and `{𝑥 / 𝑐}𝒜`. Forallx Calgary declares the book's letters, with 𝓍 and 𝒸
+written in math italic (𝑥, 𝑐) to read at a lowercase letter's size; the
+other built-ins do not yet.
+
 The shaped proof interfaces also read structural roles from the theory:
 
 - `assumption`: the axiom that introduces an assumption.

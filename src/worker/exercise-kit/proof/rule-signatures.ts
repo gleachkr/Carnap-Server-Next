@@ -63,6 +63,8 @@ export interface RulePremise {
 }
 
 export interface RuleSignature {
+  /** The rule's `{x: s}` binders, by name; the rest are `(t: s)`. */
+  readonly boundBinders: ReadonlySet<string>;
   readonly conclusion: RuleSequent;
   readonly name: string;
   /** In the order the rule states them, which is the order a proof cites. */
@@ -207,7 +209,11 @@ function readSignature(
     premises.push({ fresh, sequent });
   }
 
-  return { conclusion, name: statement.name, premises };
+  const boundBinders = new Set(
+    statement.binders.filter(({ binds }) => binds).map(({ name }) => name),
+  );
+
+  return { boundBinders, conclusion, name: statement.name, premises };
 }
 
 /**

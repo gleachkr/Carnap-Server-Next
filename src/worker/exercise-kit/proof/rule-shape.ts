@@ -26,8 +26,11 @@
  * A Fitch subproof opens one assumption, so a premise opening more is shown
  * as sequents instead.
  *
- * The metavariables are the axiom's own binder names (`ph`, `ga`). A theory
- * cannot yet say how to print them; a textbook's 𝒜 and ℬ would need it to.
+ * The metavariables print as the theory's `@syntax metavariables` say for
+ * their sort (forallx's 𝒜, ℬ, Γ), each binder taking its sort's next letter
+ * in the order the rule meets them, and a letter the rule already uses is
+ * skipped, so two sorts may share letters. A sort with none, or a binder past
+ * the end of its list, prints as the axiom names it (`ph`, `ga`).
  *
  * A rule paired with another by `@fallback` — ∧E, whose two sides are two
  * axioms — is shown as both, one line each, in declaration order. Each line is
@@ -277,22 +280,71 @@ function pairAlias(
   return undefined;
 }
 
+/**
+ * The rule's binders renamed to their sorts' `@syntax metavariables`, as a
+ * term rewrite. The letters go out in the order the rule's premises and
+ * conclusion meet the binders, left to right, each from its sort's list for
+ * its kind of binder (`{x: s}` bound, `(t: s)` regular), skipping a letter
+ * this rule has already given out.
+ */
+function metavariableNamer(
+  language: SurfaceLanguage,
+  signature: RuleSignature,
+): (term: Term) => Term {
+  const { spec } = language;
+  const names = new Map<string, string>();
+  const used = new Set<string>();
+  const meet = (term: Term): void => {
+    if (term.kind === "app") {
+      term.args.forEach(meet);
+      return;
+    }
+    if (term.kind !== "variable" || names.has(term.name)) {
+      return;
+    }
+    const letters = spec.sorts.get(term.sort)?.metavariables;
+    const letter = (
+      signature.boundBinders.has(term.name)
+        ? letters?.bound
+        : letters?.regular
+    )?.find((one) => !used.has(one));
+    names.set(term.name, letter ?? term.name);
+    used.add(letter ?? term.name);
+  };
+
+  for (const { sequent } of signature.premises) {
+    meet(sequent.term);
+  }
+  meet(signature.conclusion.term);
+
+  const rename = (term: Term): Term => {
+    if (term.kind === "app") {
+      return { ...term, args: term.args.map(rename) };
+    }
+    return term.kind === "variable"
+      ? { ...term, name: names.get(term.name) ?? term.name }
+      : term;
+  };
+  return rename;
+}
+
 function shapeLine(
   signatures: RuleSignatures,
   signature: RuleSignature,
   style: RuleShapeStyle,
 ): Omit<RuleShapeLine, "label" | "rule"> {
   const { language } = signatures;
+  const named = metavariableNamer(language, signature);
   // Engine text can spell what display text cannot (an elided term); such a
   // term is shown as the axiom spells it.
   const orEngine =
     (display: (term: Term) => string) =>
     (term: Term): string => {
       try {
-        return display(term);
+        return display(named(term));
       } catch (error) {
         if (error instanceof UnprintableTermError) {
-          return printTerm(language, term, "engine");
+          return printTerm(language, named(term), "engine");
         }
         throw error;
       }

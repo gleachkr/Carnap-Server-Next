@@ -43,7 +43,7 @@
   "dependencies": {
     "@aufbau/compiler": "0.0.20",
     "@aufbau/lsp": "0.0.20",
-    "@aufbau/syntax": "0.0.7-canary.20261211T204132Z.35.g2d6e75d8ae5a",
+    "@aufbau/syntax": "0.0.7-canary.20261212T144720Z.36.gc09d2009916b",
     "@aufbau/verifier": "0.0.20",
     "@codemirror/commands": "^6.10.4",
     "@codemirror/language": "^6.12.4",

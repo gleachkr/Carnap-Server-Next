@@ -39,7 +39,10 @@
   background: color-mix(in srgb, currentColor 6%, transparent);
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 0.2rem;
-  font-family: var(--_mono-font);
+  /* A theory's metavariables (𝒜, 𝑥) from the platform's math font, which
+     only those characters reach (web/math-font.ts), so they look the same
+     in every browser; the rest is the formulas' own face. */
+  font-family: "STIX Two Math Letters", var(--_mono-font);
   font-size: 0.95em;
   overflow-wrap: anywhere;
   padding: 0.05rem 0.4rem;

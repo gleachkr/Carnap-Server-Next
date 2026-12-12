@@ -34,17 +34,27 @@
 -- `A; B ⊢ C`. The comma stays two-sided, so arguments print tight, `R(a,b)`.
 delimiter $ ( ) [ ] , { } $ $ ( ) [ ] , { } ; $;
 
+-- The metavariables are the letters a rule shown to a student writes for its
+-- binders: the book's 𝒜 and ℬ for sentences, Γ for what a line depends on,
+-- and 𝑐 for a term, as its ∀E instantiates "any name 𝒸" (in math italic,
+-- which reads at a lowercase letter's size where script does not). They are
+-- delimiters too, though nothing reads them, so a shown rule sets them tight:
+-- `∀𝑥𝒜` and `{𝑥/𝑐}𝒜`, not `∀𝑥 𝒜` and `{𝑥 / 𝑐}𝒜`.
+--| @syntax delimiter $ 𝒜 ℬ 𝒞 𝒟 ℰ Γ Δ Σ Π 𝑐 𝑑 𝑒 $
 -- `sentence` is uninterpreted metadata to @aufbau/syntax — it records which sort
 -- *this application* reads student input at, so the reader can name it instead
 -- of guessing from declaration order. See the note on `provable` in the header.
 --| @syntax role sentence
+--| @syntax metavariables $ 𝒜 ℬ 𝒞 𝒟 ℰ $
 provable sort wff;
+--| @syntax metavariables $ Γ Δ Σ Π $
 sort ctx;
 provable sort judgement;
 
 -- `individual` names the sort a model's domain interprets; `var` and `name`
 -- reach it by coercion, so a symbol over any of the three is first-order.
 --| @syntax role individual
+--| @syntax metavariables $ 𝑐 𝑑 𝑒 $
 sort tm;
 -- `argument-list` tells the model and translation readers that a symbol's
 -- single `seq` binder is a variadic argument list to flatten, not one
