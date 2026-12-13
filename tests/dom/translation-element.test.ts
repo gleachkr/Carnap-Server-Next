@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+import type { EquivalenceSearch } from "../../src/client/proof-search";
 import type { TranslationSubmission } from "../../src/worker/exercises/translation/types";
 import { dom } from "../helpers/dom";
 import {
@@ -22,12 +23,18 @@ import { mockProofCompiler } from "./proof-compiler-mock";
  * `tests/translation-engine.test.ts`.
  */
 
-let searchResult: (() => Promise<string | null>) | null = null;
-const findEquivalenceProof = mock(async () => {
+// A stub says what the search came to: a string is the proof it found, `null`
+// an exhausted search, and anything else is the outcome itself.
+let searchResult: (() => Promise<string | null | EquivalenceSearch>) | null =
+  null;
+const findEquivalenceProof = mock(async (): Promise<EquivalenceSearch> => {
   if (searchResult === null) {
     throw new Error("unexpected search");
   }
-  return searchResult();
+  const result = await searchResult();
+  return typeof result === "string"
+    ? { kind: "proof", text: result }
+    : (result ?? { kind: "refuted" });
 });
 
 mock.module("../../src/client/proof-search", () => ({
@@ -208,6 +215,22 @@ describe("checking", () => {
 
     expect(statusText(mounted)).toBe(
       "This translation is not equivalent to the intended answer.",
+    );
+    expect(answerOf(mounted)).toEqual({ text: "P\\/Q" });
+  });
+
+  test("a search a limit stopped reads as undecided, not as not equivalent", async () => {
+    searchResult = async () => ({ kind: "undecided" });
+    const mounted = mount(await translationExercise(PROP));
+
+    type(mounted, "P\\/Q");
+    pressEnter(mounted);
+    await until(
+      () => markState(mounted) === "idle" && statusText(mounted) !== "",
+    );
+
+    expect(statusText(mounted)).toBe(
+      "The checker couldn't decide whether this translation is equivalent to the intended answer.",
     );
     expect(answerOf(mounted)).toEqual({ text: "P\\/Q" });
   });

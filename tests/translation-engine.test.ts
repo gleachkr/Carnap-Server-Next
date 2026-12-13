@@ -30,6 +30,13 @@ import {
   firstOrderLanguageFor,
   parseFormula,
 } from "../src/worker/exercise-kit/formula";
+import {
+  applyEdits,
+  type LspCodeAction,
+  type LspDiagnostic,
+  proofEdits,
+  searchExhausted,
+} from "../src/worker/exercise-kit/proof/lsp-edits";
 import { TRANSLATION_EXERCISE } from "../src/worker/exercises/translation";
 import { buildEquivalenceCheck } from "../src/worker/exercises/translation/logic/mm0";
 import {
@@ -53,15 +60,32 @@ let documentVersion = 0;
 const MM0_URI = "file:///translation-battery/current.mm0";
 const AUF_URI = "file:///translation-battery/current.auf";
 
+/** The diagnostics last published for the proof document: where the server
+ * says how a search ended. */
+let proofDiagnostics: readonly LspDiagnostic[] = [];
+
+function lspProcess(message: object): unknown[] {
+  const out = lsp
+    .process({ jsonrpc: "2.0", ...message })
+    .map((reply) =>
+      typeof reply === "string" ? (JSON.parse(reply) as unknown) : reply,
+    );
+  for (const reply of out) {
+    const params = (
+      reply as {
+        params?: { uri?: string; diagnostics?: readonly LspDiagnostic[] };
+      }
+    ).params;
+    if (params?.uri === AUF_URI && params.diagnostics !== undefined) {
+      proofDiagnostics = params.diagnostics;
+    }
+  }
+  return out;
+}
+
 function lspRequest(method: string, params: unknown): unknown {
   requestId += 1;
-  const out = lsp
-    .process({ id: requestId, jsonrpc: "2.0", method, params })
-    .map((message) =>
-      typeof message === "string"
-        ? (JSON.parse(message) as unknown)
-        : message,
-    );
+  const out = lspProcess({ id: requestId, method, params });
   const response = out.find(
     (message) =>
       typeof message === "object" &&
@@ -77,10 +101,9 @@ function lspRequest(method: string, params: unknown): unknown {
 function syncDocument(uri: string, languageId: string, text: string): void {
   documentVersion += 1;
   const opened = documentVersion > 2;
-  lsp.process(
+  lspProcess(
     opened
       ? {
-          jsonrpc: "2.0",
           method: "textDocument/didChange",
           params: {
             contentChanges: [{ text }],
@@ -88,46 +111,12 @@ function syncDocument(uri: string, languageId: string, text: string): void {
           },
         }
       : {
-          jsonrpc: "2.0",
           method: "textDocument/didOpen",
           params: {
             textDocument: { languageId, text, uri, version: 1 },
           },
         },
   );
-}
-
-interface LspTextEdit {
-  readonly newText: string;
-  readonly range: {
-    readonly start: { readonly line: number; readonly character: number };
-    readonly end: { readonly line: number; readonly character: number };
-  };
-}
-
-function applyEdits(text: string, edits: readonly LspTextEdit[]): string {
-  let lines = text.split("\n");
-  const sorted = [...edits].sort(
-    (a, b) =>
-      b.range.start.line - a.range.start.line ||
-      b.range.start.character - a.range.start.character,
-  );
-  for (const edit of sorted) {
-    const { start, end } = edit.range;
-    const startLine = lines[start.line] ?? "";
-    const endLine = lines[end.line] ?? "";
-    const before =
-      lines.slice(0, start.line).join("\n") +
-      (start.line > 0 ? "\n" : "") +
-      startLine.slice(0, start.character);
-    const after =
-      endLine.slice(end.character) +
-      (end.line < lines.length - 1
-        ? `\n${lines.slice(end.line + 1).join("\n")}`
-        : "");
-    lines = (before + edit.newText + after).split("\n");
-  }
-  return lines.join("\n");
 }
 
 /** The forallx spec, resolved once — a language is tables, not data. */
@@ -165,21 +154,9 @@ function findCertificate(
     context: { diagnostics: [] },
     range: { end: sources.placeholder, start: sources.placeholder },
     textDocument: { uri: AUF_URI },
-  }) as
-    | readonly { edit?: { changes?: Record<string, LspTextEdit[]> } }[]
-    | null
-    | undefined;
+  }) as readonly LspCodeAction[] | null | undefined;
 
-  // A miss cut short by a search limit offers a "Retry with …" action, whose
-  // edit is the placeholder again with larger limits — not a proof.
-  const edits = (actions ?? []).flatMap((action) => {
-    const changes = action.edit?.changes
-      ? Object.values(action.edit.changes).flat()
-      : [];
-    return changes.some((edit) => edit.newText.includes("auto?"))
-      ? []
-      : changes;
-  });
+  const edits = proofEdits(actions ?? [], "auto?");
   if (edits.length === 0) {
     return null;
   }
@@ -217,6 +194,26 @@ function checkEquivalent(
   solutionSource: string,
 ): boolean {
   return checkEquivalentFormulas(parse(studentSource), parse(solutionSource));
+}
+
+/** What the widget says of a pair the search finds no proof for: `refuted`
+ * when the search ran out of alternatives, `undecided` when a limit stopped
+ * it. A refusal the widget words as "not equivalent" has to be the first. */
+function refusal(
+  studentSource: string,
+  solutionSource: string,
+): "refuted" | "undecided" {
+  const student = parse(studentSource);
+  const solution = parse(solutionSource);
+
+  expect(findCertificate(student, solution)).toBeNull();
+
+  return searchExhausted(
+    proofDiagnostics,
+    buildEquivalenceCheck(student, solution).placeholder,
+  )
+    ? "refuted"
+    : "undecided";
 }
 
 describe("propositional equivalences the calculus must certify", () => {
@@ -361,7 +358,7 @@ describe("propositional non-equivalences the search must refuse", () => {
   ];
   for (const [name, left, right] of CASES) {
     test(name, () => {
-      expect(checkEquivalent(left, right)).toBe(false);
+      expect(refusal(left, right)).toBe("refuted");
     });
   }
 });
@@ -408,18 +405,33 @@ describe("first-order equivalences the calculus must certify", () => {
 });
 
 describe("first-order non-equivalences the search must refuse", () => {
-  const CASES: readonly [string, string, string][] = [
-    ["quantifier strength", "AxF(x)", "ExF(x)"],
-    ["quantifier order across kinds", "AxEyH(x,y)", "EyAxH(x,y)"],
-    ["identity is syntactic", "a=b/\\F(a)", "a=b/\\F(b)"],
-    ["distinct constants", "F(a)", "F(b)"],
-    ["crossed arguments", "F(a)/\\G(b)", "F(b)/\\G(a)"],
-    ["distribution that does not hold", "Ax(F(x)->G(x))", "AxF(x)->AxG(x)"],
-    ["identity is not a tautology", "a=a", "⊤"],
-  ];
-  for (const [name, left, right] of CASES) {
+  // Most are refuted outright. The quantifier swap is not: the search can
+  // instantiate its way down forever, and stops at its budget — which is why
+  // the widget says it could not decide rather than "not equivalent". A case
+  // moving from undecided to refuted is an improvement; the other way is not.
+  const CASES: readonly [string, string, string, "refuted" | "undecided"][] =
+    [
+      ["quantifier strength", "AxF(x)", "ExF(x)", "refuted"],
+      [
+        "quantifier order across kinds",
+        "AxEyH(x,y)",
+        "EyAxH(x,y)",
+        "undecided",
+      ],
+      ["identity is syntactic", "a=b/\\F(a)", "a=b/\\F(b)", "refuted"],
+      ["distinct constants", "F(a)", "F(b)", "refuted"],
+      ["crossed arguments", "F(a)/\\G(b)", "F(b)/\\G(a)", "refuted"],
+      [
+        "distribution that does not hold",
+        "Ax(F(x)->G(x))",
+        "AxF(x)->AxG(x)",
+        "refuted",
+      ],
+      ["identity is not a tautology", "a=a", "⊤", "refuted"],
+    ];
+  for (const [name, left, right, outcome] of CASES) {
     test(name, () => {
-      expect(checkEquivalent(left, right)).toBe(false);
+      expect(refusal(left, right)).toBe(outcome);
     });
   }
 });

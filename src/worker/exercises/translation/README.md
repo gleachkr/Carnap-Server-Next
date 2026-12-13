@@ -60,11 +60,23 @@ Keep emitted goal binders (`v*`) separate from the `@vars` pool (`k*`). If
 a pool token is already a goal binder, search uses that binder instead of a
 fresh dummy. Dependency checks can then reject every attempted witness.
 
-Search is bounded. Failure to find a proof does not establish
-non-equivalence; even a valid answer can exceed the budget and receive no
-credit. Include intended answer forms as additional solutions when needed.
-`tests/translation-engine.test.ts` checks textbook equivalences and rejects
-adversarial non-equivalences. Run it after calculus or emission changes.
+Search is bounded, and a search that finds nothing ends one of two ways.
+The engine says which in the `search-status` diagnostic it publishes on the
+placeholder (Aufbau 0.0.21): an exhaustive miss ran out of alternatives, and
+since the calculus is complete and every rule is usable backward, that
+shows the answer is not equivalent; a miss that hit a limit (depth, budget,
+nesting, memory) shows nothing either way. The widget says "not equivalent"
+only when every solution's search was exhaustive, and otherwise that the
+checker couldn't decide. Most wrong answers are refuted in milliseconds; a
+first-order one such as `AxEyH(x,y)` against `EyAxH(x,y)` runs to the budget,
+a few seconds, and comes back undecided.
+
+An undecided answer gets no credit even if it is right: the server never
+searches, and without a certificate it cannot accept the answer. Include
+intended answer forms as additional solutions when needed.
+`tests/translation-engine.test.ts` checks textbook equivalences, and pins
+for each adversarial non-equivalence whether the search refutes it or gives
+up. Run it after calculus or emission changes.
 
 ## Authoring
 

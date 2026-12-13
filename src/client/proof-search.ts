@@ -2,10 +2,12 @@ import type { WorkerLspServer } from "@aufbau/lsp";
 import {
   applyEdits,
   type LspCodeAction,
+  type LspDiagnostic,
   type LspPosition,
   type LspTextEdit,
   placeholderFill,
   proofEdits,
+  searchExhausted,
 } from "../worker/exercise-kit/proof/lsp-edits";
 import type { EquivalenceCheckSources } from "../worker/exercises/translation/logic/mm0";
 import { proofCompilerLocale } from "./proof-compiler";
@@ -59,6 +61,9 @@ interface SearchSession {
    *  hardly ever changes, so a document is sent only when its text has:
    *  each send makes the server analyze it again. */
   readonly sent: Map<string, string>;
+  /** The diagnostics last published for each document, by URI: where the
+   *  server says how a search ended. */
+  readonly diagnostics: Map<string, readonly LspDiagnostic[]>;
 }
 
 let sessionPromise: Promise<SearchSession> | null = null;
@@ -101,6 +106,7 @@ async function loadSession(): Promise<SearchSession> {
     workerUrl: LSP_WORKER_URL,
   });
   const session: SearchSession = {
+    diagnostics: new Map(),
     nextRequestId: 0,
     nextVersion: 0,
     pending: new Map(),
@@ -121,10 +127,26 @@ async function loadSession(): Promise<SearchSession> {
     const response = parsed as {
       readonly id?: number;
       readonly error?: { readonly message?: string };
+      readonly method?: string;
+      readonly params?: {
+        readonly diagnostics?: readonly LspDiagnostic[];
+        readonly uri?: string;
+      };
       readonly result?: unknown;
     };
     if (response.id === undefined) {
-      return; // a notification (diagnostics); nothing here consumes them
+      // A notification. The server publishes a document's diagnostics before
+      // it answers the request that analyzed it, so they are in hand by the
+      // time the answer is.
+      const { params } = response;
+      if (
+        response.method === "textDocument/publishDiagnostics" &&
+        typeof params?.uri === "string" &&
+        Array.isArray(params.diagnostics)
+      ) {
+        session.diagnostics.set(params.uri, params.diagnostics);
+      }
+      return;
     }
     const handler = session.pending.get(response.id);
     if (handler === undefined) {
@@ -209,14 +231,20 @@ function syncDocuments(
   }
 }
 
-/** One search, at `at` in `auf`: the edits it offers, serialized on the
- *  page's one server. */
+/** What one search came to: the edits of a proof it found (none if it found
+ *  none), and whether it found none because there is none to find. */
+interface SearchResult {
+  readonly edits: LspTextEdit[];
+  readonly exhausted: boolean;
+}
+
+/** One search, at `at` in `auf`, serialized on the page's one server. */
 function search(
   mm0: string,
   auf: string,
   at: LspPosition,
   marker: string,
-): Promise<LspTextEdit[]> {
+): Promise<SearchResult> {
   const run = searchChain.then(async () => {
     const session = await loadProofSearch();
     syncDocuments(session, mm0, auf);
@@ -225,7 +253,10 @@ function search(
       range: { end: at, start: at },
       textDocument: { uri: AUF_URI },
     })) as readonly LspCodeAction[] | null | undefined;
-    return proofEdits(actions ?? [], marker);
+    return {
+      edits: proofEdits(actions ?? [], marker),
+      exhausted: searchExhausted(session.diagnostics.get(AUF_URI) ?? [], at),
+    };
   });
 
   // The chain must survive a failed run, or one hiccup wedges every later
@@ -247,28 +278,41 @@ export async function fillPlaceholder(
   auf: string,
   at: LspPosition,
 ): Promise<string | null> {
-  const edits = await search(mm0, auf, at, EXACT);
+  const { edits } = await search(mm0, auf, at, EXACT);
   return edits.length === 0 ? null : placeholderFill(auf, edits, at, EXACT);
 }
 
 /**
+ * What an equivalence search came to: the proof it found, or no proof — and
+ * then either `refuted`, the search having run out of alternatives, or
+ * `undecided`, a limit having stopped it first. The calculus is classical
+ * logic, every rule of it usable backward, so an exhausted search means the
+ * two sides are not equivalent; a stopped one means nothing either way.
+ */
+export type EquivalenceSearch =
+  | { readonly kind: "proof"; readonly text: string }
+  | { readonly kind: "refuted" }
+  | { readonly kind: "undecided" };
+
+/**
  * Search for the `auto?` proof the sources ask for.
  *
- * Resolves to the *expanded proof text* — the one-line `by auto?` proof with
- * the found rule application spliced in, ready for the compiler — or `null`
- * when the search comes up empty, which for these goals means the two sides
- * are not equivalent. Throws when the machinery itself fails (worker won't
- * load, request times out); callers show that as a malfunction, not a
- * verdict.
+ * A found proof comes back as the *expanded proof text* — the one-line
+ * `by auto?` proof with the found rule application spliced in, ready for the
+ * compiler. Throws when the machinery itself fails (worker won't load,
+ * request times out); callers show that as a malfunction, not a verdict.
  */
 export async function findEquivalenceProof(
   sources: EquivalenceCheckSources,
-): Promise<string | null> {
-  const edits = await search(
+): Promise<EquivalenceSearch> {
+  const { edits, exhausted } = await search(
     sources.mm0,
     sources.auf,
     sources.placeholder,
     "auto?",
   );
-  return edits.length === 0 ? null : applyEdits(sources.auf, edits);
+  if (edits.length > 0) {
+    return { kind: "proof", text: applyEdits(sources.auf, edits) };
+  }
+  return { kind: exhausted ? "refuted" : "undecided" };
 }

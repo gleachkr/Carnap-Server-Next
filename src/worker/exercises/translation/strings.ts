@@ -89,6 +89,12 @@ export function buildTranslationStrings(i18n: Translator) {
     "This translation is not equivalent to the intended answer.": i18n.t(
       "This translation is not equivalent to the intended answer.",
     ),
+    // The equivalence search hit a limit before it could tell either way:
+    // the answer may be right, but nothing has shown it.
+    "The checker couldn't decide whether this translation is equivalent to the intended answer.":
+      i18n.t(
+        "The checker couldn't decide whether this translation is equivalent to the intended answer.",
+      ),
     "This matches the intended answer.": i18n.t(
       "This matches the intended answer.",
     ),

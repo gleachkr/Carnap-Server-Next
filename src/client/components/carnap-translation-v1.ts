@@ -427,7 +427,19 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
     });
   }
 
-  /** The equivalence hunt: each solution in turn until a certificate lands. */
+  /**
+   * The equivalence hunt: each solution in turn until a certificate lands.
+   *
+   * When none does, what the student reads depends on why. A search that ran
+   * out of alternatives has shown the answer is not equivalent; one a limit
+   * stopped has shown nothing, and saying "not equivalent" there would tell a
+   * student with a right but roundabout answer that it is wrong. So the
+   * answer reads as not equivalent only when every solution's search was
+   * exhausted — solutions an author lists as alternatives need not be
+   * equivalent to each other — and as undecided otherwise. Either way the
+   * mark stays idle: nothing has said the work is right, and the server,
+   * which never searches, will not accept it without a certificate.
+   */
   private async searchForCertificate(
     token: number,
     explicit: boolean,
@@ -439,6 +451,8 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
       return;
     }
 
+    let undecided = false;
+
     try {
       for (const [index, source] of data.solutions.entries()) {
         const solution = parseEngineFormula(source, language);
@@ -447,11 +461,12 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
         }
 
         const sources = buildEquivalenceCheck(formula, solution.formula);
-        const expanded = await findEquivalenceProof(sources);
+        const found = await findEquivalenceProof(sources);
         if (token !== this.checkToken) {
           return;
         }
-        if (expanded === null) {
+        if (found.kind !== "proof") {
+          undecided ||= found.kind === "undecided";
           continue;
         }
 
@@ -459,7 +474,7 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
         if (token !== this.checkToken) {
           return;
         }
-        const result = compiler.compile(sources.mm0, expanded);
+        const result = compiler.compile(sources.mm0, found.text);
         if (result.ok === true && result.mmbBytes !== undefined) {
           this.mmb = bytesToBase64(result.mmbBytes);
           this.solutionIndex = index;
@@ -475,6 +490,8 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
           }
           return;
         }
+        // A proof the compiler will not certify refutes nothing.
+        undecided = true;
       }
     } catch {
       if (token === this.checkToken) {
@@ -494,7 +511,13 @@ class CarnapTranslation extends CarnapExerciseElement<TranslationStringId> {
     this.setMark("idle");
     if (explicit && this.showsDetail) {
       this.setCheckStatus(
-        this.t("This translation is not equivalent to the intended answer."),
+        undecided
+          ? this.t(
+              "The checker couldn't decide whether this translation is equivalent to the intended answer.",
+            )
+          : this.t(
+              "This translation is not equivalent to the intended answer.",
+            ),
       );
     }
   }

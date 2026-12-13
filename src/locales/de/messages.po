@@ -6129,6 +6129,10 @@ msgstr "Das Attribut check muss cells, terse oder off sein."
 msgid "The check attribute must be on or off."
 msgstr "Das Attribut check muss on oder off sein."
 
+#: src/worker/exercises/translation/strings.ts
+msgid "The checker couldn't decide whether this translation is equivalent to the intended answer."
+msgstr "Die Prüfung konnte nicht entscheiden, ob diese Übersetzung zur gesuchten Antwort äquivalent ist."
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "The cited subproof must end with the {lines} lines this rule uses, at its own level."
 msgstr "Der zitierte Teilbeweis muss mit den {lines} Zeilen enden, die diese Regel verwendet — auf seiner eigenen Ebene."

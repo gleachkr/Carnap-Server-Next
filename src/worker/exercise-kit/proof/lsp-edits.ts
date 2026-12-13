@@ -1,7 +1,8 @@
 /**
  * The pure half of talking to the Aufbau language server: the shapes of its
- * code actions, applying the edit of one that fills a placeholder, and
- * reading off what it put in the placeholder's place. The browser's search
+ * code actions, applying the edit of one that fills a placeholder, reading
+ * off what it put in the placeholder's place, and reading whether a search
+ * that found nothing was exhaustive. The browser's search
  * (`src/client/proof-search.ts`) and the Bun tests share it.
  */
 
@@ -17,6 +18,46 @@ export interface LspTextEdit {
 
 export interface LspCodeAction {
   readonly edit?: { readonly changes?: Record<string, LspTextEdit[]> };
+}
+
+export interface LspDiagnostic {
+  readonly code?: number | string;
+  readonly data?: unknown;
+  readonly range: { readonly end: LspPosition; readonly start: LspPosition };
+}
+
+/** Whether `position` lies in `range`, ends included. */
+function within(
+  position: LspPosition,
+  range: LspDiagnostic["range"],
+): boolean {
+  const after = (a: LspPosition, b: LspPosition): boolean =>
+    a.line > b.line || (a.line === b.line && a.character >= b.character);
+
+  return after(position, range.start) && after(range.end, position);
+}
+
+/**
+ * Whether the search at `at` ran out of alternatives, by the `search-status`
+ * diagnostic the server publishes on the placeholder (Aufbau 0.0.21). Its
+ * `data.exhaustive` says the search tried everything its rules allow backward
+ * and found no proof; a miss a limit cut short (depth, budget, nesting,
+ * memory) is not exhaustive, and neither is one with no status at all. The
+ * message is prose for people, so only the data is read.
+ */
+export function searchExhausted(
+  diagnostics: readonly LspDiagnostic[],
+  at: LspPosition,
+): boolean {
+  return diagnostics.some(
+    (diagnostic) =>
+      diagnostic.code === "search-status" &&
+      within(at, diagnostic.range) &&
+      typeof diagnostic.data === "object" &&
+      diagnostic.data !== null &&
+      (diagnostic.data as { readonly exhaustive?: unknown }).exhaustive ===
+        true,
+  );
 }
 
 /** Apply LSP text edits to a document, bottom-up so positions stay valid. */

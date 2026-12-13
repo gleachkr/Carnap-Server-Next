@@ -936,8 +936,10 @@ developer tools. Neither `exam` nor `feedback` hides them.
 
 Proof search has a time/resource budget. It handles common textbook
 equivalences but can fail to establish a valid, more difficult equivalence
-within that budget. Add the intended answer forms as separate solutions
-when necessary. Exact matching avoids the equivalence-search requirement.
+within that budget. When it gives up, the student reads that the checker
+couldn't decide, not that the answer is wrong, but the answer still gets no
+credit. Add the intended answer forms as separate solutions when necessary.
+Exact matching avoids the equivalence-search requirement.
 
 See [the translation reference](../src/worker/exercises/translation/README.md)
 for the proof-search design, restrictions, and answer format.

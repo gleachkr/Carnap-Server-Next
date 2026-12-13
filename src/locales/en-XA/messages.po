@@ -6129,6 +6129,10 @@ msgstr ""
 msgid "The check attribute must be on or off."
 msgstr ""
 
+#: src/worker/exercises/translation/strings.ts
+msgid "The checker couldn't decide whether this translation is equivalent to the intended answer."
+msgstr ""
+
 #: src/worker/exercises/aufbau-proof-fitch/strings.ts
 msgid "The cited subproof must end with the {lines} lines this rule uses, at its own level."
 msgstr ""
