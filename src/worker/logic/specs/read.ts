@@ -9,6 +9,10 @@
 
 import type { Diagnostic } from "@aufbau/syntax";
 import { parseSpec, SurfaceLanguage } from "@aufbau/syntax";
+import { RecentCache } from "../recent-cache";
+
+/** How many languages stay read; see {@link reads}. */
+export const LANGUAGE_CACHE_LIMIT = 32;
 
 /**
  * Reading a spec builds tables; every caller shares one per language.
@@ -27,10 +31,7 @@ import { parseSpec, SurfaceLanguage } from "@aufbau/syntax";
  * page or a grading request touches a handful, so the bound costs a re-read
  * only when something long unused comes back.
  */
-const reads = new Map<string, LanguageRead>();
-
-/** How many languages stay read; see {@link reads}. */
-export const LANGUAGE_CACHE_LIMIT = 32;
+const reads = new RecentCache<string, LanguageRead>(LANGUAGE_CACHE_LIMIT);
 
 /**
  * What reading a spec's text produced: the language, or what was wrong with it.
@@ -67,45 +68,24 @@ export interface LanguageRead {
  * artifact authored against a version of the language that no longer reads.
  */
 export function readLanguage(source: string): LanguageRead {
-  const cached = reads.get(source);
+  return reads.getOrCreate(source, () => read(source));
+}
 
-  if (cached !== undefined) {
-    // Re-inserted so the Map's order is recency: the oldest key is first out.
-    reads.delete(source);
-    reads.set(source, cached);
-
-    return cached;
-  }
-
-  let read: LanguageRead;
-
+function read(source: string): LanguageRead {
   try {
     const { spec, diagnostics } = parseSpec(source);
     const errors = diagnostics.filter((one) => one.severity === "error");
 
-    read =
-      errors.length === 0
-        ? { errors, language: new SurfaceLanguage(spec), thrown: null }
-        : { errors, language: null, thrown: null };
+    return errors.length === 0
+      ? { errors, language: new SurfaceLanguage(spec), thrown: null }
+      : { errors, language: null, thrown: null };
   } catch (error) {
-    read = {
+    return {
       errors: [],
       language: null,
       thrown: error instanceof Error ? error.message : "unknown",
     };
   }
-
-  reads.set(source, read);
-
-  for (const oldest of reads.keys()) {
-    if (reads.size <= LANGUAGE_CACHE_LIMIT) {
-      break;
-    }
-
-    reads.delete(oldest);
-  }
-
-  return read;
 }
 
 /** How many languages are held now; for tests. */

@@ -7,6 +7,7 @@ import {
   theoryLanguage,
 } from "../src/worker/exercise-kit/proof/formulas";
 import { withSystemText } from "../src/worker/exercise-kit/systems/join";
+import { RecentCache } from "../src/worker/logic/recent-cache";
 import {
   LANGUAGE_CACHE_LIMIT,
   languageCacheSize,
@@ -75,5 +76,47 @@ describe("the language cache", () => {
     }
 
     expect(readLanguage(FORALLX_THEORY_SOURCE)).toBe(kept);
+  });
+});
+
+describe("a recent cache", () => {
+  test("drops the least recently used entry once full, and remakes it on return", () => {
+    const cache = new RecentCache<string, number>(2);
+    let made = 0;
+    const get = (key: string) =>
+      cache.getOrCreate(key, () => {
+        made += 1;
+        return key.length;
+      });
+
+    get("a");
+    get("bb");
+    get("a"); // a is now the more recent
+    get("ccc"); // so bb goes
+
+    expect(cache.size).toBe(2);
+    expect(made).toBe(3);
+
+    get("a");
+    expect(made).toBe(3);
+
+    expect(get("bb")).toBe(2);
+    expect(made).toBe(4);
+  });
+
+  test("caches a null like any other value", () => {
+    const cache = new RecentCache<string, null>(2);
+    let made = 0;
+
+    cache.getOrCreate("x", () => {
+      made += 1;
+      return null;
+    });
+    cache.getOrCreate("x", () => {
+      made += 1;
+      return null;
+    });
+
+    expect(made).toBe(1);
   });
 });

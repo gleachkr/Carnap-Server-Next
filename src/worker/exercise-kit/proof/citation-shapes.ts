@@ -29,6 +29,8 @@
  * the status quo, never to a wrong proof.
  */
 
+import { RecentCache } from "../../logic/recent-cache";
+import { LANGUAGE_CACHE_LIMIT } from "../../logic/specs/read";
 import type { ProofText } from "./formulas";
 import type { RuleSignature } from "./rule-signatures";
 import { ruleSignatures } from "./rule-signatures";
@@ -67,8 +69,14 @@ export interface RuleCitationShape {
 
 const EMPTY: ReadonlyMap<string, RuleCitationShape> = new Map();
 
-/** Keyed by the theory alone, like the language cache it leans on: one entry per theory, not per exercise. */
-const tables = new Map<string, ReadonlyMap<string, RuleCitationShape>>();
+/**
+ * Keyed by the theory alone, like the language cache it leans on: one entry
+ * per theory, not per exercise, and as many theories as that cache keeps.
+ */
+const tables = new RecentCache<
+  string,
+  ReadonlyMap<string, RuleCitationShape>
+>(LANGUAGE_CACHE_LIMIT);
 
 /**
  * The citation shape of every rule the theory's signature classifies, keyed by
@@ -82,16 +90,7 @@ export function ruleCitationShapes(
     return EMPTY;
   }
 
-  const cached = tables.get(source.theory);
-
-  if (cached !== undefined) {
-    return cached;
-  }
-
-  const table = deriveShapes(source);
-  tables.set(source.theory, table);
-
-  return table;
+  return tables.getOrCreate(source.theory, () => deriveShapes(source));
 }
 
 function deriveShapes(

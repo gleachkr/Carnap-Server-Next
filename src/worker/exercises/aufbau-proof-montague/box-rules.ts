@@ -62,6 +62,8 @@ import {
   theoryLanguage,
 } from "../../exercise-kit/proof/formulas";
 import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
+import { RecentCache } from "../../logic/recent-cache";
+import { LANGUAGE_CACHE_LIMIT } from "../../logic/specs/read";
 import { sortYieldedBy } from "../../logic/specs/roles";
 import type { BoxRuleShape, MontagueBoxRules } from "./translate";
 
@@ -104,7 +106,10 @@ const SORT_ROLES: ReadonlySet<string> = new Set([
   RULE_ON_SHOW,
 ]);
 
-const cache = new Map<string, MontagueBoxRules | null>();
+/** One entry per theory, as many as the language cache keeps. */
+const cache = new RecentCache<string, MontagueBoxRules | null>(
+  LANGUAGE_CACHE_LIMIT,
+);
 
 /** The box rules of the theory `source`, or `null` where it will not read. */
 export function montagueBoxRules(
@@ -114,14 +119,7 @@ export function montagueBoxRules(
     return null;
   }
 
-  if (cache.has(source.theory)) {
-    return cache.get(source.theory) ?? null;
-  }
-
-  const rules = readBoxRules(source);
-  cache.set(source.theory, rules);
-
-  return rules;
+  return cache.getOrCreate(source.theory, () => readBoxRules(source));
 }
 
 function readBoxRules(source: ProofText): MontagueBoxRules | null {
