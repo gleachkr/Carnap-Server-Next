@@ -28,9 +28,13 @@
  *    names a rule of weakening by role, a line the student does not see
  *    (`quiet`) brings in the goal's premises.
  *  - **Truth-functional consequence**, Goldfarb's TF, is a decision rather than
- *    a rule. Where a line cites it, the lines that establish it are found by
- *    `exercise-kit/proof/consequence.ts` and emitted before the student's own,
- *    likewise quiet.
+ *    a rule, and cites any number of lines (the theory's `cites-any` rule).
+ *    Its line is written twice over: first on the cited lines' sentences, by
+ *    the rule with its search's placeholder (`[auto?]`), then once for each
+ *    cited line by the theory's `cut`, which swaps that line's sentence for
+ *    what the line depends on. All but the last are quiet. The search fills
+ *    the placeholder before the proof is compiled (`fill.ts`); this module
+ *    only writes it.
  *  - **Flagged lines**, Goldfarb's EII, take `∃x φ` to φ for a variable the
  *    justification flags, and are a premise that only EIE discharges. The
  *    line depends on what the existential does and on itself. What its number
@@ -45,7 +49,6 @@
  */
 
 import type { RuleCitationShape } from "../../exercise-kit/proof/citation-shapes";
-import type { Sequent } from "../../exercise-kit/proof/consequence";
 import type {
   LineFormulaProblem,
   ProofFormulaReader,
@@ -74,10 +77,16 @@ import { readCitations } from "./citations";
 import { readLemmonLine } from "./lines";
 import type { LemmonRules } from "./rules";
 
+/** A sequent, its formulas in engine text. */
+interface Sequent {
+  readonly context: readonly string[];
+  readonly formula: string;
+}
+
 /** The structural problems this translator can report. */
 export type LemmonDiagnosticCode =
   | "assumption_dependencies"
-  | "consequence_too_long"
+  | "consequence_undecided"
   | "dependency_discharged"
   | "dependency_extra"
   | "dependency_missing"
@@ -217,6 +226,55 @@ export function lemmonToAuf(
     owners.push(owner);
   };
 
+  /**
+   * A line by the any-citations rule (TF), as `l<n>_1 … l<n>`: the rule on
+   * the cited lines' sentences, with its search's placeholders, then a cut for
+   * each cited line, which swaps the line's sentence for what it depends on.
+   * The last is the student's line and sequent.
+   */
+  const emitConsequence = (
+    number: number,
+    sequent: Sequent,
+    premises: readonly number[],
+    owners: Record<
+      "quiet" | "student",
+      Pick<LemmonLineSpan, "quiet" | "sourceLine">
+    >,
+  ): void => {
+    if (consequence === null) {
+      return;
+    }
+    const cited = premises.flatMap((premise) => steps[premise - 1] ?? []);
+    const labelOf = (at: number): string =>
+      at === cited.length ? `l${number}` : `l${number}_${at + 1}`;
+    const contextAt = (at: number): string[] => [
+      ...new Set([
+        ...cited.slice(0, at).flatMap(contextOf),
+        ...cited.slice(at).map((each) => each.formula),
+      ]),
+    ];
+
+    emit(
+      labelOf(0),
+      { context: contextAt(0), formula: sequent.formula },
+      consequence.rule,
+      consequence.slots,
+      cited.length === 0 ? owners.student : owners.quiet,
+    );
+    for (const [at, premise] of premises.entries()) {
+      const last = at + 1 === cited.length;
+      emit(
+        labelOf(at + 1),
+        last
+          ? sequent
+          : { context: contextAt(at + 1), formula: sequent.formula },
+        consequence.cut,
+        [`l${premise}`, labelOf(at)],
+        last ? owners.student : owners.quiet,
+      );
+    }
+  };
+
   for (const { raw, sourceLine } of indentedLines(text.split("\n")).lines) {
     const number = steps.length + 1;
     const line = readLemmonLine(raw, readRule);
@@ -337,50 +395,18 @@ export function lemmonToAuf(
     const labels = cited.premises.map((premise) => `l${premise}`);
     const sequent = { context: contextOf(step), formula };
 
-    if (isConsequence && cited.problems.length === 0) {
-      const cites = cited.premises.flatMap((premise) => {
-        const each = steps[premise - 1];
-        return each === undefined
-          ? []
-          : [{ context: contextOf(each), formula: each.formula, step: each }];
-      });
-      const derived = [step, ...cites.map((each) => each.step)].every(
-        (each) => each.variables !== null,
+    if (
+      isConsequence &&
+      cited.problems.length === 0 &&
+      [step, ...cited.premises.map((premise) => steps[premise - 1])].every(
+        (each) => each !== undefined && each.variables !== null,
       )
-        ? consequence.derive(
-            cites.map(({ context, formula: of }) => ({
-              context,
-              formula: of,
-            })),
-            formula,
-          )
-        : null;
-
-      if (derived === "open" || derived === "long") {
-        report({
-          code:
-            derived === "open" ? "not_a_consequence" : "consequence_too_long",
-        });
-      } else if (derived !== null) {
-        const own = derived.length - 1;
-        const labelOf = (at: number): string =>
-          at === own ? `l${number}` : `l${number}_${at + 1}`;
-
-        for (const [at, each] of derived.entries()) {
-          emit(
-            labelOf(at),
-            at === own ? sequent : each,
-            each.rule,
-            each.premises.map((premise) =>
-              premise.of === "steps"
-                ? labelOf(premise.at)
-                : (labels[premise.at] ?? ""),
-            ),
-            at === own ? { sourceLine } : { quiet: true, sourceLine },
-          );
-        }
-        continue;
-      }
+    ) {
+      emitConsequence(number, sequent, [...new Set(cited.premises)], {
+        quiet: { quiet: true, sourceLine },
+        student: { sourceLine },
+      });
+      continue;
     }
 
     emit(

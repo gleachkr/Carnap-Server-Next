@@ -38,7 +38,7 @@ const CASE_BOXES: MontagueBoxRules = {
   shapes: new Map(),
   hypothesisPrefix: null,
   hiddenAssumptions: new Map<string, number>(),
-  sideConditions: new Map<string, readonly number[]>(),
+  sideConditions: new Map(),
   eigenRules: new Set<string>(),
 };
 
@@ -381,7 +381,7 @@ describe("Montague translation", () => {
       ]),
       hypothesisPrefix: null,
       hiddenAssumptions: new Map<string, number>(),
-      sideConditions: new Map<string, readonly number[]>(),
+      sideConditions: new Map(),
       eigenRules: new Set<string>(),
     };
 

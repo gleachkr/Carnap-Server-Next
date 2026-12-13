@@ -18,10 +18,11 @@
 -- A line `φ / i` says that world `i` exists and φ holds there. So a rule
 -- whose conclusion names a world none of its cited lines is at (□O to a
 -- child, the box rules CD, ID, ~D, ∨D and ND, whose box assumed the world)
--- has a premise the student does not cite, `@syntax role side-condition.<n>`:
--- some line in reach at that world, Hardegree's "old world". The format
--- writes `exact?` there and the search fills it before the proof is
--- compiled; where it finds nothing, the student is warned.
+-- has a premise the student does not cite,
+-- `@syntax role side-condition.<n>.exact`: some line in reach at that world,
+-- Hardegree's "old world". The format writes `exact?` there and the search
+-- fills it before the proof is compiled; where it finds nothing, the student
+-- is warned.
 --
 -- "New" is the book's (§14): a world is old when it occurs in a line that is
 -- neither boxed nor cancelled (`montague.old-unless-boxed-or-cancelled`), so

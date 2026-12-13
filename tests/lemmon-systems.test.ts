@@ -546,11 +546,32 @@ describe("what the format refuses of Goldfarb's rules", () => {
       .map(({ code }) => code);
   };
 
-  test("TF to what does not follow", () => {
-    expect(codes("[1] P > Q P\n[2] Q P\n[1,2] P (1)(2) TF")).toEqual([
+  test("TF to what does not follow, and to what is too much to decide", async () => {
+    const filled = async (lines: string) => {
+      const { diagnostics } = await lemmonExercise(
+        "g",
+        "theorem g {x y: var}: $ ExFx ; P ⊢ P $;",
+        "goldfarb-plus",
+      ).fill(lines);
+      const last = lines.split("\n").length - 1;
+      return diagnostics
+        .filter(({ sourceLine }) => sourceLine === last)
+        .map(({ code }) => code);
+    };
+    expect(await filled("[1] P > Q P\n[2] Q P\n[1,2] P (1)(2) TF")).toEqual([
       "not_a_consequence",
     ]);
-    expect(codes("[1] P > Q P\n[2] Q P\n[1,2] P v Q (1)(2) TF")).toEqual([]);
+    expect(
+      await filled("[1] P > Q P\n[2] Q P\n[1,2] P v Q (1)(2) TF"),
+    ).toEqual([]);
+    // The test `consequence.test.ts` takes as too long for the search.
+    const chain = "BCDFGHIJKLMNOPQ"
+      .split("")
+      .map((letter) => `(${letter}a <-> ${letter}b)`)
+      .reduce((left, right) => `(${left} <-> ${right})`);
+    expect(
+      await filled(`    ${chain} > ${chain.replace("Ba", "Bc")} TF`),
+    ).toEqual(["consequence_undecided"]);
   });
 
   test("EII without a flag, or with one that is not new or not the variable", () => {

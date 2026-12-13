@@ -190,11 +190,12 @@ writes it for the engine, by role, and never knows what it means.
   whose box assumes its new world exists) puts a named unknown (`?k5`) in the
   box's context and a quiet line stating it at the box's top, which the
   rule's premise fills when the box closes.
-- **Side conditions.** A premise marked `side-condition.<n>` (counting from
-  1) is one the student does not cite: Hardegree's "old world", a line in
-  reach at the world a rule names. The format writes `exact?` there, and the
-  editor has the search fill it (`diagnose.ts`'s `fillSlots`, the page's
-  language server) before compiling. The search hands back the citation,
+- **Side conditions.** A premise marked `side-condition.<n>.exact`
+  (counting from 1; the roles are read by `exercise-kit/proof/search-slots.ts`)
+  is one the student does not cite: Hardegree's "old world", a line in reach
+  at the world a rule names. The format writes the tactic's placeholder,
+  `exact?`, there, and the editor has the search fill it (`diagnose.ts`'s
+  `fillSlots`, the page's language server) before compiling. The search hands back the citation,
   which goes into the step; the text is written from the steps and never
   read back. A rule's shape leaves these out.
 

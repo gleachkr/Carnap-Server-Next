@@ -16,6 +16,6 @@ axiom box_d_close {n: num} (ga: ctx) (i: idx) (ph: wff) (X: line):
 --| @syntax alias ◇I(d) <>I(d)
 --| @syntax role montague.closes-box
 --| @syntax role montague.hidden-assumption
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom dia_i_d {n: num} (ga de ta: ctx) (i: idx) (ph ch: wff):
   $ ga , ⊤ / i . n ⊢ ph / i . n $ > $ ta ⊢ ch / i $ > $ ga , ta , de ⊢ (◇ ph) / i $;

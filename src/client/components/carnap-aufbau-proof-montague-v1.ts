@@ -76,6 +76,7 @@ import {
   type CompileDiagnostic,
   isUnfinished,
 } from "../proof-compiler";
+import { preloadProofSearch } from "../proof-search";
 import { register } from "./base";
 import montagueStyles from "./carnap-aufbau-proof-montague-v1.css" with {
   type: "text",
@@ -322,6 +323,11 @@ class AufbauProofMontague extends LineProofElement<
   ): void {
     this.readRules(source, "sequent");
     this.boxRules = montagueBoxRules(source);
+    // Side conditions are filled by the page's search: start it loading now,
+    // not on the first line that has one.
+    if ((this.boxRules?.sideConditions.size ?? 0) > 0) {
+      preloadProofSearch();
+    }
     this.premises = this.playground
       ? null
       : goalContextText(source, data.goalName);

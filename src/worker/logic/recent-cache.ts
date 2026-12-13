@@ -47,4 +47,9 @@ export class RecentCache<K, V> {
 
     return value;
   }
+
+  /** Forget `key`: for a value that turned out not to be worth keeping. */
+  delete(key: K): void {
+    this.entries.delete(key);
+  }
 }

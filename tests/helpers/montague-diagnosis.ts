@@ -6,24 +6,14 @@
  * would see, by source line.
  */
 
-import { readFileSync } from "node:fs";
-import type { LspServer } from "@aufbau/lsp";
-import { loadLspServer } from "@aufbau/lsp";
-import {
-  type LspCodeAction,
-  placeholderFill,
-  proofEdits,
-} from "../../src/worker/exercise-kit/proof/lsp-edits";
 import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
 import {
   checkMontague,
   type DiagnosisEngine,
 } from "../../src/worker/exercises/aufbau-proof-montague/diagnose";
-import {
-  montagueToAuf,
-  SIDE_CONDITION_SLOT,
-} from "../../src/worker/exercises/aufbau-proof-montague/translate";
+import { montagueToAuf } from "../../src/worker/exercises/aufbau-proof-montague/translate";
 import { engine } from "./engine";
+import { bunSearch } from "./lsp-search";
 import { montagueExercise } from "./montague";
 
 interface Problem {
@@ -31,43 +21,6 @@ interface Problem {
   readonly lineLabel?: string;
   readonly severity: string;
 }
-
-let server: LspServer | null = null;
-let id = 0;
-let version = 0;
-/** Each document's text as the server last had it; sent again only when it
- *  changes, as the browser's search does (`src/client/proof-search.ts`). */
-const sent = new Map<string, string>();
-
-async function lsp(): Promise<LspServer> {
-  if (server === null) {
-    server = await loadLspServer({
-      wasmBytes: new Uint8Array(
-        readFileSync(
-          new URL("../../node_modules/@aufbau/lsp/lsp.wasm", import.meta.url),
-        ),
-      ),
-    });
-    call(server, "initialize", { capabilities: {} });
-    server.process({ jsonrpc: "2.0", method: "initialized", params: {} });
-  }
-  return server;
-}
-
-function call(
-  lspServer: LspServer,
-  method: string,
-  params: unknown,
-): unknown {
-  id += 1;
-  const replies = lspServer
-    .process({ id, jsonrpc: "2.0", method, params })
-    .map((reply) => (typeof reply === "string" ? JSON.parse(reply) : reply));
-  return replies.find((reply: { id?: number }) => reply?.id === id)?.result;
-}
-
-const MM0_URI = "file:///proof/current.mm0";
-const AUF_URI = "file:///proof/current.auf";
 
 /** The engine the widget hands the pass, over the Bun-loaded wasm. */
 export const bunEngine: DiagnosisEngine<Problem> = {
@@ -77,46 +30,7 @@ export const bunEngine: DiagnosisEngine<Problem> = {
     };
     return result.diagnostics ?? [];
   },
-  async fill(mm0, proof, at) {
-    const lspServer = await lsp();
-    let theoryChanged = false;
-    for (const [uri, text, languageId] of [
-      [MM0_URI, mm0, "mm0"],
-      [AUF_URI, proof, "aufbau"],
-    ] as const) {
-      if (sent.get(uri) === text && !theoryChanged) {
-        continue;
-      }
-      theoryChanged = uri === MM0_URI;
-      version += 1;
-      lspServer.process(
-        !sent.has(uri)
-          ? {
-              jsonrpc: "2.0",
-              method: "textDocument/didOpen",
-              params: { textDocument: { languageId, text, uri, version } },
-            }
-          : {
-              jsonrpc: "2.0",
-              method: "textDocument/didChange",
-              params: {
-                contentChanges: [{ text }],
-                textDocument: { uri, version },
-              },
-            },
-      );
-      sent.set(uri, text);
-    }
-    const actions = (call(lspServer, "textDocument/codeAction", {
-      context: { diagnostics: [] },
-      range: { end: at, start: at },
-      textDocument: { uri: AUF_URI },
-    }) ?? []) as readonly LspCodeAction[];
-    const edits = proofEdits(actions, SIDE_CONDITION_SLOT);
-    return edits.length === 0
-      ? null
-      : placeholderFill(proof, edits, at, SIDE_CONDITION_SLOT);
-  },
+  fill: bunSearch,
 };
 
 export interface MontagueMarks {

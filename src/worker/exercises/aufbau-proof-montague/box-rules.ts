@@ -62,6 +62,10 @@ import {
   theoryLanguage,
 } from "../../exercise-kit/proof/formulas";
 import { ruleSignatures } from "../../exercise-kit/proof/rule-signatures";
+import {
+  type SideCondition,
+  sideConditionsOf,
+} from "../../exercise-kit/proof/search-slots";
 import { RecentCache } from "../../logic/recent-cache";
 import { LANGUAGE_CACHE_LIMIT } from "../../logic/specs/read";
 import { sortYieldedBy } from "../../logic/specs/roles";
@@ -81,7 +85,6 @@ const IMPLICIT_BOX = "montague.implicit-box";
 const NEW_INSTANCE = "montague.new-instance";
 const ARBITRARY = "montague.arbitrary";
 const IMPLICIT_HYPOTHESIS = "montague.implicit-hypothesis";
-const SIDE_CONDITION = "side-condition.";
 const HIDDEN_ASSUMPTION = "montague.hidden-assumption";
 
 const MONTAGUE = "montague.";
@@ -138,7 +141,7 @@ function readBoxRules(source: ProofText): MontagueBoxRules | null {
   const implicit = new Set<string>();
   const newInstance = new Set<string>();
   const arbitrary = new Set<string>();
-  const sideConditions = new Map<string, number[]>();
+  const sideConditions = new Map<string, readonly SideCondition[]>();
   const hiddenAssumptions = new Set<string>();
   let defaultClosing: string | null = null;
 
@@ -151,6 +154,10 @@ function readBoxRules(source: ProofText): MontagueBoxRules | null {
     }
     if (info.fallback !== null && info.fallback !== undefined) {
       fallbacks.set(name, info.fallback);
+    }
+    const sides = sideConditionsOf(info.roles);
+    if (sides.length > 0) {
+      sideConditions.set(name, sides);
     }
     for (const role of info.roles) {
       if (role === "assumption") {
@@ -165,16 +172,6 @@ function readBoxRules(source: ProofText): MontagueBoxRules | null {
         implicit.add(name);
       } else if (role === HIDDEN_ASSUMPTION) {
         hiddenAssumptions.add(name);
-      } else if (role.startsWith(SIDE_CONDITION)) {
-        const index = Number(role.slice(SIDE_CONDITION.length)) - 1;
-        if (Number.isInteger(index) && index >= 0) {
-          const indices = sideConditions.get(name) ?? [];
-          indices.push(index);
-          sideConditions.set(
-            name,
-            indices.sort((a, b) => a - b),
-          );
-        }
       } else if (role === DEFAULT_CLOSING) {
         defaultClosing ??= name;
       } else if (role.startsWith(CLOSED_BY)) {
@@ -209,7 +206,9 @@ function readBoxRules(source: ProofText): MontagueBoxRules | null {
 
   for (const signature of signatures.rules.values()) {
     let leading = 0;
-    const side = new Set(sideConditions.get(signature.name) ?? []);
+    const side = new Set(
+      (sideConditions.get(signature.name) ?? []).map((one) => one.premise),
+    );
     const cited = signature.premises.filter((_, index) => !side.has(index));
 
     // Assumption premises count only at the front, where the box's first

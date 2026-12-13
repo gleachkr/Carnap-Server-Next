@@ -2910,7 +2910,10 @@ A theory of your own can have such rules. EII's carries
 `@syntax role lemmon.flagged` and EIE's `@syntax role lemmon.unflags`; the
 assumption they share is the conditional from the line cited to the new one.
 `theories/lemmon/truth-functional.mm0` in the source shows what TF asks of a
-theory.
+theory: a rule marked `cites-any` whose premise the engine's search fills
+(`side-condition.1.auto`), and a cut marked `cut`. A TF line that does not
+follow is marked as not a consequence; one the search could not decide in its
+budget is marked as too complicated to check as one step.
 
 ### Converting from the old Carnap
 

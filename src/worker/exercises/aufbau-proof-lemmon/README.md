@@ -72,12 +72,26 @@ rule must also state one of the goal's premises (`goalPremiseTexts`), and
 nothing else about it differs. The check is the editor's: to the engine such a
 line is an assumption.
 
-**Truth-functional consequence** (Goldfarb's TF) is a decision, not a rule, so
-`exercise-kit/proof/consequence.ts` makes it. From rules the theory marks by
-role it builds a truth tree, each step a line of the `.auf` that the student
-does not see, ending in the student's own. A tree that stays open is the error
-that the line does not follow. Nothing is trusted: the engine checks every
-step, and a wrong tree would earn no certificate.
+**Truth-functional consequence** (Goldfarb's TF) is a decision, not a rule,
+and the engine's proof search makes it (`theories/lemmon/truth-functional.mm0`).
+TF cites any number of lines (`@syntax role cites-any`). Its premise is a
+closed truth tree, `⋕ Γ ; ¬φ`, which the student never cites and the search
+finds (`side-condition.1.auto`). The translator writes the line on the cited
+lines' sentences with an `auto?` placeholder, then brings each cited line in
+by a cut (`@syntax role cut`), ending in the student's own line; all but that
+one are quiet. `fill.ts` has the search fill the placeholder before the proof
+is compiled. It asks about each TF line on its own, under the proof's header,
+so that a mistake on another line does not stop it, and it keeps the answers
+it has found. A search that ran out of alternatives means the line does not
+follow; one a limit stopped means it is too complicated to check as one step.
+Both are said on the student's line. Nothing is trusted: the engine checks the
+tree, and the server verifies the certificate.
+
+The search's language server (about 4 MB compressed) starts loading as the
+editor opens, where the theory has TF at all, so the first TF line does not
+wait on the download; Montague's editor does the same for side conditions. TF is
+slower than the hand-written tree search it replaced on long chains of
+conditionals, noticeably so past about ten in one step.
 
 **Flagged lines** (Goldfarb's EII). From `∃x φ`, EII writes φ for a new
 variable as a further premise, and EIE discharges it. What the line's number
@@ -96,6 +110,8 @@ translator checks.
 - `rules.ts`: what the theory says of its rules, by role.
 - `citations.ts`: what a line cites, against the rule it cites it for.
 - `translate.ts`: the proof's `.auf`, and the rest of the checks.
+- `fill.ts`: TF's search, between translating and compiling, for the editor,
+  the tests and the showcase script alike.
 - `diagnostic-messages.ts`: the checks' wording, apart from `strings.ts` for
   the reason the Montague type's is.
 - `read-only-view.ts`: the markup. A review is a table in the book's columns,

@@ -95,7 +95,7 @@ export async function compileAufbauProofLemmon(
         premises: null,
         readFormula: starterFormulaReader(theory, scope, "sentence"),
         readRule: starterRuleReader(theory, scope),
-        rules: lemmonRules(source, scope.goalName),
+        rules: lemmonRules(source),
       },
     );
 

@@ -10,6 +10,10 @@ import {
   proofText,
 } from "../../src/worker/exercise-kit/proof/formulas";
 import { verifyMmb } from "../../src/worker/exercise-kit/proof/verifier";
+import {
+  fillLemmonSlots,
+  lineAlone,
+} from "../../src/worker/exercises/aufbau-proof-lemmon/fill";
 import { lemmonRules } from "../../src/worker/exercises/aufbau-proof-lemmon/rules";
 import {
   lemmonToAuf,
@@ -17,6 +21,7 @@ import {
 } from "../../src/worker/exercises/aufbau-proof-lemmon/translate";
 import { THEORY_SOURCES } from "../../src/worker/logic/theories";
 import { engine } from "./engine";
+import { bunSearch } from "./lsp-search";
 import { montagueExercise } from "./montague";
 
 /**
@@ -30,9 +35,9 @@ export async function certifiesLemmon(
   system?: string,
 ): Promise<boolean> {
   const name = /^theorem (\w+)/.exec(decl)?.[1] ?? "";
-  const { mm0, translate } = lemmonExercise(name, `${decl};`, system);
+  const { fill, mm0 } = lemmonExercise(name, `${decl};`, system);
   const { diagnostics, formulaProblems, proofText, ruleProblems } =
-    translate(text);
+    await fill(text);
   const problems = [...diagnostics, ...formulaProblems, ...ruleProblems];
 
   if (problems.length > 0) {
@@ -49,6 +54,13 @@ export async function certifiesLemmon(
 }
 
 export interface LemmonExercise {
+  /** {@link translate}, then the search's half as the editor does it:
+   *  TF's slots filled, and the ones it could not, as diagnostics. A proof
+   *  the format refuses is not searched, as the editor does not compile it. */
+  readonly fill: (
+    text: string,
+    playground?: boolean,
+  ) => Promise<TranslatedLemmonProof>;
   readonly mm0: string;
   readonly translate: (
     text: string,
@@ -56,6 +68,9 @@ export interface LemmonExercise {
     playground?: boolean,
   ) => TranslatedLemmonProof;
 }
+
+/** The page's search, as the editor wraps it. */
+const search = lineAlone(bunSearch);
 
 export function lemmonExercise(
   goalName: string,
@@ -69,19 +84,37 @@ export function lemmonExercise(
   );
   const source = `${THEORY_SOURCES[`${system}.mm0`]}\n${theoremDecl}`;
 
-  const rules = lemmonRules(proofText(source), goalName);
+  const rules = lemmonRules(proofText(source));
+
+  const translate = (text: string, playground = false) =>
+    lemmonToAuf(text, goalName, notations, {
+      citationShapes: ruleCitationShapes(proofText(source)),
+      premises: playground
+        ? null
+        : goalPremiseTexts(proofText(source), goalName),
+      readFormula: readers.readFormula,
+      readRule: readers.readRule,
+      rules,
+    });
 
   return {
+    fill: async (text, playground = false) => {
+      const translated = translate(text, playground);
+      if (
+        translated.diagnostics.length > 0 ||
+        translated.formulaProblems.length > 0 ||
+        translated.ruleProblems.length > 0
+      ) {
+        return translated;
+      }
+      const filled = await fillLemmonSlots(search, mm0, translated);
+      return {
+        ...translated,
+        diagnostics: filled.diagnostics,
+        proofText: filled.proofText,
+      };
+    },
     mm0,
-    translate: (text, playground = false) =>
-      lemmonToAuf(text, goalName, notations, {
-        citationShapes: ruleCitationShapes(proofText(source)),
-        premises: playground
-          ? null
-          : goalPremiseTexts(proofText(source), goalName),
-        readFormula: readers.readFormula,
-        readRule: readers.readRule,
-        rules,
-      }),
+    translate,
   };
 }

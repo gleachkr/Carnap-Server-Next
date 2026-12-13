@@ -2,10 +2,10 @@
 
 -- ## 5: euclidean. Both rules name a sibling, which a line must show.
 --| @syntax alias □O(5) []O(5)
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom box_o_5 (ga de si: ctx) (i: idx) (m n: num) (ph ch: wff):
   $ ga ⊢ (□ ph) / i . m $ > $ de ⊢ ch / i . n $ > $ ga , de , si ⊢ ph / i . n $;
 --| @syntax alias ◇I(5) <>I(5)
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom dia_i_5 (ga de si: ctx) (i: idx) (m n: num) (ph ch: wff):
   $ ga ⊢ ph / i . m $ > $ de ⊢ ch / i . n $ > $ ga , de , si ⊢ (◇ ph) / i . n $;

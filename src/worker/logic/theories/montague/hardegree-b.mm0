@@ -6,6 +6,6 @@
 axiom box_o_b (ga de: ctx) (i: idx) (m: num) (ph: wff):
   $ ga ⊢ (□ ph) / i . m $ > $ ga , de ⊢ ph / i $;
 --| @syntax alias ◇I(b) <>I(b)
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom dia_i_b (ga de si: ctx) (i: idx) (m: num) (ph ch: wff):
   $ ga ⊢ ph / i $ > $ de ⊢ ch / i . m $ > $ ga , de , si ⊢ (◇ ph) / i . m $;

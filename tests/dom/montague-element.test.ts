@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
+import type { SlotSearch } from "../../src/worker/exercise-kit/proof/search-slots";
 import { dom } from "../helpers/dom";
 import {
   compileExercise,
@@ -34,9 +35,15 @@ const fill = mock(
     _mm0: string,
     _proof: string,
     _at: unknown,
-  ): Promise<string | null> => null,
+    _marker: string,
+  ): Promise<SlotSearch> => ({ exhausted: true, fill: null }),
 );
-mock.module(SEARCH, () => ({ ...realSearch, fillPlaceholder: fill }));
+const preload = mock(() => {});
+mock.module(SEARCH, () => ({
+  ...realSearch,
+  fillPlaceholder: fill,
+  preloadProofSearch: preload,
+}));
 afterAll(() => {
   mock.module(SEARCH, () => ({ ...realSearch }));
 });
@@ -329,8 +336,30 @@ describe("side conditions (Hardegree K)", () => {
   const k = (body: string) =>
     `:::aufbau-proof-montague{system="hardegree-k" id="m1"}\nProve it.\n\n${body}\n:::`;
 
+  test("the search starts loading as the editor opens, where the theory has side conditions", async () => {
+    const before = preload.mock.calls.length;
+    const plain = mountExercise(
+      await compileExercise(
+        `:::aufbau-proof-montague{system="hardegree-sl" id="m1"}\nProve it.\n\ntheorem t: $ P ⊢ P $\n----\n:::`,
+      ),
+    );
+    expect(preload.mock.calls.length).toBe(before);
+
+    const modal = mountExercise(
+      await compileExercise(k(`${K_GOAL}\n----\n`)),
+    );
+    expect(preload.mock.calls.length).toBe(before + 1);
+    // Let both finish checking, so their compiles are not the next test's.
+    await until(
+      () => markState(plain) !== "working" && markState(modal) !== "working",
+    );
+  });
+
   test("the search fills a side condition before the proof is compiled", async () => {
-    fill.mockImplementationOnce(async () => "l1");
+    fill.mockImplementationOnce(async () => ({
+      exhausted: false,
+      fill: "l1",
+    }));
     const before = compile.mock.calls.length;
     const mounted = mountExercise(
       await compileExercise(k(`${K_GOAL}\n----\n${K_PROOF}`)),
@@ -358,8 +387,8 @@ describe("side conditions (Hardegree K)", () => {
     const before = fill.mock.calls.length;
     fill.mockImplementationOnce(
       () =>
-        new Promise<string | null>((resolve) => {
-          release = () => resolve("l1");
+        new Promise<SlotSearch>((resolve) => {
+          release = () => resolve({ exhausted: false, fill: "l1" });
         }),
     );
     const mounted = mountExercise(
@@ -397,11 +426,11 @@ describe("side conditions (Hardegree K)", () => {
     let release = (): void => {};
     const before = fill.mock.calls.length;
     fill
-      .mockImplementationOnce(async () => null)
+      .mockImplementationOnce(async () => ({ exhausted: true, fill: null }))
       .mockImplementationOnce(
         () =>
-          new Promise<string | null>((resolve) => {
-            release = () => resolve(null);
+          new Promise<SlotSearch>((resolve) => {
+            release = () => resolve({ exhausted: true, fill: null });
           }),
       );
     try {

@@ -7,7 +7,7 @@
  * The format writes two things the engine settles for itself (see
  * `translate.ts`):
  *
- *  - a side condition's premise as an `exact?` slot, which the search fills
+ *  - a side condition's premise as a slot (`exact?`), which the search fills
  *    from the lines in reach before the proof is compiled ({@link fillSlots});
  *  - an implicit box's hypothesis (`?h3`) and a box's hidden assumption
  *    (`?k5`, ND's new world) as named unknowns, each solved from one line.
@@ -45,10 +45,13 @@ import {
   type SequentSymbols,
 } from "../../exercise-kit/proof/proof-text";
 import {
+  isSlot,
+  type SlotSearcher,
+} from "../../exercise-kit/proof/search-slots";
+import {
   ADMITTED_RULE,
   type MontagueStep,
   montagueStepText,
-  SIDE_CONDITION_SLOT,
   type TranslatedMontagueProof,
 } from "./translate";
 
@@ -58,20 +61,13 @@ export interface EngineProblem {
   readonly severity: string;
 }
 
-/** Where a slot stands in a proof text, as the language server counts. */
-export interface SlotPosition {
-  readonly character: number;
-  readonly line: number;
-}
-
 export interface DiagnosisEngine<Problem extends EngineProblem> {
   /** The proof's problems, errors and all, read as the exercise reads them:
    *  a `sorry!` is an error unless it allows them. The pass ignores the
    *  problems of the lines it admitted itself. */
   compile(mm0: string, proof: string): Promise<readonly Problem[]>;
-  /** What the search puts in the slot at `at` of `proof`: one citation,
-   *  or `null` if it found nothing. */
-  fill(mm0: string, proof: string, at: SlotPosition): Promise<string | null>;
+  /** What the search puts in a slot: here, one citation. */
+  fill: SlotSearcher;
 }
 
 /** Thrown by a {@link whileCurrent} engine once its run is no longer wanted. */
@@ -103,9 +99,9 @@ export function whileCurrent<Problem extends EngineProblem>(
       check();
       return engine.compile(mm0, proof);
     },
-    fill: async (mm0, proof, at) => {
+    fill: async (mm0, proof, at, marker) => {
       check();
-      return engine.fill(mm0, proof, at);
+      return engine.fill(mm0, proof, at, marker);
     },
   };
 }
@@ -135,10 +131,7 @@ export type DiagnosedProof = Pick<
 
 /** Whether a proof needs this pass at all. */
 export function needsDiagnosis(proof: DiagnosedProof): boolean {
-  return (
-    proof.unknowns.length > 0 ||
-    proof.steps.some((step) => step.citations.includes(SIDE_CONDITION_SLOT))
-  );
+  return proof.unknowns.length > 0 || proof.steps.some(holdsSlot);
 }
 
 /**
@@ -164,7 +157,7 @@ export async function fillSlots<Problem extends EngineProblem>(
     const found = new Map<number, Map<number, string>>();
     for (const [index, step] of filled.entries()) {
       for (const [at, citation] of step.citations.entries()) {
-        if (citation !== SIDE_CONDITION_SLOT) {
+        if (!isSlot(citation)) {
           continue;
         }
         // The slot is the last thing before the list's closing bracket in
@@ -173,15 +166,16 @@ export async function fillSlots<Problem extends EngineProblem>(
           { ...step, citations: step.citations.slice(0, at + 1) },
           writing.notations,
         );
-        const fill = await engine.fill(mm0, text, {
-          character: upTo.length - 1 - SIDE_CONDITION_SLOT.length,
-          line: firstLine + index,
-        });
-        if (
-          fill !== null &&
-          fill.trim() !== "" &&
-          !fill.includes(SIDE_CONDITION_SLOT)
-        ) {
+        const { fill } = await engine.fill(
+          mm0,
+          text,
+          {
+            character: upTo.length - 1 - citation.length,
+            line: firstLine + index,
+          },
+          citation,
+        );
+        if (fill !== null && fill.trim() !== "" && !isSlot(fill.trim())) {
           const line = found.get(index) ?? new Map<number, string>();
           line.set(at, fill.trim());
           found.set(index, line);
@@ -356,7 +350,7 @@ function admitted(step: MontagueStep, label = step.label): MontagueStep {
 const copyOf = (step: MontagueStep): string => `${step.label}x`;
 
 const holdsSlot = (step: MontagueStep): boolean =>
-  step.citations.includes(SIDE_CONDITION_SLOT);
+  step.citations.some(isSlot);
 
 /** Steps 2 and 3 of the pass over `steps`, of which `ours` are lines the
  *  pass admitted; `given` is a fill and compile already made of them. */
@@ -389,9 +383,7 @@ async function assess<Problem extends EngineProblem>(
       admitted(step, copy),
       {
         ...step,
-        citations: step.citations.map((one) =>
-          one === SIDE_CONDITION_SLOT ? copy : one,
-        ),
+        citations: step.citations.map((one) => (isSlot(one) ? copy : one)),
       },
     ];
   });

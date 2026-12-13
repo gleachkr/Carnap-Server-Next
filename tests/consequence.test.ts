@@ -1,48 +1,72 @@
 import { describe, expect, test } from "bun:test";
 import { stripSyntaxAnnotations } from "@aufbau/syntax";
-import { consequenceProver } from "../src/worker/exercise-kit/proof/consequence";
 import {
   proofFormulaReader,
-  proofText,
   proofTheoryText,
 } from "../src/worker/exercise-kit/proof/formulas";
+import { fillTextSlots } from "../src/worker/exercise-kit/proof/search-slots";
 import { THEORY_SOURCES } from "../src/worker/logic/theories";
 import { engine } from "./helpers/engine";
+import { bunSearch } from "./helpers/lsp-search";
 
 /**
- * Truth-functional consequence, over Goldfarb's rules for it: what
- * `consequence.ts` says follows is what truth tables say does, and what it
- * derives the engine checks (the derivations in whole proofs are
- * `lemmon-systems.test.ts`'s).
+ * Truth-functional consequence, over Goldfarb's rules for it
+ * (`lemmon/truth-functional.mm0`): what the engine's search finds a closed
+ * tree for is what truth tables say follows, what it finds the compiler
+ * certifies, and what does not follow it refutes outright rather than giving
+ * up. (TF in whole proofs is `lemmon-systems.test.ts`'s.)
  */
 
 const SOURCE = THEORY_SOURCES["goldfarb.mm0"] ?? "";
+const ENGINE_TEXT = stripSyntaxAnnotations(SOURCE);
 
-const prover = consequenceProver(proofText(SOURCE), "none");
 const reader = proofFormulaReader(
   proofTheoryText({ mm0: "", source: SOURCE }).source,
   "sentence",
   "none",
 );
 
-/** A sentence as the engine reads it. */
-function read(text: string): string {
+/** A sentence as the engine reads it, and the variables it uses. */
+function read(text: string): {
+  readonly text: string;
+  readonly variables: readonly { name: string; sort: string }[];
+} {
   const reading = reader(text);
   if (!reading.ok) {
     throw new Error(`${text} does not read`);
   }
-  return reading.text;
+  return { text: reading.text, variables: reading.variables ?? [] };
 }
 
-/** What the prover says of premises, each of its own line. */
-function derive(premises: readonly string[], conclusion: string) {
-  return prover?.derive(
-    premises.map((premise) => ({
-      context: [read(premise)],
-      formula: read(premise),
-    })),
-    read(conclusion),
+/** What TF on `premises` to `conclusion` comes to: the filled proof, or
+ *  why there is none. */
+async function tf(
+  premises: readonly string[],
+  conclusion: string,
+): Promise<
+  | { readonly kind: "proof"; readonly mm0: string; readonly text: string }
+  | { readonly kind: "refuted" | "undecided" }
+> {
+  const readings = [...premises, conclusion].map(read);
+  const context = [...new Set(readings.slice(0, -1).map((one) => one.text))];
+  const statement = `${context.length === 0 ? "_" : context.join(" ; ")} ⊢ ${readings.at(-1)?.text}`;
+  const binders = new Map(
+    readings
+      .flatMap((one) => one.variables)
+      .map((one) => [one.name, one.sort]),
   );
+  const mm0 = `${ENGINE_TEXT}\ntheorem t${[...binders]
+    .map(([name, sort]) => ` {${name}: ${sort}}`)
+    .join("")}: $ ${statement} $;`;
+  const { empty, text } = await fillTextSlots(
+    bunSearch,
+    mm0,
+    `t\n----\nl1: $ ${statement} $ by truth_functional [auto?]`,
+  );
+  const [slot] = empty;
+  return slot === undefined
+    ? { kind: "proof", mm0, text }
+    : { kind: slot.exhausted ? "refuted" : "undecided" };
 }
 
 type Sentence =
@@ -111,8 +135,9 @@ function follows(premises: readonly Sentence[], from: Sentence): boolean {
 }
 
 describe("truth-functional consequence", () => {
-  test("is what truth tables say it is", () => {
+  test("is what truth tables say it is, and is certified", async () => {
     const next = numbers(1);
+    const compiler = await engine();
     let valid = 0;
 
     for (let round = 0; round < 600; round += 1) {
@@ -121,84 +146,37 @@ describe("truth-functional consequence", () => {
       );
       const conclusion = sentence(next, 2);
       const expected = follows(premises, conclusion);
-      const derived = derive(premises.map(write), write(conclusion));
+      const found = await tf(premises.map(write), write(conclusion));
+      const name = `${premises.map(write).join(", ")} ⊢ ${write(conclusion)}`;
 
-      expect(
-        Array.isArray(derived),
-        `${premises.map(write).join(", ")} ⊢ ${write(conclusion)}`,
-      ).toBe(expected);
+      // What does not follow is refuted: the search ran out of trees.
+      expect(found.kind, name).toBe(expected ? "proof" : "refuted");
+      if (found.kind === "proof") {
+        expect(compiler.compile(found.mm0, found.text).ok, name).toBe(true);
+      }
       valid += expected ? 1 : 0;
     }
 
     // Neither answer is the rare one.
     expect(valid).toBeGreaterThan(150);
     expect(valid).toBeLessThan(450);
-  });
+  }, 120_000);
 
-  test("is checked by the engine, step by step", async () => {
-    const next = numbers(2);
-    const compiler = await engine();
-    let checked = 0;
-
-    while (checked < 40) {
-      const premises = Array.from({ length: next(4) }, () =>
-        sentence(next, 2),
-      );
-      const conclusion = sentence(next, 2);
-      const texts = premises.map((each) => read(write(each)));
-      const steps = derive(premises.map(write), write(conclusion));
-
-      if (steps === undefined || typeof steps === "string") {
-        continue;
-      }
-      const context = (of: readonly string[]) =>
-        of.length === 0 ? "_" : of.join(" ; ");
-      const statement = `${context([...new Set(texts)])} ⊢ ${read(write(conclusion))}`;
-      const proof = [
-        ...texts.map(
-          (text, at) => `c${at}: $ ${text} ⊢ ${text} $ by assume []`,
-        ),
-        ...steps.map(
-          (step, at) =>
-            `s${at}: $ ${context(step.context)} ⊢ ${step.formula} $ by ${step.rule} [${step.premises
-              .map(
-                ({ at: from, of }) => `${of === "cited" ? "c" : "s"}${from}`,
-              )
-              .join(", ")}]`,
-        ),
-      ].join("\n");
-      const result = compiler.compile(
-        `${stripSyntaxAnnotations(SOURCE)}\ntheorem t: $ ${statement} $;`,
-        `t\n----\n${proof}`,
-      );
-
-      expect(result.ok, `${statement}\n${proof}`).toBe(true);
-      checked += 1;
-    }
-  });
-
-  test("takes a quantified sentence for a letter", () => {
-    expect(
-      Array.isArray(derive(["(Ax)Fx", "(Ax)Fx > (Ex)Gx"], "(Ex)Gx")),
-    ).toBe(true);
-    expect(derive(["(Ax)Fx"], "Fa")).toBe("open");
+  test("takes a quantified sentence for a letter", async () => {
+    expect((await tf(["(Ax)Fx", "(Ax)Fx > (Ex)Gx"], "(Ex)Gx")).kind).toBe(
+      "proof",
+    );
+    expect((await tf(["(Ax)Fx"], "Fa")).kind).toBe("refuted");
     // So a difference of bound variable is a difference.
-    expect(derive(["(Ax)Fx"], "(Ay)Fy")).toBe("open");
+    expect((await tf(["(Ax)Fx"], "(Ay)Fy")).kind).toBe("refuted");
   });
 
-  test("says when there are too many steps to take", () => {
+  test("says when it is too complicated to decide", async () => {
     const letters = "BCDFGHIJKLMNOPQ".split("");
     const chain = letters.map((letter) => `(${letter}a <-> ${letter}b)`);
     const joined = chain.reduce((left, right) => `(${left} <-> ${right})`);
-    expect(derive([], `${joined} > ${joined.replace("Ba", "Bc")}`)).toBe(
-      "long",
-    );
-  });
-
-  test("is nothing where the theory has no rules for it", () => {
     expect(
-      consequenceProver(proofText(THEORY_SOURCES["lemmon.mm0"]), "g"),
-    ).toBeNull();
-    expect(consequenceProver(null, "g")).toBeNull();
-  });
+      (await tf([], `${joined} > ${joined.replace("Ba", "Bc")}`)).kind,
+    ).toBe("undecided");
+  }, 60_000);
 });

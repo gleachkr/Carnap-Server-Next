@@ -4,10 +4,12 @@
  * are all ordinary.
  */
 
-import type { ConsequenceProver } from "../../exercise-kit/proof/consequence";
-import { consequenceProver } from "../../exercise-kit/proof/consequence";
 import type { ProofText } from "../../exercise-kit/proof/formulas";
 import { theoryLanguage } from "../../exercise-kit/proof/formulas";
+import {
+  sideConditionsOf,
+  slotMarker,
+} from "../../exercise-kit/proof/search-slots";
 import { roleIndex } from "../../logic/specs/roles";
 
 /** Goldfarb's EII and EIE. */
@@ -21,20 +23,33 @@ export interface FlaggedRules {
   readonly conditional: string;
 }
 
+/**
+ * A rule that cites any number of lines, Goldfarb's TF. It derives the line
+ * from the cited lines' sentences, by premises the search fills
+ * (`side-condition.<n>.<tactic>`: TF's closed tree, by `auto?`); the cited
+ * lines are then brought in one at a time by a cut, so that the line depends
+ * on what they depend on.
+ */
+export interface CitesAnyRule {
+  /** The rule a proof cites (`@syntax role cites-any`). */
+  readonly rule: string;
+  /** Its citations as written for the engine: each premise's placeholder. */
+  readonly slots: readonly string[];
+  /** The cut, from `Γ ⊢ φ` and `Δ ; φ ⊢ ψ` to `Γ ; Δ ⊢ ψ`
+   *  (`@syntax role cut`). */
+  readonly cut: string;
+}
+
 export interface LemmonRules {
-  /** Finds the steps of a truth-functional consequence. */
-  readonly consequence: ConsequenceProver | null;
+  readonly consequence: CitesAnyRule | null;
   readonly flagged: FlaggedRules | null;
   /** The rule that adds to what a line depends on
    *  (`@syntax role weakening`). */
   readonly weakening: string | null;
 }
 
-/** `source` as {@link consequenceProver} takes it: the goal's declaration and
- *  all. */
 export function lemmonRules(
   source: ProofText | null | undefined,
-  goalName: string,
 ): LemmonRules {
   const language = theoryLanguage(source);
 
@@ -48,11 +63,33 @@ export function lemmonRules(
   const conditional = roles.spellingFor("conditional");
 
   return {
-    consequence: consequenceProver(source, goalName),
+    consequence: citesAnyRule(
+      roles.ruleFor("cites-any"),
+      roles.ruleFor("cut"),
+      (name) => language.spec.rules.get(name)?.roles ?? [],
+    ),
     flagged:
       rule === null || discharge === null || conditional === null
         ? null
         : { conditional, discharge, rule },
     weakening: roles.ruleFor("weakening"),
   };
+}
+
+/** The any-citations rule, where the theory has one, a cut, and a premise
+ *  for the search to fill. */
+function citesAnyRule(
+  rule: string | null,
+  cut: string | null,
+  rolesOf: (name: string) => readonly string[],
+): CitesAnyRule | null {
+  if (rule === null || cut === null) {
+    return null;
+  }
+
+  const slots = sideConditionsOf(rolesOf(rule)).map((side) =>
+    slotMarker(side.tactic),
+  );
+
+  return slots.length === 0 ? null : { cut, rule, slots };
 }

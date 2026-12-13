@@ -43,7 +43,7 @@ function counting(): DiagnosisEngine<{ severity: string }> & {
     },
     async fill() {
       calls.push("fill");
-      return "l1";
+      return { exhausted: false, fill: "l1" };
     },
   };
 }
@@ -67,8 +67,8 @@ describe("whileCurrent", () => {
     const guarded = whileCurrent(
       {
         ...engine,
-        fill: async (mm0, proof, at) => {
-          const result = await engine.fill(mm0, proof, at);
+        fill: async (mm0, proof, at, marker) => {
+          const result = await engine.fill(mm0, proof, at, marker);
           current = false; // an edit arrives during the first search
           return result;
         },
@@ -98,7 +98,10 @@ describe("fillSlots", () => {
         asked.push(
           `${line.slice(0, line.indexOf(":"))} ${line.slice(at.character, at.character + 6)}`,
         );
-        return line.startsWith("l3") ? "l1" : null;
+        return {
+          exhausted: false,
+          fill: line.startsWith("l3") ? "l1" : null,
+        };
       },
     };
     const filled = await fillSlots(engine, "", WRITING, [
@@ -124,7 +127,7 @@ describe("checkMontague", () => {
       throw new Error("the engine broke");
     },
     async fill() {
-      return null;
+      return { exhausted: true, fill: null };
     },
   };
   const proof: DiagnosedProof = {
@@ -223,7 +226,7 @@ const refusingSorry: DiagnosisEngine<Problem> = {
       }));
   },
   async fill() {
-    return null;
+    return { exhausted: true, fill: null };
   },
 };
 

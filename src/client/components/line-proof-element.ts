@@ -628,7 +628,7 @@ export abstract class LineProofElement<
    * arrives already worded by the parser, as a template plus its values, so
    * it goes through the same `t` by a different route.
    */
-  private structuralDiagnostics(
+  protected structuralDiagnostics(
     translation: Translation,
   ): readonly ProofDiagnostic[] {
     const diagnostics = translation.diagnostics.map((problem) =>

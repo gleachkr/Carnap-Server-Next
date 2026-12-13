@@ -13,7 +13,7 @@ export const LEMMON_DIAGNOSTIC_MESSAGES: Readonly<
   assumption_dependencies:
     "An assumption depends only on itself: write {number} at the start of this line, and nothing else.",
   bad_reference: "“{token}” is not a line number.",
-  consequence_too_long:
+  consequence_undecided:
     "This is too complicated to check as one step. Take it in smaller ones.",
   dependency_discharged:
     "This line still lists {token}, which its rule discharges.",

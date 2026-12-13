@@ -1,57 +1,55 @@
 -- ## Truth-functional consequence
 --
 -- TF takes any lines to any truth-functional consequence of them, which is not
--- one rule but a decision. A proof format makes it: where a line cites the
--- rule marked `truth-functional.consequence`, it derives the line by these
--- rules, on lines the student does not see
--- (`exercise-kit/proof/consequence.ts`).
+-- one rule but a decision. The engine's proof search makes it: a line by TF
+-- is derived from the sentences it cites by the truth tree below, which the
+-- search (`auto?`) finds and the student never sees.
 --
--- They are a truth tree, read upward. A sequent `Γ ⊢ ⋕` says that Γ closes.
--- `truth_functional` opens one with the negation of the line's sentence;
--- `truth-functional.premise` adds a sentence the line cites; and each
--- `truth-functional.step` develops a sentence or closes a branch. Each step
--- is invertible and leaves simpler sentences, so any order of steps decides:
--- a tree that does not close shows that the line does not follow. A quantified
--- sentence is developed by none of them, so it is as good as a letter.
+-- `⋕ Γ` says that Γ closes: every branch of a tree from Γ ends in a
+-- contradiction. It is a judgement of its own rather than a sentence `⋕`
+-- after a turnstile, so that no rule but the tree's concludes one, and the
+-- search for a closed tree looks at nothing else in the theory.
 --
--- `⋕` is not meant for a student to write. If one does, it is a contradiction,
--- and these rules hold of it as of any other.
-term closed: wff;
-notation closed: wff = ($⋕$:max);
+-- `truth_functional` is TF: Γ ⊢ φ when Γ with ¬φ closes. Its premise is one
+-- the student never cites (`side-condition.1.auto`): the search finds the
+-- tree. What the student does cite are lines, any number of them
+-- (`cites-any`); the format writes TF on their sentences, then brings each
+-- line in by `tf_premise` (`cut`), a cut on sequents, so that the line
+-- depends on what the lines it cites depend on.
+--
+-- Each tree rule develops one sentence or closes a branch, and each is
+-- invertible and leaves simpler sentences, so the search decides: when it
+-- runs out of alternatives, no tree closes and the line does not follow. A
+-- quantified sentence is developed by none of them, so it is as good as a
+-- letter. They are not marked `@auto eager`, which made the search nest
+-- deeper and miss valid steps.
+term closes (ga: ctx): judgement;
+prefix closes: $⋕$ prec 3;
+--| @congr
+axiom closes_congr (ga de: ctx): $ ga ≜ de $ > $ (⋕ ga) ⟚ (⋕ de) $;
 
---| @syntax role truth-functional.consequence
+--| @syntax role cites-any
+--| @syntax role side-condition.1.auto
 --| @syntax alias TF
-axiom truth_functional (ga: ctx) (ph: wff): $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ⊢ ph $;
---| @syntax role truth-functional.premise
-axiom tf_premise (ga de: ctx) (ph: wff):
-  $ ga ⊢ ph $ > $ de ; ph ⊢ ⋕ $ > $ ga ; de ⊢ ⋕ $;
+axiom truth_functional (ga: ctx) (ph: wff): $ ⋕ ga ; ¬ ph $ > $ ga ⊢ ph $;
+--| @syntax role cut
+axiom tf_premise (ga de: ctx) (ph ps: wff):
+  $ ga ⊢ ph $ > $ de ; ph ⊢ ps $ > $ ga ; de ⊢ ps $;
 
---| @syntax role truth-functional.step
-axiom tf_close (ga: ctx) (ph: wff): $ ga ; ph ; ¬ ph ⊢ ⋕ $;
---| @syntax role truth-functional.step
-axiom tf_not_not (ga: ctx) (ph: wff):
-  $ ga ; ph ⊢ ⋕ $ > $ ga ; ¬ ¬ ph ⊢ ⋕ $;
---| @syntax role truth-functional.step
-axiom tf_and (ga: ctx) (ph ps: wff):
-  $ ga ; ph ; ps ⊢ ⋕ $ > $ ga ; ph ∧ ps ⊢ ⋕ $;
---| @syntax role truth-functional.step
+axiom tf_close (ga: ctx) (ph: wff): $ ⋕ ga ; ph ; ¬ ph $;
+axiom tf_not_not (ga: ctx) (ph: wff): $ ⋕ ga ; ph $ > $ ⋕ ga ; ¬ ¬ ph $;
+axiom tf_and (ga: ctx) (ph ps: wff): $ ⋕ ga ; ph ; ps $ > $ ⋕ ga ; ph ∧ ps $;
 axiom tf_not_and (ga: ctx) (ph ps: wff):
-  $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph ∧ ps) ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ¬ ph $ > $ ⋕ ga ; ¬ ps $ > $ ⋕ ga ; ¬ (ph ∧ ps) $;
 axiom tf_or (ga: ctx) (ph ps: wff):
-  $ ga ; ph ⊢ ⋕ $ > $ ga ; ps ⊢ ⋕ $ > $ ga ; ph ∨ ps ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ph $ > $ ⋕ ga ; ps $ > $ ⋕ ga ; ph ∨ ps $;
 axiom tf_not_or (ga: ctx) (ph ps: wff):
-  $ ga ; ¬ ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph ∨ ps) ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ¬ ph ; ¬ ps $ > $ ⋕ ga ; ¬ (ph ∨ ps) $;
 axiom tf_imp (ga: ctx) (ph ps: wff):
-  $ ga ; ¬ ph ⊢ ⋕ $ > $ ga ; ps ⊢ ⋕ $ > $ ga ; ph → ps ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ¬ ph $ > $ ⋕ ga ; ps $ > $ ⋕ ga ; ph → ps $;
 axiom tf_not_imp (ga: ctx) (ph ps: wff):
-  $ ga ; ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ (ph → ps) ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ph ; ¬ ps $ > $ ⋕ ga ; ¬ (ph → ps) $;
 axiom tf_iff (ga: ctx) (ph ps: wff):
-  $ ga ; ph ; ps ⊢ ⋕ $ > $ ga ; ¬ ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ph ↔ ps ⊢ ⋕ $;
---| @syntax role truth-functional.step
+  $ ⋕ ga ; ph ; ps $ > $ ⋕ ga ; ¬ ph ; ¬ ps $ > $ ⋕ ga ; ph ↔ ps $;
 axiom tf_not_iff (ga: ctx) (ph ps: wff):
-  $ ga ; ph ; ¬ ps ⊢ ⋕ $ > $ ga ; ¬ ph ; ps ⊢ ⋕ $ > $ ga ; ¬ (ph ↔ ps) ⊢ ⋕ $;
+  $ ⋕ ga ; ph ; ¬ ps $ > $ ⋕ ga ; ¬ ph ; ps $ > $ ⋕ ga ; ¬ (ph ↔ ps) $;

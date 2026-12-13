@@ -21,7 +21,9 @@ lookups over it, and nothing else enumerates them.
   certificate and its verifier (`certificate.ts`, `verifier.ts`), the shared
   authoring helpers (`authoring.ts`: the directive's attributes and goal,
   starters), how many lines a rule cites and which it discharges
-  (`citation-shapes.ts`), truth-functional consequence (`consequence.ts`),
+  (`citation-shapes.ts`), side conditions — premises the search fills, read
+  from `side-condition.<n>.<tactic>` roles, and the filling of a proof text's
+  placeholders (`search-slots.ts`),
   the linear-body tree parser (`tree-parse.ts`, used by the
   tree and Prawitz types), the `.auf` text every proof type writes (sequents,
   lines, the goal header: `proof-text.ts`), the line reading the Fitch,

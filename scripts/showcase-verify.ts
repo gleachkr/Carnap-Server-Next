@@ -52,6 +52,10 @@ import {
   AUFBAU_PROOF_FITCH_COMPONENT_METADATA,
   type AufbauProofFitchPublicData,
 } from "../src/worker/exercises/aufbau-proof-fitch/types";
+import {
+  fillLemmonSlots,
+  lineAlone,
+} from "../src/worker/exercises/aufbau-proof-lemmon/fill";
 import { lemmonRules } from "../src/worker/exercises/aufbau-proof-lemmon/rules";
 import { lemmonToAuf } from "../src/worker/exercises/aufbau-proof-lemmon/translate";
 import {
@@ -78,8 +82,12 @@ import {
   AUFBAU_PROOF_TREE_COMPONENT_METADATA,
   type AufbauProofTreePublicData,
 } from "../src/worker/exercises/aufbau-proof-tree/types";
+import { bunSearch } from "../tests/helpers/lsp-search";
 import { bunEngine } from "../tests/helpers/montague-diagnosis";
 import { SHOWCASE_DEMO_SOURCE } from "../tests/helpers/showcase-demo";
+
+/** The page's search, one TF line at a time, as the Lemmon editor asks. */
+const lemmonSearch = lineAlone(bunSearch);
 
 /**
  * Which exercises this script is about, named by the element that renders them.
@@ -263,28 +271,36 @@ function lower(
 
   if (assetId === AUFBAU_PROOF_LEMMON_COMPONENT_METADATA.assetId) {
     const data = publicData as AufbauProofLemmonPublicData;
-    return lowered(
-      lemmonToAuf(
-        data.starterBody,
-        data.goalName,
-        {
-          assumptionRule: data.assumptionRule,
-          contextSymbol: data.contextSymbol,
-          premiseRule: data.premiseRule ?? null,
-          sequentSymbol: data.sequentSymbol,
-        },
-        {
-          citationShapes: ruleCitationShapes(source),
-          premises:
-            data.playground === true
-              ? null
-              : goalPremiseTexts(source, data.goalName),
-          readFormula: proofFormulaReader(source, "sentence", data.goalName),
-          readRule: proofRuleReader(source),
-          rules: lemmonRules(source, data.goalName),
-        },
-      ),
+    const translation = lemmonToAuf(
+      data.starterBody,
+      data.goalName,
+      {
+        assumptionRule: data.assumptionRule,
+        contextSymbol: data.contextSymbol,
+        premiseRule: data.premiseRule ?? null,
+        sequentSymbol: data.sequentSymbol,
+      },
+      {
+        citationShapes: ruleCitationShapes(source),
+        premises:
+          data.playground === true
+            ? null
+            : goalPremiseTexts(source, data.goalName),
+        readFormula: proofFormulaReader(source, "sentence", data.goalName),
+        readRule: proofRuleReader(source),
+        rules: lemmonRules(source),
+      },
     );
+    const read = lowered(translation);
+    // TF lines are written with a placeholder the search fills, as the
+    // editor's is.
+    return read === null
+      ? null
+      : {
+          ...read,
+          compileText: async (mm0) =>
+            (await fillLemmonSlots(lemmonSearch, mm0, translation)).proofText,
+        };
   }
 
   if (assetId === AUFBAU_PROOF_PRAWITZ_COMPONENT_METADATA.assetId) {

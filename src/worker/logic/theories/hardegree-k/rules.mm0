@@ -126,7 +126,7 @@ axiom cd_vacuous (ga de si ta: ctx) (i: idx) (ph ps ch: wff):
 --| @fallback cd_vacuous
 --| @syntax alias CD
 --| @syntax role montague.closes-box
---| @syntax role side-condition.3
+--| @syntax role side-condition.3.exact
 axiom cd (ga de si ta: ctx) (i: idx) (ph ps ch: wff):
   $ si , ph / i ⊢ ph / i $ > $ ga , ph / i ⊢ ps / i $ > $ ta ⊢ ch / i $ >
   $ ga , ta , de ⊢ (ph → ps) / i $;
@@ -140,7 +140,7 @@ axiom neg_d_vacuous (ga de si ta: ctx) (i: idx) (ph ch: wff):
 --| @fallback neg_d_vacuous
 --| @syntax alias ~D
 --| @syntax role montague.closes-box
---| @syntax role side-condition.3
+--| @syntax role side-condition.3.exact
 axiom neg_d (ga de si ta: ctx) (i: idx) (ph ch: wff):
   $ si , ph / i ⊢ ph / i $ > $ ga , ph / i ⊢ ⨳ $ > $ ta ⊢ ch / i $ >
   $ ga , ta , de ⊢ (~ ph) / i $;
@@ -152,7 +152,7 @@ axiom id_vacuous (ga de si ta: ctx) (i: idx) (ph ch: wff):
 --| @fallback id_vacuous
 --| @syntax alias ID
 --| @syntax role montague.closes-box
---| @syntax role side-condition.3
+--| @syntax role side-condition.3.exact
 axiom id (ga de si ta: ctx) (i: idx) (ph ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ga , (~ ph) / i ⊢ ⨳ $ > $ ta ⊢ ch / i $ >
   $ ga , ta , de ⊢ ph / i $;
@@ -274,7 +274,7 @@ axiom sc6 (ga de si ta ze ka la mu: ctx) (i: idx) (ph ps th al be et: wff) (X: l
 -- with a line in reach at the world.
 --| @syntax alias ∨D2 \/D2 vD2
 --| @syntax role montague.closes-box
---| @syntax role side-condition.4
+--| @syntax role side-condition.4.exact
 axiom or_d2 (ga de si ta ka: ctx) (i: idx) (ph ps ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
   $ ga , (~ ph) / i , (~ ps) / i ⊢ ⨳ $ > $ ka ⊢ ch / i $ >
@@ -282,7 +282,7 @@ axiom or_d2 (ga de si ta ka: ctx) (i: idx) (ph ps ch: wff):
 --| @fallback or_d2
 --| @syntax alias ∨D3 \/D3 vD3
 --| @syntax role montague.closes-box
---| @syntax role side-condition.5
+--| @syntax role side-condition.5.exact
 axiom or_d3 (ga de si ta ze ka: ctx) (i: idx) (ph ps th ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
   $ ze , (~ th) / i ⊢ (~ th) / i $ >
@@ -291,7 +291,7 @@ axiom or_d3 (ga de si ta ze ka: ctx) (i: idx) (ph ps th ch: wff):
 --| @fallback or_d3
 --| @syntax alias ∨D4 \/D4 vD4
 --| @syntax role montague.closes-box
---| @syntax role side-condition.6
+--| @syntax role side-condition.6.exact
 axiom or_d4 (ga de si ta ze ka la: ctx) (i: idx) (ph ps th al ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
   $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
@@ -300,7 +300,7 @@ axiom or_d4 (ga de si ta ze ka la: ctx) (i: idx) (ph ps th al ch: wff):
 --| @fallback or_d4
 --| @syntax alias ∨D5 \/D5 vD5
 --| @syntax role montague.closes-box
---| @syntax role side-condition.7
+--| @syntax role side-condition.7.exact
 axiom or_d5 (ga de si ta ze ka la mu: ctx) (i: idx) (ph ps th al be ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
   $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
@@ -310,7 +310,7 @@ axiom or_d5 (ga de si ta ze ka la mu: ctx) (i: idx) (ph ps th al be ch: wff):
 --| @fallback or_d5
 --| @syntax alias ∨D6 \/D6 vD6 ∨D \/D vD ∨ID \/ID vID
 --| @syntax role montague.closes-box
---| @syntax role side-condition.8
+--| @syntax role side-condition.8.exact
 axiom or_d6 (ga de si ta ze ka la mu nu: ctx) (i: idx) (ph ps th al be et ch: wff):
   $ si , (~ ph) / i ⊢ (~ ph) / i $ > $ ta , (~ ps) / i ⊢ (~ ps) / i $ >
   $ ze , (~ th) / i ⊢ (~ th) / i $ > $ la , (~ al) / i ⊢ (~ al) / i $ >
@@ -322,7 +322,7 @@ axiom or_d6 (ga de si ta ze ka la mu nu: ctx) (i: idx) (ph ps th al be et ch: wf
 
 -- □O to a world in use: a line at `i . m` in reach shows it is.
 --| @syntax alias □O []O
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom box_o (ga de si: ctx) (i: idx) (m: num) (ph ch: wff):
   $ ga ⊢ (□ ph) / i $ > $ de ⊢ ch / i . m $ > $ ga , de , si ⊢ ph / i . m $;
 
@@ -348,7 +348,7 @@ axiom dia_close {n: num} (ga: ctx) (i: idx) (ph: wff) (X: line):
 --| @syntax role montague.closes-box
 --| @syntax role montague.arbitrary
 --| @syntax role montague.hidden-assumption
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom nd_ {n: num} (ga de ta: ctx) (i: idx) (ph ch: wff):
   $ ga , ⊤ / i . n ⊢ ph / i . n $ > $ ta ⊢ ch / i $ > $ ga , ta , de ⊢ (□ ph) / i $;
 
@@ -381,7 +381,7 @@ axiom mn_ndia_box (ga de: ctx) (i: idx) (ph: wff):
 
 -- ~◇O = MN + □O: to a world in use.
 --| @syntax alias ~◇O ~<>O
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom ndia_o (ga de si: ctx) (i: idx) (m: num) (ph ch: wff):
   $ ga ⊢ (~ ◇ ph) / i $ > $ de ⊢ ch / i . m $ > $ ga , de , si ⊢ (~ ph) / i . m $;
 

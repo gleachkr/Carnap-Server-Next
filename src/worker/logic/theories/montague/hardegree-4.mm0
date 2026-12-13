@@ -2,7 +2,7 @@
 
 -- ## 4: transitive. □O(4) names a grandchild, which a line must show.
 --| @syntax alias □O(4) []O(4)
---| @syntax role side-condition.2
+--| @syntax role side-condition.2.exact
 axiom box_o_4 (ga de si: ctx) (i: idx) (m n: num) (ph ch: wff):
   $ ga ⊢ (□ ph) / i $ > $ de ⊢ ch / i . m . n $ > $ ga , de , si ⊢ ph / i . m . n $;
 --| @syntax alias ◇I(4) <>I(4)

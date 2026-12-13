@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { forEachDiagnostic } from "@codemirror/lint";
 import { EditorView } from "@codemirror/view";
+import type { SlotSearch } from "../../src/worker/exercise-kit/proof/search-slots";
 import {
   compileExercise,
   type MountedExercise,
@@ -19,6 +20,28 @@ import { compilesFine, mockProofCompiler } from "./proof-compiler-mock";
  */
 
 const compile = await mockProofCompiler();
+
+// The page's proof search, which fills a TF line's `auto?`: refutes it
+// unless a test says otherwise. Put back after the file.
+const SEARCH = "../../src/client/proof-search";
+const realSearch = { ...(await import(SEARCH)) };
+const fill = mock(
+  async (
+    _mm0: string,
+    _proof: string,
+    _at: unknown,
+    _marker: string,
+  ): Promise<SlotSearch> => ({ exhausted: true, fill: null }),
+);
+const preload = mock(() => {});
+mock.module(SEARCH, () => ({
+  ...realSearch,
+  fillPlaceholder: fill,
+  preloadProofSearch: preload,
+}));
+afterAll(() => {
+  mock.module(SEARCH, () => ({ ...realSearch }));
+});
 
 await import("../../src/client/components/carnap-aufbau-proof-lemmon-v1");
 
@@ -148,5 +171,91 @@ describe("the Lemmon editor", () => {
     );
     await until(() => markState(mounted) === "ok");
     expect(margin(mounted)).toEqual(["1", "", "2"]);
+  });
+});
+
+describe("TF in the Lemmon editor", () => {
+  const goldfarb = (proof: string): string =>
+    `:::aufbau-proof-lemmon{system="goldfarb" id="g1"}\nProve it.\n\ntheorem mp: $ P > Q ; P ⊢ Q $\n----\n${proof}\n:::`;
+  const PROOF = "[1] P > Q P\n[2] P P\n[1,2] Q (1)(2) TF";
+
+  test("compiles the tree the search found, and keeps that text", async () => {
+    fill.mockImplementationOnce(async (_mm0, _proof, _at, marker) => ({
+      exhausted: false,
+      fill: marker === "auto?" ? "tf_imp [tf_close [], tf_close []]" : null,
+    }));
+    const mounted = mountExercise(await compileExercise(goldfarb(PROOF)));
+    await until(() => markState(mounted) === "ok");
+
+    const [, proof] = compile.mock.calls.at(-1) as [string, string];
+    expect(proof).toContain(
+      "by truth_functional [tf_imp [tf_close [], tf_close []]]",
+    );
+    expect(proof).not.toContain("auto?");
+    expect(answerOf(mounted).proofText).toBe(proof);
+  });
+
+  test("says why a TF line it could not fill fails, on that line alone", async () => {
+    fill.mockImplementationOnce(async () => ({
+      exhausted: true,
+      fill: null,
+    }));
+    compile.mockImplementationOnce((_mm0, proof) => ({
+      // The placeholder still stands: the compiler refuses its line.
+      diagnostics: [...proof.matchAll(/^l3:/gm)].map(({ index }) => ({
+        message: "placeholder",
+        severity: "error",
+        spanEnd: Buffer.byteLength(proof.slice(0, index)) + 1,
+        spanStart: Buffer.byteLength(proof.slice(0, index)),
+      })),
+      ok: false,
+    }));
+    const mounted = mountExercise(await compileExercise(goldfarb(PROOF)));
+    await until(() => squiggles(mounted).length > 0);
+
+    expect(squiggles(mounted)).toEqual([
+      [
+        "This is not a truth-functional consequence of the lines cited.",
+        "[1,2] Q (1)(2) TF",
+      ],
+    ]);
+    expect(markState(mounted)).not.toBe("ok");
+  });
+
+  test("a search a limit stopped is too complicated, not wrong", async () => {
+    fill.mockImplementationOnce(async () => ({
+      exhausted: false,
+      fill: null,
+    }));
+    compile.mockImplementationOnce(() => ({ diagnostics: [], ok: false }));
+    const mounted = mountExercise(await compileExercise(goldfarb(PROOF)));
+    await until(() => squiggles(mounted).length > 0);
+
+    expect(squiggles(mounted)).toEqual([
+      [
+        "This is too complicated to check as one step. Take it in smaller ones.",
+        "[1,2] Q (1)(2) TF",
+      ],
+    ]);
+  });
+
+  test("starts the search loading as it opens, where the theory has TF", async () => {
+    const before = preload.mock.calls.length;
+    const plain = mountExercise(await compileExercise(lemmon()));
+    expect(preload.mock.calls.length).toBe(before);
+
+    const tf = mountExercise(await compileExercise(goldfarb("")));
+    expect(preload.mock.calls.length).toBe(before + 1);
+    // Let both finish checking, so their compiles are not the next test's.
+    await until(
+      () => markState(plain) !== "working" && markState(tf) !== "working",
+    );
+  });
+
+  test("a proof with no TF line never asks the search", async () => {
+    const before = fill.mock.calls.length;
+    const mounted = mountExercise(await compileExercise(lemmon()));
+    await until(() => markState(mounted) === "ok");
+    expect(fill.mock.calls.length).toBe(before);
   });
 });

@@ -116,6 +116,10 @@ import {
   type SequentSymbols,
   sequentText,
 } from "../../exercise-kit/proof/proof-text";
+import {
+  type SideCondition,
+  slotMarker,
+} from "../../exercise-kit/proof/search-slots";
 
 /** The structural problems this translator can report. */
 export type MontagueDiagnosticCode =
@@ -251,10 +255,6 @@ export function montagueStepText(
 /** The engine's admission, which `diagnose.ts` writes in a student's place. */
 export const ADMITTED_RULE = "sorry!";
 
-/** What the format writes where a side condition's premise goes, for the
- *  search to fill. */
-export const SIDE_CONDITION_SLOT = "exact?";
-
 /** What the theory says, by role, that a Montague proof needs to know. */
 export interface MontagueNotations extends SequentSymbols {
   /** The rule that assumes a formula in its box (`AS`). */
@@ -371,11 +371,13 @@ export interface MontagueBoxRules {
    */
   readonly hypothesisPrefix: string | null;
   /**
-   * The premises of each rule the student does not cite, by index from 0
-   * (`@syntax role side-condition.<n>`, counting from 1): the format infers
-   * each from the lines in reach. A rule's shape leaves them out.
+   * The premises of each rule the student does not cite
+   * (`@syntax role side-condition.<n>.<tactic>`; see
+   * `exercise-kit/proof/search-slots.ts`): the format writes each as its
+   * search's placeholder, filled before the proof is compiled. A rule's
+   * shape leaves them out.
    */
-  readonly sideConditions: ReadonlyMap<string, readonly number[]>;
+  readonly sideConditions: ReadonlyMap<string, readonly SideCondition[]>;
   /**
    * The rules with a bound binder, which discharge a name of their own (ND's
    * new world, UD's variable). An implicit box inside a box such a rule
@@ -1464,19 +1466,25 @@ export function montagueToAuf(
     };
   };
 
-  /** The citations of a line by `rule`: the ones written, with an `exact?`
-   *  at the place of each side condition, for the engine's search to fill
-   *  from what is in reach before the proof is compiled. A slot goes in only
-   *  where the written citations reach it, so a line citing too few is the
+  /** The citations of a line by `rule`: the ones written, with its search's
+   *  placeholder (`exact?`) at the place of each side condition, for the
+   *  engine to fill before the proof is compiled. A slot goes in only where
+   *  the written citations reach it, so a line citing too few is the
    *  engine's wrong number of citations, not a gap in the list. */
   const citationsOf = (rule: string, refs: readonly number[]): string[] => {
     const written = refs.map((ref) => `l${ref}`);
-    const sides = new Set(boxRules?.sideConditions.get(rule) ?? []);
+    const sides = new Map(
+      (boxRules?.sideConditions.get(rule) ?? []).map((one) => [
+        one.premise,
+        slotMarker(one.tactic),
+      ]),
+    );
     const all: string[] = [];
     let next = 0;
     while (next < written.length || sides.has(all.length)) {
-      if (sides.has(all.length)) {
-        all.push(SIDE_CONDITION_SLOT);
+      const slot = sides.get(all.length);
+      if (slot !== undefined) {
+        all.push(slot);
       } else {
         all.push(written[next] ?? "");
         next += 1;

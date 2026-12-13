@@ -9,13 +9,15 @@ import {
   proofEdits,
   searchExhausted,
 } from "../worker/exercise-kit/proof/lsp-edits";
+import type { SlotSearcher } from "../worker/exercise-kit/proof/search-slots";
 import type { EquivalenceCheckSources } from "../worker/exercises/translation/logic/mm0";
 import { proofCompilerLocale } from "./proof-compiler";
 
 /**
  * The one Aufbau language server a page gets — the `auto?` proof search behind
- * the translation widget's equivalence check, and the `exact?` search that
- * fills a Montague proof's side conditions.
+ * the translation widget's equivalence check, and the searches that fill a
+ * proof's side conditions (`exercise-kit/proof/search-slots.ts`): Montague's
+ * `exact?`, Goldfarb's TF's `auto?`.
  *
  * Search lives in `@aufbau/lsp`'s wasm, not the compiler's: `compile()` treats
  * an `auto?` placeholder as an unfilled hole. The protocol loop here is
@@ -27,7 +29,7 @@ import { proofCompilerLocale } from "./proof-compiler";
  *
  * The server runs in a Web Worker (its ~11 MB wasm instantiates off-thread,
  * and a search on a big goal can take a couple hundred milliseconds), loaded
- * lazily on the first check. One server per page, one document pair, and one
+ * on the first check, or earlier by {@link preloadProofSearch}. One server per page, one document pair, and one
  * request in flight at a time: calls queue on {@link searchChain}, because two
  * checks interleaving their didChange/codeAction pairs would race on the
  * shared documents.
@@ -168,6 +170,17 @@ async function loadSession(): Promise<SearchSession> {
 }
 
 /**
+ * Start loading the search server now, for an editor that will need it: one
+ * whose theory has premises the search fills. Waiting for the first line
+ * that holds one would make the student's first such line stall on the
+ * download. A failure here is not reported; the first search tries again,
+ * and says so if it fails too.
+ */
+export function preloadProofSearch(): void {
+  loadProofSearch().catch(() => undefined);
+}
+
+/**
  * Load the search server, instantiating it at most once per page. A failed
  * load is deliberately *not* remembered — same rationale as
  * `proof-compiler.ts`: the first attempt happens on the first check, and a
@@ -265,22 +278,18 @@ function search(
   return run;
 }
 
-/** The placeholder a citation's search fills. */
-const EXACT = "exact?";
-
 /**
- * What the search puts in the `exact?` placeholder at `at`: the citation, or
- * `null` when it found none, or offered an edit reaching past the
+ * What the search puts in the placeholder `marker` at `at`: what replaces
+ * it, or `null` when it found nothing or offered an edit reaching past the
  * placeholder. Throws when the machinery itself fails.
  */
-export async function fillPlaceholder(
-  mm0: string,
-  auf: string,
-  at: LspPosition,
-): Promise<string | null> {
-  const { edits } = await search(mm0, auf, at, EXACT);
-  return edits.length === 0 ? null : placeholderFill(auf, edits, at, EXACT);
-}
+export const fillPlaceholder: SlotSearcher = async (mm0, auf, at, marker) => {
+  const { edits, exhausted } = await search(mm0, auf, at, marker);
+  return {
+    exhausted,
+    fill: edits.length === 0 ? null : placeholderFill(auf, edits, at, marker),
+  };
+};
 
 /**
  * What an equivalence search came to: the proof it found, or no proof — and
