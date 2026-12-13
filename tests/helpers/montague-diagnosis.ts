@@ -35,7 +35,9 @@ interface Problem {
 let server: LspServer | null = null;
 let id = 0;
 let version = 0;
-let opened = false;
+/** Each document's text as the server last had it; sent again only when it
+ *  changes, as the browser's search does (`src/client/proof-search.ts`). */
+const sent = new Map<string, string>();
 
 async function lsp(): Promise<LspServer> {
   if (server === null) {
@@ -77,13 +79,18 @@ export const bunEngine: DiagnosisEngine<Problem> = {
   },
   async fill(mm0, proof, at) {
     const lspServer = await lsp();
+    let theoryChanged = false;
     for (const [uri, text, languageId] of [
       [MM0_URI, mm0, "mm0"],
       [AUF_URI, proof, "aufbau"],
     ] as const) {
+      if (sent.get(uri) === text && !theoryChanged) {
+        continue;
+      }
+      theoryChanged = uri === MM0_URI;
       version += 1;
       lspServer.process(
-        !opened
+        !sent.has(uri)
           ? {
               jsonrpc: "2.0",
               method: "textDocument/didOpen",
@@ -98,8 +105,8 @@ export const bunEngine: DiagnosisEngine<Problem> = {
               },
             },
       );
+      sent.set(uri, text);
     }
-    opened = true;
     const actions = (call(lspServer, "textDocument/codeAction", {
       context: { diagnostics: [] },
       range: { end: at, start: at },

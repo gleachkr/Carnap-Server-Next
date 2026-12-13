@@ -54,7 +54,11 @@ interface SearchSession {
   >;
   nextRequestId: number;
   nextVersion: number;
-  opened: boolean;
+  /** Each document's text as the server last had it, by URI. A Montague
+   *  check asks at every side-condition slot of one text, and the theory
+   *  hardly ever changes, so a document is sent only when its text has:
+   *  each send makes the server analyze it again. */
+  readonly sent: Map<string, string>;
 }
 
 let sessionPromise: Promise<SearchSession> | null = null;
@@ -99,8 +103,8 @@ async function loadSession(): Promise<SearchSession> {
   const session: SearchSession = {
     nextRequestId: 0,
     nextVersion: 0,
-    opened: false,
     pending: new Map(),
+    sent: new Map(),
     server,
   };
 
@@ -168,10 +172,18 @@ function syncDocuments(
     { languageId: "mm0", text: mm0, uri: MM0_URI },
     { languageId: "aufbau", text: auf, uri: AUF_URI },
   ];
+  // The proof is analyzed against the theory, so a new theory sends it
+  // again too.
+  let theoryChanged = false;
   for (const { languageId, text, uri } of documents) {
+    const sent = session.sent.get(uri);
+    if (sent === text && !theoryChanged) {
+      continue;
+    }
+    theoryChanged = uri === MM0_URI;
     session.nextVersion += 1;
     session.server.send(
-      session.opened
+      sent !== undefined
         ? {
             jsonrpc: "2.0",
             method: "textDocument/didChange",
@@ -184,12 +196,17 @@ function syncDocuments(
             jsonrpc: "2.0",
             method: "textDocument/didOpen",
             params: {
-              textDocument: { languageId, text, uri, version: 1 },
+              textDocument: {
+                languageId,
+                text,
+                uri,
+                version: session.nextVersion,
+              },
             },
           },
     );
+    session.sent.set(uri, text);
   }
-  session.opened = true;
 }
 
 /** One search, at `at` in `auf`: the edits it offers, serialized on the

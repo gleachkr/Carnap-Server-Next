@@ -241,7 +241,11 @@ The line the search looks for is open (`χ / i`), so on engine 0.0.20 a
 theory had to mark its rules concluding any line, and its numbered families,
 `@auto bridge`, or an unmet side condition took twenty seconds to report.
 Since 0.0.21 `exact?` tries only what its line allows, and no annotation is
-needed: `hardegree-k`'s slowest miss is about a second. The slot stays
+needed. A search costs about 14 ms a slot, whatever the proof's length, and
+`fillSlots` asks at every slot of one text per round, so the server analyzes
+the proof once a round rather than once a slot; the search session sends a
+document only when its text has changed. Forty side conditions take about
+half a second in Bun, a book-sized proof well under a tenth. The slot stays
 `exact?` rather than the newer `ref?` (a line in reach only), because a
 witness at the actual world may be the theory's `root` axiom, which no line
 states.

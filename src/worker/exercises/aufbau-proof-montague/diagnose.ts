@@ -142,12 +142,13 @@ export function needsDiagnosis(proof: DiagnosedProof): boolean {
 }
 
 /**
- * `steps` with every slot the search can fill filled, first to last. A slot
- * it passed over is tried again once the others are filled, since the search
- * refuses a fill while a line it would cite still holds a slot; it stops when
- * a round fills nothing more. The search hands back a citation, which goes
- * into the step: the text is only ever written from the steps, never read
- * back.
+ * `steps` with every slot the search can fill filled. Each round asks at
+ * every open slot of one text, so the server analyzes the proof once a
+ * round rather than once a slot, and then writes in what it found. A slot it
+ * passed over is tried again in the next round, since the search refuses a
+ * fill while a line it would cite still holds a slot; it stops when a round
+ * fills nothing more. The search hands back a citation, which goes into the
+ * step: the text is only ever written from the steps, never read back.
  */
 export async function fillSlots<Problem extends EngineProblem>(
   engine: DiagnosisEngine<Problem>,
@@ -155,57 +156,51 @@ export async function fillSlots<Problem extends EngineProblem>(
   writing: MontagueWriting,
   steps: readonly MontagueStep[],
 ): Promise<readonly MontagueStep[]> {
-  const filled = [...steps];
+  let filled = [...steps];
   // The body's first line, below the goal's name and its underline.
   const firstLine = proofTextOf(writing.goalName, "").split("\n").length - 1;
-  let left = countSlots(filled);
-  while (left > 0) {
+  for (;;) {
+    const text = writeSteps(filled, writing);
+    const found = new Map<number, Map<number, string>>();
     for (const [index, step] of filled.entries()) {
       for (const [at, citation] of step.citations.entries()) {
         if (citation !== SIDE_CONDITION_SLOT) {
           continue;
         }
-        const current = filled[index] ?? step;
         // The slot is the last thing before the list's closing bracket in
         // the line written up to and including it.
         const upTo = montagueStepText(
-          { ...current, citations: current.citations.slice(0, at + 1) },
+          { ...step, citations: step.citations.slice(0, at + 1) },
           writing.notations,
         );
-        const found = await engine.fill(mm0, writeSteps(filled, writing), {
+        const fill = await engine.fill(mm0, text, {
           character: upTo.length - 1 - SIDE_CONDITION_SLOT.length,
           line: firstLine + index,
         });
         if (
-          found !== null &&
-          found.trim() !== "" &&
-          !found.includes(SIDE_CONDITION_SLOT)
+          fill !== null &&
+          fill.trim() !== "" &&
+          !fill.includes(SIDE_CONDITION_SLOT)
         ) {
-          filled[index] = {
-            ...current,
-            citations: current.citations.map((one, place) =>
-              place === at ? found.trim() : one,
-            ),
-          };
+          const line = found.get(index) ?? new Map<number, string>();
+          line.set(at, fill.trim());
+          found.set(index, line);
         }
       }
     }
-    const now = countSlots(filled);
-    if (now >= left) {
-      break;
+    if (found.size === 0) {
+      return filled;
     }
-    left = now;
+    filled = filled.map((step, index) => {
+      const line = found.get(index);
+      return line === undefined
+        ? step
+        : {
+            ...step,
+            citations: step.citations.map((one, at) => line.get(at) ?? one),
+          };
+    });
   }
-  return filled;
-}
-
-function countSlots(steps: readonly MontagueStep[]): number {
-  return steps.reduce(
-    (count, step) =>
-      count +
-      step.citations.filter((one) => one === SIDE_CONDITION_SLOT).length,
-    0,
-  );
 }
 
 /** What the student is told, by `.auf` line label. */
