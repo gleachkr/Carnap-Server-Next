@@ -19,9 +19,10 @@
  * no certificate, {@link diagnoseMontague} looks again, only to decide what
  * to report (the certificate is the first compile's alone):
  *
- *  1. **Unknowns out of play.** Each unknown whose line failed leaves every
- *     context, with its hidden line; its filling line and its closers are
- *     admitted by `sorry!`. The opening line keeps its own error. A hidden
+ *  1. **Unknowns out of play.** Each unknown left unsolved (its line
+ *     failed, or a failure inside its box left its solving line's slot
+ *     empty) leaves every context, with its hidden line; its filling line
+ *     and its closers are admitted by `sorry!`. The opening line keeps its own error. A hidden
  *     assumption's carriers report no unmet side condition, since their
  *     witness may be the world its failed box would have settled.
  *  2. **Errors.** Every slot the search left empty cites a `sorry!` copy of
@@ -241,7 +242,11 @@ export async function diagnoseMontague<Problem extends EngineProblem>(
 
   const seen = await assessOf(proof.steps, new Set(), first);
   const failed = new Set(errorsByLabel(first.problems, new Set()).keys());
-  const prepared = outOfPlay(proof, failed);
+  const prepared = outOfPlay(
+    proof,
+    failed,
+    new Set(first.steps.filter(holdsSlot).map((step) => step.label)),
+  );
   if (prepared === null) {
     return { errors: seen.errors, unmet: seen.unmet };
   }
@@ -422,10 +427,22 @@ async function assess<Problem extends EngineProblem>(
   };
 }
 
-/** Step 1: the unknowns whose line failed, out of play; `null` if none. */
+/**
+ * Step 1: the unknowns left unsolved, out of play; `null` if none.
+ *
+ * An unknown is unsolved when its line failed, or when the line that would
+ * solve it still holds a slot the search left empty because a line that
+ * carries the unknown failed: the search offers nothing past a failing line,
+ * and a line with a hole is not checked, so it settles nothing. A slot left
+ * empty with nothing failing is the side condition's own fault, and stays
+ * in play to be reported. The second case is decided here, from the steps,
+ * since the engine stopped reporting the unknown's own line as failing
+ * there (0.0.21).
+ */
 function outOfPlay(
   proof: DiagnosedProof,
   failed: ReadonlySet<string>,
+  holed: ReadonlySet<string>,
 ): {
   /** The lines admitted by `sorry!` in `steps`. */
   readonly admitted: ReadonlySet<string>;
@@ -433,7 +450,14 @@ function outOfPlay(
   readonly steps: readonly MontagueStep[];
   readonly unsettled: ReadonlySet<string>;
 } | null {
-  const unsolved = proof.unknowns.filter((one) => failed.has(one.signal));
+  const blocked = (name: string): boolean =>
+    proof.steps.some(
+      (step) => step.context.includes(name) && failed.has(step.label),
+    );
+  const unsolved = proof.unknowns.filter(
+    (one) =>
+      failed.has(one.signal) || (holed.has(one.filler) && blocked(one.name)),
+  );
   if (unsolved.length === 0) {
     return null;
   }

@@ -642,7 +642,10 @@ const MPL: readonly Case[] = [
   {
     certificate: false,
     goal: "theorem t {x y: var} {a b: name}: $ (□∃xFx)/0 ⊢ (∃x□Fx)/0 $;",
-    marks: { "3": "W", "5": "W", "6": "name_old" },
+    // Only the old name. □D's side condition has line 1 at world 0, and □O
+    // its box's world; their slots are empty only because the failing ∃O
+    // line stops the search, so they are not reported as unmet.
+    marks: { "6": "name_old" },
     name: "MPL counterfeit: □∃xFx / ∃x□Fx",
     proof: [
       "□∃xFx/0 :PR",
