@@ -22,7 +22,6 @@ axiom PR (ga: ctx) (Xl: line): $ ga , Xl ⊢ Xl $;
 --| @syntax alias R Rep
 axiom REP (ga de: ctx) (Xl: line): $ ga ⊢ Xl $ > $ ga , de ⊢ Xl $;
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom DD (ga de: ctx) (Xl: line): $ ga ⊢ Xl $ > $ ga , de ⊢ Xl $;
 
 -- The actual world exists: what a side condition at `0` rests on.
@@ -198,7 +197,6 @@ axiom bot_i (ga de si: ctx) (ii: idx) (ph: wff):
   $ ga ⊢ (~ ph) / ii $ > $ de ⊢ ph / ii $ > $ ga , de , si ⊢ ⨳ $;
 
 --| @syntax alias ⨳O !?O
---| @auto bridge
 axiom bot_o (ga de: ctx) (Xl: line):
   $ ga ⊢ ⨳ $ > $ ga , de ⊢ Xl $;
 
@@ -212,31 +210,26 @@ axiom dn (ga de: ctx) (ii: idx) (ph: wff):
 -- Separation of cases, n from two to six, as in `hardegree-sl.mm0`: cases
 -- in disjunct order, each a case box (or a conditional) ending in the
 -- conclusion, which may be at any world, or ⨳.
---| @auto bridge
 axiom sc2_cond (ga de si ta: ctx) (ii: idx) (ph ps ch: wff):
   $ ga ⊢ (ph → ch) / ii $ > $ de ⊢ (ps → ch) / ii $ > $ si ⊢ (ph ∨ ps) / ii $ >
   $ ga , de , si , ta ⊢ ch / ii $;
 --| @fallback sc2_cond
 --| @syntax alias SC2
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom sc2 (ga de si ta: ctx) (ii: idx) (ph ps: wff) (Xl: line):
   $ ga , ph / ii ⊢ Xl $ > $ de , ps / ii ⊢ Xl $ > $ si ⊢ (ph ∨ ps) / ii $ >
   $ ga , de , si , ta ⊢ Xl $;
 --| @fallback sc2
---| @auto bridge
 axiom sc3_cond (ga de si ta ze: ctx) (ii: idx) (ph ps th ch: wff):
   $ ga ⊢ (ph → ch) / ii $ > $ de ⊢ (ps → ch) / ii $ > $ ze ⊢ (th → ch) / ii $ >
   $ si ⊢ (ph ∨ ps ∨ th) / ii $ > $ ga , de , ze , si , ta ⊢ ch / ii $;
 --| @fallback sc3_cond
 --| @syntax alias SC3
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom sc3 (ga de si ta ze: ctx) (ii: idx) (ph ps th: wff) (Xl: line):
   $ ga , ph / ii ⊢ Xl $ > $ de , ps / ii ⊢ Xl $ > $ ze , th / ii ⊢ Xl $ >
   $ si ⊢ (ph ∨ ps ∨ th) / ii $ > $ ga , de , ze , si , ta ⊢ Xl $;
 --| @fallback sc3
---| @auto bridge
 axiom sc4_cond (ga de si ta ze ka: ctx) (ii: idx) (ph ps th al ch: wff):
   $ ga ⊢ (ph → ch) / ii $ > $ de ⊢ (ps → ch) / ii $ > $ ze ⊢ (th → ch) / ii $ >
   $ ka ⊢ (al → ch) / ii $ > $ si ⊢ (ph ∨ ps ∨ th ∨ al) / ii $ >
@@ -244,13 +237,11 @@ axiom sc4_cond (ga de si ta ze ka: ctx) (ii: idx) (ph ps th al ch: wff):
 --| @fallback sc4_cond
 --| @syntax alias SC4
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom sc4 (ga de si ta ze ka: ctx) (ii: idx) (ph ps th al: wff) (Xl: line):
   $ ga , ph / ii ⊢ Xl $ > $ de , ps / ii ⊢ Xl $ > $ ze , th / ii ⊢ Xl $ >
   $ ka , al / ii ⊢ Xl $ > $ si ⊢ (ph ∨ ps ∨ th ∨ al) / ii $ >
   $ ga , de , ze , ka , si , ta ⊢ Xl $;
 --| @fallback sc4
---| @auto bridge
 axiom sc5_cond (ga de si ta ze ka la: ctx) (ii: idx) (ph ps th al be ch: wff):
   $ ga ⊢ (ph → ch) / ii $ > $ de ⊢ (ps → ch) / ii $ > $ ze ⊢ (th → ch) / ii $ >
   $ ka ⊢ (al → ch) / ii $ > $ la ⊢ (be → ch) / ii $ >
@@ -259,14 +250,12 @@ axiom sc5_cond (ga de si ta ze ka la: ctx) (ii: idx) (ph ps th al be ch: wff):
 --| @fallback sc5_cond
 --| @syntax alias SC5
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom sc5 (ga de si ta ze ka la: ctx) (ii: idx) (ph ps th al be: wff) (Xl: line):
   $ ga , ph / ii ⊢ Xl $ > $ de , ps / ii ⊢ Xl $ > $ ze , th / ii ⊢ Xl $ >
   $ ka , al / ii ⊢ Xl $ > $ la , be / ii ⊢ Xl $ >
   $ si ⊢ (ph ∨ ps ∨ th ∨ al ∨ be) / ii $ >
   $ ga , de , ze , ka , la , si , ta ⊢ Xl $;
 --| @fallback sc5
---| @auto bridge
 axiom sc6_cond (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be et ch: wff):
   $ ga ⊢ (ph → ch) / ii $ > $ de ⊢ (ps → ch) / ii $ > $ ze ⊢ (th → ch) / ii $ >
   $ ka ⊢ (al → ch) / ii $ > $ la ⊢ (be → ch) / ii $ > $ mu ⊢ (et → ch) / ii $ >
@@ -275,7 +264,6 @@ axiom sc6_cond (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be et ch: w
 --| @fallback sc6_cond
 --| @syntax alias SC6 SC
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom sc6 (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be et: wff) (Xl: line):
   $ ga , ph / ii ⊢ Xl $ > $ de , ps / ii ⊢ Xl $ > $ ze , th / ii ⊢ Xl $ >
   $ ka , al / ii ⊢ Xl $ > $ la , be / ii ⊢ Xl $ > $ mu , et / ii ⊢ Xl $ >
@@ -287,7 +275,6 @@ axiom sc6 (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be et: wff) (Xl:
 --| @syntax alias ∨D2 \/D2 vD2
 --| @syntax role montague.closes-box
 --| @syntax role side-condition.4
---| @auto bridge
 axiom or_d2 (ga de si ta ka: ctx) (ii: idx) (ph ps ch: wff):
   $ si , (~ ph) / ii ⊢ (~ ph) / ii $ > $ ta , (~ ps) / ii ⊢ (~ ps) / ii $ >
   $ ga , (~ ph) / ii , (~ ps) / ii ⊢ ⨳ $ > $ ka ⊢ ch / ii $ >
@@ -296,7 +283,6 @@ axiom or_d2 (ga de si ta ka: ctx) (ii: idx) (ph ps ch: wff):
 --| @syntax alias ∨D3 \/D3 vD3
 --| @syntax role montague.closes-box
 --| @syntax role side-condition.5
---| @auto bridge
 axiom or_d3 (ga de si ta ze ka: ctx) (ii: idx) (ph ps th ch: wff):
   $ si , (~ ph) / ii ⊢ (~ ph) / ii $ > $ ta , (~ ps) / ii ⊢ (~ ps) / ii $ >
   $ ze , (~ th) / ii ⊢ (~ th) / ii $ >
@@ -306,7 +292,6 @@ axiom or_d3 (ga de si ta ze ka: ctx) (ii: idx) (ph ps th ch: wff):
 --| @syntax alias ∨D4 \/D4 vD4
 --| @syntax role montague.closes-box
 --| @syntax role side-condition.6
---| @auto bridge
 axiom or_d4 (ga de si ta ze ka la: ctx) (ii: idx) (ph ps th al ch: wff):
   $ si , (~ ph) / ii ⊢ (~ ph) / ii $ > $ ta , (~ ps) / ii ⊢ (~ ps) / ii $ >
   $ ze , (~ th) / ii ⊢ (~ th) / ii $ > $ la , (~ al) / ii ⊢ (~ al) / ii $ >
@@ -316,7 +301,6 @@ axiom or_d4 (ga de si ta ze ka la: ctx) (ii: idx) (ph ps th al ch: wff):
 --| @syntax alias ∨D5 \/D5 vD5
 --| @syntax role montague.closes-box
 --| @syntax role side-condition.7
---| @auto bridge
 axiom or_d5 (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be ch: wff):
   $ si , (~ ph) / ii ⊢ (~ ph) / ii $ > $ ta , (~ ps) / ii ⊢ (~ ps) / ii $ >
   $ ze , (~ th) / ii ⊢ (~ th) / ii $ > $ la , (~ al) / ii ⊢ (~ al) / ii $ >
@@ -327,7 +311,6 @@ axiom or_d5 (ga de si ta ze ka la mu: ctx) (ii: idx) (ph ps th al be ch: wff):
 --| @syntax alias ∨D6 \/D6 vD6 ∨D \/D vD ∨ID \/ID vID
 --| @syntax role montague.closes-box
 --| @syntax role side-condition.8
---| @auto bridge
 axiom or_d6 (ga de si ta ze ka la mu nu: ctx) (ii: idx) (ph ps th al be et ch: wff):
   $ si , (~ ph) / ii ⊢ (~ ph) / ii $ > $ ta , (~ ps) / ii ⊢ (~ ps) / ii $ >
   $ ze , (~ th) / ii ⊢ (~ th) / ii $ > $ la , (~ al) / ii ⊢ (~ al) / ii $ >
@@ -356,7 +339,6 @@ axiom dia_i (ga de: ctx) (ii: idx) (mm: num) (ph: wff):
 axiom dia_o (ga de: ctx) (ii: idx) (mm: num) (ph: wff):
   $ de ⊢ (◇ ph) / ii $ > $ ga , de , ((◇ ph) / ii ⇛ ph / ii . mm) ⊢ ph / ii . mm $;
 
---| @auto bridge
 axiom dia_close {nn: num} (ga: ctx) (ii: idx) (ph: wff) (Xl: line):
   $ ga , ((◇ ph) / ii ⇛ ph / ii . nn) ⊢ Xl $ > $ ga ⊢ Xl $;
 
@@ -372,14 +354,12 @@ axiom nd_ {nn: num} (ga de ta: ctx) (ii: idx) (ph ch: wff):
 
 -- ◇D: the box assumes φ at a new world `i . n` and shows something that does
 -- not mention it; the ◇ line, cited on the Show line, says some world holds φ.
---| @auto bridge
 axiom dia_d_vacuous {nn: num} (ga de si ta: ctx) (ii: idx) (ph: wff) (Xl: line):
   $ si , ph / ii . nn ⊢ ph / ii . nn $ > $ ga ⊢ Xl $ > $ ta ⊢ (◇ ph) / ii $ >
   $ ga , ta , de ⊢ Xl $;
 --| @fallback dia_d_vacuous
 --| @syntax alias ◇D <>D DiaD
 --| @syntax role montague.closes-box
---| @auto bridge
 axiom dia_d {nn: num} (ga de si ta: ctx) (ii: idx) (ph: wff) (Xl: line):
   $ si , ph / ii . nn ⊢ ph / ii . nn $ > $ ga , ph / ii . nn ⊢ Xl $ > $ ta ⊢ (◇ ph) / ii $ >
   $ ga , ta , de ⊢ Xl $;
@@ -413,7 +393,6 @@ axiom ndia_o (ga de si: ctx) (ii: idx) (mm: num) (ph ch: wff):
 axiom nbox_o (ga de: ctx) (ii: idx) (mm: num) (ph: wff):
   $ de ⊢ (~ □ ph) / ii $ > $ ga , de , ((~ □ ph) / ii ⇛ (~ ph) / ii . mm) ⊢ (~ ph) / ii . mm $;
 
---| @auto bridge
 axiom nbox_close {nn: num} (ga: ctx) (ii: idx) (ph: wff) (Xl: line):
   $ ga , ((~ □ ph) / ii ⇛ (~ ph) / ii . nn) ⊢ Xl $ > $ ga ⊢ Xl $;
 
@@ -457,7 +436,6 @@ axiom ex_o {x: var} (ga de: ctx x) (te: tm) (ii: idx) (ph: wff x):
 
 --| @view {x: var} {a: name} (ga: ctx x) (ii: idx) (ph: wff x) (Xl: line x) (ps: wff): $ ga , ((∃ x ph) / ii ⇛ ps / ii) ⊢ Xl $ > $ ga ⊢ Xl $
 --| @recover a ps ph x
---| @auto bridge
 axiom ex_close {x: var} {a: name} (ga: ctx x) (ii: idx) (ph: wff x) (Xl: line x):
   $ ga , ((∃ x ph) / ii ⇛ (⟦ x := a ⟧ ph) / ii) ⊢ Xl $ > $ ga ⊢ Xl $;
 
@@ -474,7 +452,6 @@ axiom nall_o {x: var} (ga de: ctx x) (te: tm) (ii: idx) (ph: wff x):
 
 --| @view {x: var} {a: name} (ga: ctx x) (ii: idx) (ph: wff x) (Xl: line x) (ps: wff): $ ga , ((~ ∀ x ph) / ii ⇛ (~ ps) / ii) ⊢ Xl $ > $ ga ⊢ Xl $
 --| @recover a ps ph x
---| @auto bridge
 axiom nall_close {x: var} {a: name} (ga: ctx x) (ii: idx) (ph: wff x) (Xl: line x):
   $ ga , ((~ ∀ x ph) / ii ⇛ (~ ⟦ x := a ⟧ ph) / ii) ⊢ Xl $ > $ ga ⊢ Xl $;
 

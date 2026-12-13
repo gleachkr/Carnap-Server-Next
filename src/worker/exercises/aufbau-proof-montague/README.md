@@ -237,11 +237,14 @@ side conditions never loads the language server. A failing proof costs up to
 two more fills and three more compiles: about 130–170 ms in Chromium for the
 book's examples, against 65–175 ms for checking a correct one.
 
-The search for a witness tries every rule whose premises the lines in reach
-discharge, and the line it looks for is open (`χ / i`). A theory whose rules
-could match that in many ways should mark them `@auto bridge`, as
-`hardegree-k` does its rules concluding any line and its numbered families;
-without it an unmet side condition took twenty seconds to report.
+The line the search looks for is open (`χ / i`), so on engine 0.0.20 a
+theory had to mark its rules concluding any line, and its numbered families,
+`@auto bridge`, or an unmet side condition took twenty seconds to report.
+Since 0.0.21 `exact?` tries only what its line allows, and no annotation is
+needed: `hardegree-k`'s slowest miss is about a second. The slot stays
+`exact?` rather than the newer `ref?` (a line in reach only), because a
+witness at the actual world may be the theory's `root` axiom, which no line
+states.
 
 ## Unfinished boxes and the drawing
 

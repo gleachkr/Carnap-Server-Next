@@ -54,15 +54,13 @@
 --
 -- ## Search
 --
--- The search for a side condition's line tries every rule whose premises
--- the lines in reach discharge, and the line it looks for is open (`χ / i`,
--- any χ). A rule whose conclusion fits any line (DD, ⨳O, SC n, ◇D, the
--- hidden closers) or that takes many premises (SC n, ∨D n) could match it
--- in a great many ways, and a witness is only ever a line in reach, so those
--- carry `@auto bridge`: the search uses them only to close with lines in
--- hand. Without it a proof whose side condition nothing meets takes some
--- twenty seconds to say so; with it, a fifth of a second. The annotation
--- changes only what the search tries, never what a proof proves.
+-- A side condition's line is found by `exact?`, and the line it looks for is
+-- open (`χ / i`, any χ). The witness is a line in reach, or `root` for the
+-- actual world. Up to engine 0.0.20 a rule whose conclusion fits any line
+-- (DD, ⨳O, SC n, ◇D, the hidden closers) had to carry `@auto bridge`, or a
+-- proof whose side condition nothing meets took some twenty seconds to say
+-- so; since 0.0.21 `exact?` tries only what its line allows, and the same
+-- miss takes a few hundred milliseconds unannotated.
 --
 -- ## The parts
 --

@@ -10,7 +10,6 @@
 axiom box_o_d (ga de: ctx) (i: idx) (m: num) (ph: wff):
   $ de ⊢ (□ ph) / i $ > $ ga , de , ((□ ph) / i ⇛ ph / i . m) ⊢ ph / i . m $;
 
---| @auto bridge
 axiom box_d_close {n: num} (ga: ctx) (i: idx) (ph: wff) (X: line):
   $ ga , ((□ ph) / i ⇛ ph / i . n) ⊢ X $ > $ ga ⊢ X $;
 
